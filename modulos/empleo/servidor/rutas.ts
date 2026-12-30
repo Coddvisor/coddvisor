@@ -23,7 +23,7 @@ import {
   ResultadoDePublicar,
   VistaDelCierre,
 } from "../contratos/aviso.ts";
-import { ListaDeDistritos, PaisDeLosDistritos } from "../contratos/distrito.ts";
+import { ListaDeDistritos, PaisDeLaLista } from "../contratos/distrito.ts";
 import {
   Caso,
   CifrasDeTalento,
@@ -56,6 +56,7 @@ import {
   CorregirIdentificador,
   IdentificadorCorregido,
 } from "../contratos/identificador.ts";
+import { ListaDeRequisitos, ListasDelPerfil, type Requisito } from "../contratos/perfil.ts";
 import type {
   ConsultasPorPais,
   EsDePersonaNatural,
@@ -126,6 +127,8 @@ const LIMITE_MAXIMO = 50;
  * sobra.
  */
 export const MAXIMO_DE_DISTRITOS = 10_000;
+/** Lo mismo con los requisitos de un país: hoy son 32 en el Perú. */
+export const MAXIMO_DE_REQUISITOS = 1_000;
 
 /** Las palabras y el código de una dirección, como van tras /aviso/ (RF-TAL-31). */
 const direccionDe = (aviso: string) =>
@@ -165,9 +168,27 @@ const rutaCatalogos = createRoute({
 const rutaDistritos = createRoute({
   method: "get",
   path: "/api/talento/publico/paises/{pais}/distritos",
-  request: { params: PaisDeLosDistritos },
+  request: { params: PaisDeLaLista },
   responses: {
     200: json(ListaDeDistritos, "Los distritos activos del país; vacía si aún no tiene lista"),
+    400: problema("El país no son dos letras mayúsculas"),
+  },
+});
+const rutaListasDelPerfil = createRoute({
+  method: "get",
+  path: "/api/talento/publico/paises/{pais}/perfil",
+  request: { params: PaisDeLaLista },
+  responses: {
+    200: json(ListasDelPerfil, "Las opciones del perfil de ese país, y cuánto se puede elegir"),
+    400: problema("El país no son dos letras mayúsculas"),
+  },
+});
+const rutaRequisitos = createRoute({
+  method: "get",
+  path: "/api/talento/publico/paises/{pais}/requisitos",
+  request: { params: PaisDeLaLista },
+  responses: {
+    200: json(ListaDeRequisitos, "Los requisitos activos del país, con los oficios donde salen"),
     400: problema("El país no son dos letras mayúsculas"),
   },
 });
@@ -894,6 +915,41 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       200,
       publico,
     );
+  });
+
+  // Las listas del perfil y los requisitos de un país (RF-TAL-53 y RF-TAL-30):
+  // como los distritos, iguales para todos y sin sesión.
+  app.openapi(rutaListasDelPerfil, async (c) => {
+    const { pais } = c.req.valid("param");
+    const [f] = await d.base.enTransaccion((tx) =>
+      tx.consultar<{ listas: ListasDelPerfil }>("select empleo.listas_del_perfil($1) as listas", [
+        pais,
+      ]),
+    );
+    if (!f) throw new Error("empleo.listas_del_perfil no devolvió las listas");
+    return c.json(f.listas, 200, publico);
+  });
+
+  app.openapi(rutaRequisitos, async (c) => {
+    const { pais } = c.req.valid("param");
+    const requisitos = await d.base.enTransaccion((tx) =>
+      tx.consultar<Requisito>(
+        `select r.codigo, r.nombre, r.deja_fuera as "dejaFuera", r.grupos,
+                array(select o.oficio_codigo from empleo.requisito_de_oficio o
+                       where o.pais_codigo = r.pais_codigo and o.requisito_codigo = r.codigo
+                         and o.estado = 'activo' and not r.es_de_todo_oficio
+                       order by o.oficio_codigo collate "C") as oficios,
+                r.es_para_el_perfil and r.grupos && array['indispensable', 'suma'] as "vaEnElPerfil"
+           from empleo.requisito r
+          where r.pais_codigo = $1 and r.estado = 'activo'
+          order by r.orden, r.codigo collate "C"
+          limit $2`,
+        [pais, MAXIMO_DE_REQUISITOS + 1],
+      ),
+    );
+    if (requisitos.length > MAXIMO_DE_REQUISITOS)
+      throw new Error(`Los requisitos de ${pais} pasan del tope de ${MAXIMO_DE_REQUISITOS}`);
+    return c.json({ pais, requisitos }, 200, publico);
   });
 
   app.openapi(rutaLista, async (c) => {

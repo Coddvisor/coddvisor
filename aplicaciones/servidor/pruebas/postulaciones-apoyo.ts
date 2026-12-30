@@ -5,6 +5,7 @@
 // rutas del servidor. Lo único que va directo a la base es lo que hace el
 // equipo fuera del servidor: el alta permitida y quién es del equipo.
 import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
+import type { PerfilParaGuardar } from "@coddvisor/empleo/contratos";
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import {
   codigoDelPaso,
@@ -240,10 +241,13 @@ export const PERFIL_COMPLETO = {
   experiencia: "Dos años en cocina.",
 };
 
+/** Lo que se puede mandar al guardar: los siete datos de siempre y lo que se elige (RF-TAL-53). */
+export type DatosDelPerfil = Partial<Omit<PerfilParaGuardar, "opId" | "version">>;
+
 /** Guarda el perfil de la persona y devuelve la respuesta. */
 export function guardarPerfil(
   p: Persona,
-  datos: Partial<typeof PERFIL_COMPLETO> = PERFIL_COMPLETO,
+  datos: DatosDelPerfil = PERFIL_COMPLETO,
   version: number | null = null,
   opId: string = crypto.randomUUID(),
 ): Promise<Response> {
@@ -267,7 +271,7 @@ export function guardarPerfil(
 /** Una persona que entró y completó su perfil. */
 export async function personaConPerfil(
   e: Escenario,
-  datos: Partial<typeof PERFIL_COMPLETO> = PERFIL_COMPLETO,
+  datos: DatosDelPerfil = PERFIL_COMPLETO,
 ): Promise<Persona> {
   const p = await entrar(e);
   const r = await guardarPerfil(p, { ...PERFIL_COMPLETO, ...datos });

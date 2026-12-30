@@ -91,6 +91,7 @@ export {
   listaDeDatos,
   listaDeFilas,
   listaDePasos,
+  listaDePuntos,
   listaDeTareas,
   listaParaElegir,
   listaYDetalle,
