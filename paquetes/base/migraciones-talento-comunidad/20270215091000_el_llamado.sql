@@ -4,6 +4,10 @@
 -- El llamado guarda solo si la persona dijo que esta vez no. Si postuló y si el
 -- aviso terminó se leen de donde ya están: copiados, se contradirían.
 -- Errores propios: ninguno nuevo.
+--
+-- contraer: no quita nada. Las dos políticas de la puerta del negocio, leer y
+-- cambiar, solo se escriben en una migración, y nucleo.preparar_tabla no las pone:
+-- son de una tabla nueva, empleo.llamado, y solo para coddvisor_puertas_empleo.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';

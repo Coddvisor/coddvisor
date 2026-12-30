@@ -10,6 +10,10 @@
 -- Aquí solo nace la tabla. Cómo se sale va en las que siguen, y cómo se entra, en la
 -- solicitud siguiente: todavía ninguna puerta escribe aquí.
 -- Errores propios: ninguno nuevo. Lo que no cambia responde CV001.
+--
+-- contraer: no quita nada. Las dos políticas de la puerta del negocio, leer y
+-- cambiar, solo se escriben en una migración, y nucleo.preparar_tabla no las pone:
+-- son de una tabla nueva, empleo.mi_gente, y solo para coddvisor_puertas_empleo.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
