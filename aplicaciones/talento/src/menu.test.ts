@@ -30,6 +30,7 @@ const duena: Quien = {
   publica: true,
   revisaAvisos: false,
   veCifras: false,
+  administraElEquipo: false,
 };
 const encargada: Quien = {
   entro: true,
@@ -39,6 +40,7 @@ const encargada: Quien = {
   publica: false,
   revisaAvisos: false,
   veCifras: false,
+  administraElEquipo: false,
 };
 
 const rutas = Object.values(router.routesById);
@@ -196,6 +198,10 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     for (const camino of ["/equipo", "/equipo/$id", "/equipo/ficha/$id"])
       expect(de(camino)).toMatchObject({ lado: "equipo", pestana: "revision" });
     expect(de("/equipo/cifras")).toMatchObject({ lado: "equipo", pestana: "cifras" });
+    expect(de("/equipo/personas")).toMatchObject({
+      lado: "equipo",
+      pestana: "equipo_de_coddvisor",
+    });
   });
 
   it("EX-20: solo la portada se ve sin esperar la cuenta, y lo dicen también las rutas que van dentro de ella", () => {
@@ -382,6 +388,13 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(hrefs(menuDeLaRuta(ruta("equipo"), { ...revisora, veCifras: true }))).toEqual([
       "/equipo/cifras",
       "/equipo",
+    ]);
+    // Quien administra ve además a quién es del equipo, al final (RF-TAL-52).
+    const administra = { ...revisora, veCifras: true, administraElEquipo: true };
+    expect(hrefs(menuDeLaRuta(ruta("equipo"), administra))).toEqual([
+      "/equipo/cifras",
+      "/equipo",
+      "/equipo/personas",
     ]);
   });
 

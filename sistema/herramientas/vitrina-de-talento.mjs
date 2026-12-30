@@ -51,7 +51,8 @@ gato-error__vueltas gato-error__gato gato-error__giro gato-error__svg gato-error
 gato-error__pata gato-error__pata--lejos gato-error__pata--cerca gato-error__pata--2 gato-error__pata--3 gato-error__pata--4 gato-error__paso gato-error__apoyo gato-error__de-pie gato-error__echado gato-error--en-pausa gato-error__cuerpo gato-error__cabeza
 gato-error__cara gato-error__parpados gato-error__zzz gato-error__bicho gato-error__ala gato-error__bicho-cuerpo gato-error__luz
 gato-error__bicho--ve gato-error__gato--anda gato-error__gato--corre gato-error__gato--echado gato-error__gato--duerme gato-error__gato--parpadea
-dos-iguales grafico-eq hoy lista-eq sin-barra caso-eq botones-eq pendientes-eq`.split(/\s+/));
+dos-iguales grafico-eq hoy lista-eq sin-barra caso-eq botones-eq pendientes-eq
+btn-discreto abre tabla-eq lista-inv quiebra enlace-inv enlace-inv__texto enlace-inv__botones botones-panel panel-eq campo-corto ver-mas`.split(/\s+/));
 
 // Las reglas de base de la maqueta que no llevan clase: van con su selector de producción.
 const BASE = new Map([

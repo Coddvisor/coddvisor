@@ -4,10 +4,11 @@
 // «Cerrar». Solo existe mientras está abierto.
 //
 // El foco: al abrir va al título, que lo anuncia; al cerrar vuelve a lo que lo
-// abrió. Como en la confirmación, el diálogo se cierra en el efecto de diseño,
+// abrió. Si el panel cambia por dentro (`paso`), va otra vez al título: lo que se
+// tocó ya no está. Como en la confirmación, el diálogo se cierra en el efecto de diseño,
 // mientras sigue en la página, y el foco se devuelve a mano.
 import { panelLateral, titulo as tituloDe } from "@coddvisor/ui-recetas";
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Boton } from "./Boton.tsx";
 
 export interface PropsDelPanelLateral {
@@ -21,6 +22,11 @@ export interface PropsDelPanelLateral {
   readonly pie?: ReactNode;
   /** Mientras envía no se cierra: no se sabría si salió. */
   readonly ocupado?: boolean;
+  /**
+   * En qué va, si el mismo panel tiene varios pasos: «los datos», «la revisión». Al cambiar, lo de adentro empieza
+   * arriba y el foco va al título, que dice cuál es.
+   */
+  readonly paso?: string | undefined;
 }
 
 export function PanelLateral({ abierto, ...resto }: PropsDelPanelLateral) {
@@ -34,6 +40,7 @@ function Abierto({
   children,
   pie,
   ocupado = false,
+  paso,
 }: Omit<PropsDelPanelLateral, "abierto">) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
@@ -49,6 +56,16 @@ function Abierto({
       if (quienAbrio?.isConnected) quienAbrio.focus();
     };
   }, []);
+  const cuerpoRef = useRef<HTMLDivElement>(null);
+  const pasoDeAntes = useRef(paso);
+  useEffect(() => {
+    if (pasoDeAntes.current === paso) return;
+    pasoDeAntes.current = paso;
+    // En una pantalla baja se corre el panel entero; en las demás, solo lo de adentro.
+    ref.current?.scrollTo(0, 0);
+    cuerpoRef.current?.scrollTo(0, 0);
+    tituloRef.current?.focus();
+  }, [paso]);
   const s = panelLateral({ conPie: Boolean(pie) });
   return (
     <dialog
@@ -82,7 +99,9 @@ function Abierto({
           {cerrar}
         </Boton>
       </div>
-      <div className={s.cuerpo()}>{children}</div>
+      <div ref={cuerpoRef} className={s.cuerpo()}>
+        {children}
+      </div>
       {pie ? <div className={s.pie()}>{pie}</div> : null}
     </dialog>
   );

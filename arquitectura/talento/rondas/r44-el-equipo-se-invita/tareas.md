@@ -137,25 +137,25 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T36 Ordenar: una sola pieza para preparar la app y dar el código, hoy
   repetida en `equipo.tsx` e `integrantes.tsx`. Cumple: RF-TAL-52. Hecho cuando:
   sus pruebas de punta a punta pasan sin tocarlas. (hecha por FA, 2026-12-28)
-- [ ] T37 Las pruebas de punta a punta, que fallan, con quien administra y quien
-  revisa. Necesita: T34. Cumple: RF-TAL-52. Hecho cuando: fallan por lo que falta.
-- [ ] T38 La ruta, la fila del menú y la lista con «Ver más personas». Necesita:
+- [x] T37 Las pruebas de punta a punta, que fallan, con quien administra y quien
+  revisa. Necesita: T34. Cumple: RF-TAL-52. Hecho cuando: fallan por lo que falta. (hecha por FA, 2026-12-30)
+- [x] T38 La ruta, la fila del menú y la lista con «Ver más personas». Necesita:
   T35, T37. Cumple: RF-TAL-52, EX-04. Hecho cuando: quien revisa no ve la fila y
-  `rutas-por-quien` la conoce.
-- [ ] T39 Las invitaciones sin aceptar y el historial. Necesita: T38. Cumple:
+  `rutas-por-quien` la conoce. (hecha por FA, 2026-12-30)
+- [x] T39 Las invitaciones sin aceptar y el historial. Necesita: T38. Cumple:
   RF-TAL-52. Hecho cuando: se ve si el correo salió, cancelar cambia la fila y el
-  historial sigue de 20 en 20.
-- [ ] T40 Invitar: la confirmación, el código y el enlace una vez. Necesita: T36,
+  historial sigue de 20 en 20. (hecha por FA, 2026-12-30)
+- [x] T40 Invitar: la confirmación, el código y el enlace una vez. Necesita: T36,
   T38. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan sus cuatro respuestas
-  (pendiente, ya es, estuvo, tope), y apagado no se ofrece.
-- [ ] T41 Una persona: nombre, rol, quitar y devolver. Necesita: T36, T38. Cumple:
-  RF-TAL-52. Hecho cuando: el piso y uno mismo dicen por qué no se cambian.
-- [ ] T42 `/equipo/invitacion`: entrar, preparar la app y aceptar. Necesita: T36,
+  (pendiente, ya es, estuvo, tope), y apagado no se ofrece. (hecha por FA, 2026-12-30)
+- [x] T41 Una persona: nombre, rol, quitar y devolver. Necesita: T36, T38. Cumple:
+  RF-TAL-52. Hecho cuando: el piso y uno mismo dicen por qué no se cambian. (hecha por FA, 2026-12-30)
+- [x] T42 `/equipo/invitacion`: entrar, preparar la app y aceptar. Necesita: T36,
   T37. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan otra cuenta, también un Google
-  sin cuenta que vuelve con error, vencida, cancelada y usada.
-- [ ] T43 La accesibilidad y `revisor-de-pantallas`. Necesita: T39, T40, T41, T42.
+  sin cuenta que vuelve con error, vencida, cancelada y usada. (hecha por FA, 2026-12-30)
+- [x] T43 La accesibilidad y `revisor-de-pantallas`. Necesita: T39, T40, T41, T42.
   Cumple: RF-TAL-52, RNF-USA-01. Hecho cuando: axe pasa a 375 y a 1280 px, en claro
-  y en oscuro.
+  y en oscuro. (hecha por FA, 2026-12-30)
 
 ## Solicitud 4: encender
 

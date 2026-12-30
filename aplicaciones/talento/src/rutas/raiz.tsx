@@ -69,6 +69,7 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   postulantes: <IconoBandeja />,
   cifras: <IconoLista />,
   revision: <IconoMaletin />,
+  equipo_de_coddvisor: <IconoUsuarios />,
 };
 
 const ICONOS_DE_ACCION: Readonly<Record<AccionDelMenu["icono"], ReactNode>> = {
@@ -130,6 +131,7 @@ async function leerQuienMira(): Promise<DelMarco> {
         // le ofrece: el panel se abre solo entrando con Google (RF-TAL-55).
         revisaAvisos: conGoogle && c.datos.partesDelEquipo?.includes("cola") === true,
         veCifras: conGoogle && c.datos.partesDelEquipo?.includes("cifras") === true,
+        administraElEquipo: conGoogle && c.datos.partesDelEquipo?.includes("quienes") === true,
       },
     };
   } catch {

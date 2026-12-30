@@ -47,6 +47,10 @@ const DESDE: Readonly<Record<string, ClavesDeFecha>> = {
     hoy: "identidad.errores.app_en_espera_hoy",
     otro: "identidad.errores.app_en_espera_hasta",
   },
+  "identidad.errores.tope_de_invitaciones_al_equipo": {
+    hoy: "identidad.errores.tope_de_invitaciones_al_equipo_hoy",
+    otro: "identidad.errores.tope_de_invitaciones_al_equipo_hasta",
+  },
   "talento.errores.tope_de_mensajes_a_coddvisor": {
     hoy: "talento.errores.tope_de_mensajes_a_coddvisor_hoy",
     otro: "talento.errores.tope_de_mensajes_a_coddvisor",
@@ -60,7 +64,11 @@ const TOPE_DEL_PERFIL: Readonly<Record<string, string>> = {
   distritos: "talento.errores.tope_de_distritos",
 };
 
-export function textoDelFallo(f: Fallo): string {
+/**
+ * Lo que dice un fallo. Una pantalla que baja aparte pasa el `texto` de su propia puerta (el equipo de Coddvisor), donde
+ * viven también los errores que solo ella puede recibir.
+ */
+export function textoDelFallo(f: Fallo, dice: typeof texto = texto): string {
   if (f.clave === "talento.errores.tope_del_perfil") {
     const [campo = "", tope] = f.detalle ?? [];
     const suya = TOPE_DEL_PERFIL[campo];
@@ -70,7 +78,7 @@ export function textoDelFallo(f: Fallo): string {
   const instante = f.detalle?.[0];
   if (desde && instante) return frase(desde, instante);
   const hueco = HUECO[f.clave];
-  if (!hueco) return texto(f.clave);
+  if (!hueco) return dice(f.clave);
   const [nombre, formato] = hueco;
   // Sin el dato, el hueco recibe un valor vacío: el plazo se dice en plural, sin número.
   return texto(f.clave, { [nombre]: formato(f.detalle?.[0] ?? "") });

@@ -8,6 +8,10 @@
 // perfil) y /__prueba/google-caido (Google deja de responder), y
 // /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor (y, si
 // se le pide, deja su entrada como de hace unas horas),
+// /__prueba/equipo-que-invita, que enciende o apaga que quien administra sume
+// gente y dice cuántas invitaciones salen por día, /__prueba/otro-codigo, que deja
+// dar otro código sin esperar medio minuto, /__prueba/invitacion-vencida, que pasa
+// los días de una invitación al equipo,
 // /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
@@ -185,6 +189,53 @@ app.post("/__prueba/app-que-vale", async (c) => {
     await pg.exec("set role coddvisor_autenticacion");
   }
   return c.json({ correo });
+});
+app.post("/__prueba/equipo-que-invita", async (c) => {
+  // Lo que en la vida real es una migración: de fábrica ningún rol suma gente (RF-TAL-52).
+  const { enciende, porDia } = (await c.req.json()) as { enciende: boolean; porDia: number };
+  await pg.exec("reset role");
+  try {
+    await pg.query(
+      enciende
+        ? "insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) select 'administrador', 'sumar_al_equipo', now() where not exists (select 1 from control.parte_del_rol_del_equipo where parte = 'sumar_al_equipo' and vigente_hasta is null)"
+        : "update control.parte_del_rol_del_equipo set vigente_hasta = now() where parte = 'sumar_al_equipo' and vigente_hasta is null",
+    );
+    await pg.query(
+      "update identidad.regla set valor = $1 where clave = 'identidad.invitaciones_al_equipo_por_dia'",
+      [porDia],
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ enciende, porDia });
+});
+app.post("/__prueba/otro-codigo", async (c) => {
+  const { correo } = (await c.req.json()) as { correo: string };
+  // Cada código sirve una vez y cambia cada 30 segundos: así una prueba da varios seguidos sin esperar.
+  if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
+  await pg.exec("reset role");
+  try {
+    await pg.query(
+      "update control.segundo_paso s set ultimo_paso = 0 from control.cuenta c where c.id = s.cuenta_id and c.correo = $1 and s.estado = 'activo'",
+      [correo],
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ correo });
+});
+app.post("/__prueba/invitacion-vencida", async (c) => {
+  const { id } = (await c.req.json()) as { id: string };
+  await pg.exec("reset role");
+  try {
+    await pg.query(
+      "update control.invitacion_al_equipo set vence_en = now() - interval '1 minute' where id = $1",
+      [id],
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ id });
 });
 app.post("/__prueba/plan", async (c) => {
   const { correo, plan } = (await c.req.json()) as { correo: string; plan: string };

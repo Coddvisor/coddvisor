@@ -126,6 +126,8 @@ const PESTANA = [
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
+  // Con cuatro, un nombre largo usa sus dos líneas siempre: van más juntas, y el ícono no toca la raya de arriba.
+  "group-data-cuatro/barra:gap-0 group-data-cuatro/barra:[&>span]:leading-(--leading-figure)",
   // Con cuatro pestañas dejan de caber antes.
   "group-data-cuatro/barra:max-tabbar-four:px-0",
   "group-data-cuatro/barra:max-tabbar-four:not-aria-[current=page]:min-w-0",
@@ -814,6 +816,9 @@ export const grupo = tv({
     alcance: "text-small text-muted-foreground",
     // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
     cuenta: "ms-1 font-regular tabular-nums",
+    // Lo que explica una opción, debajo de su nombre: qué puede hacer un rol. Con él, el nombre se distingue.
+    conDetalle: "flex min-w-0 flex-col gap-1 text-body font-medium leading-body",
+    detalle: "text-small font-regular leading-small text-muted-foreground",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
@@ -1220,7 +1225,9 @@ export const listaDeFilas = tv({
     icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
     flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
-    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    // Si lo abre un botón, su texto empieza donde los datos de abajo, y al partirse no se centra.
+    titulo:
+      "text-body font-medium text-foreground wrap-anywhere [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start",
     // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
     // lo que un control (EX-18), aunque el título sea corto.
     enlace: [
@@ -1913,7 +1920,8 @@ export const celdaConDetalle = tv({
   slots: {
     raiz: "flex flex-col items-start gap-1 text-left",
     // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
-    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start",
+    // Un botón que abre algo sin salir de la página, igual: y si su nombre es largo, se parte sin centrarse.
+    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start",
     detalle: "text-small leading-small font-regular text-muted-foreground",
     // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
     telefono:

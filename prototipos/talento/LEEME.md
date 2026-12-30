@@ -503,14 +503,38 @@ nuevo.
     en revisión. Como Diego, «Aceptar la
     Ficha» le pone la insignia y saca el caso de la cola.
 46. **Los roles.** Como Marta, solo hay «Cifras»: la cola dice que no está en
-    su rol. Como Diego, no hay «Quién lo ve». Como Lucía, «Quién lo ve»
-    muestra al equipo, qué ve cada rol y lo que leyó y decidió cada uno, sin
-    forma de cambiar la lista: la cambia un administrador del repositorio.
+    su rol. Como Diego, no hay «Equipo de Coddvisor». Como Lucía, esa pantalla
+    muestra quiénes están, las invitaciones sin aceptar y el historial de
+    cambios. Debajo siguen lo que leyó y decidió cada uno, y qué ve cada rol.
+    (Cambio del 30-dic-2026, ronda R44, aprobado por FA: antes se llamaba
+    «Quién lo ve» y solo se miraba.)
 47. **Lo que antes eran botones del equipo.** Aprobar a un negocio sin RUC
     (con las señales que hace el equipo), confirmar un celular, aprobar un
     cambio de local, leer o publicar un primer aviso y confirmar un cierre en
     disputa se hacen ahora en «La cola». Del lado del negocio queda una nota
     que dice que lo resuelve el equipo.
+48. **El equipo se invita desde el panel (R44).** Como Lucía, en «Equipo de
+    Coddvisor»: toque «Invitar a alguien», llene los datos, revíselos y escriba
+    cualquier código de seis números (el mismo no vale dos veces seguidas). En
+    «La invitación está lista», el último enlace la abre como la ve la persona
+    invitada: entra con Google, prepara su app, acepta y ya sale en la lista y
+    en «Ver como». Tocar un nombre abre su panel: corregir el nombre, cambiar
+    el rol, y quitar o devolver el acceso. Vive en `equipo.js`, y sus textos
+    son los del catálogo de la web (`talento-equipo.json`).
+    - Los casos se abren por la dirección, en `#/equipo/personas?caso=`:
+      `sin_correo` (hoy no salen correos), `en_espera` (su app de códigos es
+      nueva), `tope` (ya salieron las invitaciones del día), `sin_red`,
+      `a_la_vez` (otra persona llegó primero), `apagado` (todavía no se puede
+      invitar) y `solo` (todavía no hay nadie más).
+    - Lo que ve la persona invitada está en `#/equipo/invitacion/`: `entrar`,
+      `app`, `clave`, `codigo`, `lista`, `otra`, `usada`, `sin-acceso`,
+      `vencida`, `cancelada`, `sin-efecto` y `anterior`.
+    - Lo que la web todavía no tiene igual: aquí la app nueva se avisa al abrir
+      el panel, y la web lo dice después de dar el código. En la web, el rol
+      Revisor nombra solo lo que ya existe.
+    - «Confirmar su app» y el correo de la invitación siguen dibujados en
+      `prototipos/talento-rediseno/equipo.js`: los trae «Estrenar el segundo
+      paso», y el correo lo arma el servidor.
 
 ## Lo nuevo de la ronda del 30-nov-2026
 

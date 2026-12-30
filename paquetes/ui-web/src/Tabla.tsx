@@ -3,7 +3,7 @@
 // La nota de una fila va en su propio renglón, unida al nombre de su fila (headers): quien no ve la
 // tabla la oye con ese nombre, no bajo todas las columnas.
 import { celdaConDetalle, tabla } from "@coddvisor/ui-recetas";
-import { Fragment, type MouseEvent, type ReactNode, useId } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
 import { IconoIr } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
@@ -43,6 +43,11 @@ export interface PropsDeLaTabla {
   readonly filasEnAngosto?: boolean;
   /** Corta y dentro de una tarjeta: sin caja propia, con las respuestas al centro. Entra entera en el teléfono; si la letra es tan grande que no cabe, va en filas. */
   readonly enTarjeta?: boolean;
+  /**
+   * Lleva el foco a esa fila: la primera de las que llegaron con «Ver más», o la que se acaba de cambiar (EX-29). Va a su
+   * enlace o su botón y, si no tiene, a su nombre. Cada objeto nuevo lo lleva otra vez.
+   */
+  readonly enfocada?: { readonly id: string } | null | undefined;
 }
 
 /**
@@ -55,15 +60,16 @@ export function CeldaConDetalle({
   enElTelefono,
 }: {
   readonly children: ReactNode;
-  readonly detalles?: readonly string[];
+  readonly detalles?: readonly ReactNode[];
   readonly enElTelefono?: ReactNode;
 }) {
   const s = celdaConDetalle();
   return (
     <div className={s.raiz()}>
       <div className={s.dato()}>{children}</div>
-      {detalles.map((d) => (
-        <span key={d} className={s.detalle()}>
+      {detalles.map((d, i) => (
+        // La llave es su lugar: los renglones no se mueven.
+        <span key={i} className={s.detalle()}>
           {d}
         </span>
       ))}
@@ -78,9 +84,15 @@ export function Tabla({
   filas,
   filasEnAngosto = false,
   enTarjeta = false,
+  enfocada,
 }: PropsDeLaTabla) {
   const base = useId();
   const nombreDe = (f: FilaDeTabla) => `${base}-${f.id}`;
+  const suNombre = useRef<HTMLTableCellElement>(null);
+  useEffect(() => {
+    if (enfocada)
+      (suNombre.current?.querySelector<HTMLElement>("a, button") ?? suNombre.current)?.focus();
+  }, [enfocada]);
   const enAngosto = filasEnAngosto ? "filas" : "deslizar";
   const s = tabla({ enAngosto, enTarjeta });
   const de = (c: ColumnaDeTabla, i: number) =>
@@ -148,6 +160,7 @@ export function Tabla({
                       scope="row"
                       role={papel("rowheader")}
                       id={nombreDe(f)}
+                      {...(f.id === enfocada?.id ? { ref: suNombre, tabIndex: -1 } : {})}
                       className={de(c, i).celda()}
                     >
                       {nombreDeLaFila(f, c)}

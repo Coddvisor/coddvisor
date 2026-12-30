@@ -50,6 +50,8 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/entrar": { quien: ["visita"] },
   "/para-negocios": { quien: ["visita"] },
   "/invitacion": { quien: ["visita"] },
+  // Sin su código dice que el enlace está incompleto. Con él, la mira invitacion-al-equipo.e2e.ts en cada caso.
+  "/equipo/invitacion": { quien: ["visita"] },
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
   "/aviso/$direccion": { quien: ["visita", "persona"], portada: true },
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
@@ -74,6 +76,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/negocio/equipo": { quien: ["duena"] },
   "/equipo": { quien: ["equipo"] },
   "/equipo/cifras": { quien: ["equipo"] },
+  "/equipo/personas": { quien: ["equipo"] },
   "/equipo/$id": { quien: ["equipo"] },
   "/equipo/mensaje/$id": { quien: ["equipo"] },
   "/equipo/ficha/$id": { quien: ["equipo"] },

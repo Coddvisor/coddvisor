@@ -3,7 +3,7 @@
 import { crearCorreo, VIGENCIA_DE_LA_LLAVE_MS } from "@coddvisor/correo";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { mandarLosCorreosDelEquipo, trabajosDeIdentidad } from "@coddvisor/identidad/servidor";
-import { texto } from "@coddvisor/textos/correo";
+import { texto } from "@coddvisor/textos/equipo";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cartaDeLaInvitacion,

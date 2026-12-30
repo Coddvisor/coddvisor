@@ -1,6 +1,7 @@
 // La lista de filas, el panel lateral abierto y copiar un enlace: las piezas
 // de la pantalla del equipo de un negocio (RF-TAL-18).
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { Boton } from "./Boton.tsx";
 import { Casilla } from "./Campos.tsx";
 import { Tarjeta } from "./Composicion.tsx";
@@ -161,6 +162,28 @@ export const UnPanelLateralConPie: StoryObj<typeof PanelLateral> = {
       ))}
     </PanelLateral>
   ),
+};
+/** Un panel que cambia por dentro: al pasar de paso empieza arriba y el foco va al título. */
+export const UnPanelPorPasos: StoryObj<typeof PanelLateral> = {
+  render: function Historia() {
+    const [paso, setPaso] = useState<"datos" | "revision">("datos");
+    return (
+      <PanelLateral
+        abierto
+        paso={paso}
+        titulo={paso === "datos" ? "Los datos" : "La revisión"}
+        cerrar="Cerrar"
+        alCerrar={() => {}}
+      >
+        {Array.from({ length: 40 }, (_, i) => (
+          <p key={`${paso}-${String(i)}`}>Línea {i + 1}</p>
+        ))}
+        <Boton intent="secundario" onClick={() => setPaso(paso === "datos" ? "revision" : "datos")}>
+          Seguir
+        </Boton>
+      </PanelLateral>
+    );
+  },
 };
 export const UnEnlaceParaCopiar: StoryObj<typeof CopiarEnlace> = {
   render: () => (

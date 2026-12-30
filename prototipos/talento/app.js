@@ -488,6 +488,7 @@
     google: '<path d="M21 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3a9 9 0 0 0 2.9-6.8"/><path d="M12 21a8.9 8.9 0 0 0 6.2-2.3l-3-2.3a5.6 5.6 0 0 1-8.3-2.9H3.8v2.4A9 9 0 0 0 12 21"/><path d="M6.9 13.5a5.4 5.4 0 0 1 0-3.5V7.6H3.8a9 9 0 0 0 0 8.3z"/><path d="M12 6.6c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9 9 0 0 0 3.8 7.6L6.9 10A5.4 5.4 0 0 1 12 6.6"/>',
     libro: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     casa: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    correo: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
     copiar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     puntos: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   };
@@ -840,7 +841,7 @@
       var emp = A.empresaDeCuenta(c.id), per = A.postulanteDeCuenta(c.id);
       var texto = emp ? c.nombre.split(' ')[0] + ', ' + emp.nombre + ' (' + A.planDeLaEmpresa(emp.id).nombre + ')' : per ? c.nombre.split(' ')[0] + ' (busca trabajo)' : c.nombre;
       return '<option value="' + h(c.id) + '"' + (st.cuentaId === c.id ? ' selected' : '') + '>' + h(texto) + '</option>';
-    }).join('') + EQ.personas.map(function (q) {
+    }).join('') + EQUIPO.conAcceso().map(function (q) {
       // El equipo de Coddvisor: «Ver como» da por hechos Google y el código de su app.
       return '<option value="equipo:' + h(q.id) + '"' + (st.papel === 'equipo' && st.equipoId === q.id ? ' selected' : '') + '>' + h(q.nombre.split(' ')[0] + ' (equipo de Coddvisor, ' + rolDelEquipo(q).nombre.toLowerCase() + ')') + '</option>';
     }).join('');
@@ -6081,10 +6082,10 @@
   // ---------- El panel del equipo de Coddvisor ----------
   // Decidido por la fundadora el 10-dic-2026 (la ronda R13), con el diseño de la maqueta
   // (prototipos/talento-rediseno/equipo.js): las cifras y el tráfico, los negocios con su Ficha RUC (y su plazo, si es obligatoria),
-  // la cola y quién ve el panel. Cada pantalla pide su parte del rol. Aquí el equipo hace lo que antes eran
+  // la cola y quién está en el equipo. Cada pantalla pide su parte del rol. Aquí el equipo hace lo que antes eran
   // botones «Prototipo: el equipo...» en las pantallas del negocio.
   var EQ = D.equipoCoddvisor;
-  function personaDelEquipo(id) { return EQ.personas.filter(function (p) { return p.id === id; })[0] || null; }
+  function personaDelEquipo(id) { return EQUIPO.persona(id); }
   function rolDelEquipo(q) { return EQ.roles[q.rol]; }
   function equipoPuede(parte) { var s = sesion(); return s.papel === 'equipo' && !!s.equipo && rolDelEquipo(s.equipo).ve.indexOf(parte) >= 0; }
   function anotarEquipo(que) { var q = sesion().equipo; if (q) A.anotarDelEquipo(q.id, que); }
@@ -6092,7 +6093,8 @@
   function empresaDe(el) { var id = el && el.getAttribute && el.getAttribute('data-empresa'); return id ? A.empresa(id) : sesion().empresa; }
   function paginaDelEquipo(parte, titulo, cuerpo) {
     var s = sesion(), T = EQ.textos, html;
-    if (s.papel !== 'equipo') html = '<div class="pagina pagina-angosta"><div class="vacio">' + ic('escudo', 'ic-24') + '<p><b>' + h(T.soloEquipo) + '</b></p><p>' + h(T.soloEquipoPrueba) + '</p></div></div>';
+    if (s.equipo && s.equipo.situacion !== 'activo') html = '<div class="pagina pagina-angosta"><div class="vacio">' + ic('escudo', 'ic-24') + '<p><b>' + h(T.sinAcceso) + '</b></p><p>' + h(T.sinAccesoComo) + '</p></div></div>';
+    else if (s.papel !== 'equipo') html = '<div class="pagina pagina-angosta"><div class="vacio">' + ic('escudo', 'ic-24') + '<p><b>' + h(T.soloEquipo) + '</b></p><p>' + h(T.soloEquipoPrueba) + '</p></div></div>';
     else if (!equipoPuede(parte)) html = '<div class="pagina pagina-angosta"><div class="vacio">' + ic('escudo', 'ic-24') + '<p><b>' + h(T.sinRol) + '</b></p><p>Su rol es «' + h(rolDelEquipo(s.equipo).nombre) + '»: ' + h(rolDelEquipo(s.equipo).texto.toLowerCase()) + '</p><a class="btn btn-2" href="#/equipo">Ver las cifras</a></div></div>';
     else html = '<div class="pagina">' + cuerpo() + '</div>';
     return { sinMarco: true, html: '<div class="vitrina">' + html + '</div>', montar: montarVitrina };
@@ -6101,6 +6103,9 @@
   function fechaCorta(dia) {
     if (dia === E().hoy) return 'Hoy';
     if (dia === E().hoy - 1) return 'Ayer';
+    return fechaEntera(dia);
+  }
+  function fechaEntera(dia) {
     var d = new Date(dia * 86400000), dos = function (n) { return (n < 10 ? '0' : '') + n; };
     return dos(d.getUTCDate()) + '/' + dos(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
   }
@@ -6266,26 +6271,30 @@
         (casos.map(tarjetaDeCaso).join('') || '<div class="vacio">' + ic('checkCirculo', 'ic-24') + '<p><b>' + h(EQ.textos.colaVacia) + '</b></p><p>' + h(EQ.textos.colaComo) + '</p></div>');
     });
   }
-  function vistaEquipoQuienes() {
-    return paginaDelEquipo('quienes', 'Quién lo ve', function () {
-      var yo = sesion().equipo, partes = [['cifras', 'Cifras'], ['negocios', 'Negocios'], ['cola', 'La cola'], ['quienes', 'Quién lo ve']];
-      var roles = Object.keys(EQ.roles).map(function (k) { return EQ.roles[k]; });
-      var lecturas = (E().lecturasDelEquipo || []).slice().reverse();
-      return encDelEquipo('Quién lo ve', 'Todos entran con Google y el código de su app de códigos. ' + EQ.textos.entro) +
-        '<div class="aviso-s info">' + ic('info') + '<span>' + h(EQ.textos.listaFija) + '</span></div>' +
-        '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Persona</th><th>Rol</th><th>Última vez</th></tr></thead><tbody>' + EQ.personas.map(function (p) {
-          return '<tr><td><div class="doble"><b>' + h(p.nombre) + '</b>' + (p.id === yo.id ? '<span>Usted</span>' : '') + '</div></td><td><div class="doble"><b>' + h(rolDelEquipo(p).nombre) + '</b><span>' + h(rolDelEquipo(p).texto) + '</span></div></td><td class="nw">' + h(fechaCorta(E().hoy - (p.id === yo.id ? 0 : p.ultima))) + '</td></tr>';
-        }).join('') + '</tbody></table></div></div>' +
-        '<section class="bloque"><h2>Qué ve cada rol</h2><div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Parte</th>' + roles.map(function (r) { return '<th>' + h(r.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' + partes.map(function (pa) {
-          return '<tr><td>' + h(pa[1]) + '</td>' + roles.map(function (r) { return '<td>' + (r.ve.indexOf(pa[0]) >= 0 ? estadoV('ok', 'check', 'Sí') : estadoV('neutro', 'x', 'No')); }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div></div></section>' +
-        '<section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><p class="chico medio">' + h(rellenar(EQ.textos.registro, { anios: EQ.registroAnios })) + '</p>' +
-        '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Qué</th><th>Quién</th><th>Cuándo</th></tr></thead><tbody>' + lecturas.map(function (l) {
-          var q = personaDelEquipo(l.quien);
-          return '<tr><td>' + h(l.que) + '</td><td>' + h(q ? q.nombre : '') + '</td><td class="nw">' + h(fechaCorta(l.fecha)) + '</td></tr>';
-        }).join('') + '</tbody></table></div></div></section>';
-    });
+  // «Equipo de Coddvisor» y la invitación al equipo (R44) viven en equipo.js. Aquí queda lo que ya estaba en la página:
+  // qué ve cada rol, y lo que leyó y decidió cada persona.
+  function queVeCadaRol() {
+    var partes = [['cifras', 'Cifras'], ['negocios', 'Negocios'], ['cola', 'La cola'], ['quienes', EQ.panel.titulo]];
+    var roles = Object.keys(EQ.roles).map(function (k) { return EQ.roles[k]; });
+    return '<section class="bloque"><h2 id="eq-roles">Qué ve cada rol</h2><div class="tabla-caja"><div class="tabla-scroll" tabindex="0" role="region" aria-labelledby="eq-roles"><table class="tabla"><thead><tr><th>Parte</th>' + roles.map(function (r) { return '<th>' + h(r.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' + partes.map(function (pa) {
+      return '<tr><td>' + h(pa[1]) + '</td>' + roles.map(function (r) { return '<td>' + (r.ve.indexOf(pa[0]) >= 0 ? estadoV('ok', 'check', 'Sí') : estadoV('neutro', 'x', 'No')); }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div></div></section>';
   }
+  function loQueLeyoElEquipo() {
+    var lecturas = (E().lecturasDelEquipo || []).slice().reverse();
+    return '<section class="bloque"><h2>Lo que leyó y decidió el equipo</h2><p class="chico medio">' + h(rellenar(EQ.textos.registro, { anios: EQ.registroAnios })) + '</p>' +
+      '<div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Qué</th><th>Quién</th><th>Cuándo</th></tr></thead><tbody>' + lecturas.map(function (l) {
+        var q = personaDelEquipo(l.quien);
+        return '<tr><td>' + h(l.que) + '</td><td>' + h(q ? q.nombre : '') + '</td><td class="nw">' + h(fechaCorta(l.fecha)) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div></section>';
+  }
+  var EQUIPO = window.TalentoEquipo({
+    D: D, A: A, h: h, ic: ic, rellenar: rellenar, iniciales: iniciales, estadoV: estadoV, sesion: sesion, ir: ir, render: function () { render(); },
+    fechaCorta: fechaCorta, fechaEntera: fechaEntera, dialogoV: dialogoV, cerrarDialogo: cerrarDialogo, flotante: flotante, montarVitrina: montarVitrina,
+    paginaDelEquipo: paginaDelEquipo, queVeCadaRol: queVeCadaRol, loQueLeyoElEquipo: loQueLeyoElEquipo,
+  });
+  Object.assign(acciones, EQUIPO.acciones);
+  Object.assign(formularios, EQUIPO.formularios);
 
   var rutas = [
     [/^\/?$/, vistaPortada],
@@ -6313,7 +6322,8 @@
     [/^\/equipo$/, vistaEquipoCifras],
     [/^\/equipo\/negocios$/, vistaEquipoNegocios],
     [/^\/equipo\/cola$/, vistaEquipoCola],
-    [/^\/equipo\/quienes$/, vistaEquipoQuienes],
+    [/^\/equipo\/(?:personas|quienes)$/, EQUIPO.vistaEquipo],
+    [/^\/equipo\/invitacion(?:\/([\w-]+))?$/, EQUIPO.vistaInvitacion],
   ];
   // ---------- Una página que no existe ----------
   // La vista de la maqueta (prototipos/talento-rediseno, #no-existe). Arriba, en un recuadro oscuro, la

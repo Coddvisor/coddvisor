@@ -8,6 +8,7 @@ import { dineroDesdeTexto, monedaDesdeCatalogo } from "@coddvisor/nucleo";
 import { assert, describe, it } from "vitest";
 import * as correo from "../correo.ts";
 import * as cv from "../cv.ts";
+import * as equipo from "../equipo.ts";
 import * as movil from "../movil.ts";
 import * as pruebas from "../pruebas.ts";
 import * as publicar from "../publicar.ts";
@@ -70,12 +71,13 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre diez puertas: la web, los correos, el CV, publicar un aviso, Mi negocio, Mi perfil, la app, la web del sistema, las pruebas y los documentos legales", () => {
+  it("FR-01: el paquete abre once puertas: la web, los correos, el CV, el equipo de Coddvisor, publicar un aviso, Mi negocio, Mi perfil, la app, la web del sistema, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       // Los escribe el servidor: la web no los baja (RF-TAL-55).
       "./correo": "./correo.ts",
       "./cv": "./cv.ts",
+      "./equipo": "./equipo.ts",
       "./movil": "./movil.ts",
       "./negocio": "./negocio.ts",
       "./perfil": "./perfil.ts",
@@ -105,6 +107,22 @@ describe("EX-19: las tres entradas de textos", () => {
     );
     assert.strictEqual(publicar.texto("talento.oficios.caja"), web.texto("talento.oficios.caja"));
     assert.throws(() => publicar.texto("talento.editor.no_existe"));
+  });
+
+  it("RF-TAL-27, RF-TAL-52: los textos del equipo de Coddvisor no viajan con la web; su entrada los trae, con los de «Su equipo» y los de la web", () => {
+    const soloSuyo = "talento.equipo_de_coddvisor.apagado";
+    assert.isFalse(web.existe(soloSuyo));
+    for (const clave of [
+      soloSuyo,
+      "talento.integrantes.invitar",
+      "talento.equipo_de_coddvisor.titulo",
+    ]) {
+      assert.isTrue(equipo.existe(clave), clave);
+      assert.strictEqual(equipo.texto(clave), pruebas.texto(clave));
+    }
+    // El nombre de su fila del menú sí: el menú lo pone.
+    assert.isTrue(web.existe("talento.equipo_de_coddvisor.titulo"));
+    assert.throws(() => equipo.texto("talento.equipo_de_coddvisor.no_existe"));
   });
 
   it("RF-TAL-27: la entrada del CV trae solo sus palabras: nada del catálogo de Talento, y la web no trae las del CV", () => {

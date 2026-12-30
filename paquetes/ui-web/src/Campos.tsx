@@ -109,6 +109,11 @@ export interface Opcion {
   readonly texto: string;
   /** Cuántos hay de esta opción, al lado de su nombre: «Abiertos 3». Solo en Eleccion y GrupoDeCasillas. */
   readonly cuenta?: string | undefined;
+  /**
+   * Lo que la explica, debajo de su nombre, una idea por renglón: qué puede hacer un rol. Solo en Eleccion y
+   * GrupoDeCasillas, en filas. Se oye después del nombre, como descripción.
+   */
+  readonly detalles?: readonly string[] | undefined;
 }
 
 /** Elegir de una lista larga (la zona horaria). Para pocas opciones a la vista van píldoras. */
@@ -357,17 +362,37 @@ function Grupo({
                 : { defaultChecked: elegidas.includes(o.valor) })}
               disabled={apagada(o.valor)}
               aria-invalid={error ? true : undefined}
+              // Con detalle, el nombre es solo el suyo: lo que lo explica se oye después, como descripción.
+              {...(o.detalles?.length
+                ? {
+                    "aria-labelledby": `${d.id}-${i}-nombre`,
+                    "aria-describedby": `${d.id}-${i}-detalle`,
+                  }
+                : {})}
               className={s.control()}
             />
-            <span className={s.texto()}>
-              {o.texto}
-              {o.cuenta === undefined ? null : (
-                <>
-                  {" "}
-                  <span className={s.cuenta()}>{o.cuenta}</span>
-                </>
-              )}
-            </span>
+            {o.detalles?.length ? (
+              <span className={s.conDetalle()}>
+                <span id={`${d.id}-${i}-nombre`}>{o.texto}</span>
+                <span id={`${d.id}-${i}-detalle`} className={s.detalle()}>
+                  {o.detalles.map((x) => (
+                    <span key={x} className="block">
+                      {x}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            ) : (
+              <span className={s.texto()}>
+                {o.texto}
+                {o.cuenta === undefined ? null : (
+                  <>
+                    {" "}
+                    <span className={s.cuenta()}>{o.cuenta}</span>
+                  </>
+                )}
+              </span>
+            )}
           </label>
         ))}
       </div>

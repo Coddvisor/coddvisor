@@ -21,6 +21,8 @@ export type Estado =
 
 export type SituacionDeLaApp = "sin_anotar" | "pendiente" | "activo";
 export type PasoDeLaApp = Extract<Estado, { paso: "anotar" | "codigo" }>;
+/** Lo que falta para abrir una pantalla del panel, o que no es para quien mira (piezas/entrar-al-panel.tsx). */
+export type PasoParaEntrar = PasoDeLaApp | Extract<Estado, { paso: "fuera" | "con_google" }>;
 
 export const pasoDeLaApp = (situacion: SituacionDeLaApp, deCifras: boolean): PasoDeLaApp =>
   situacion === "sin_anotar"
