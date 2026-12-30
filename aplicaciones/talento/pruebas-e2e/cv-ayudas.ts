@@ -50,9 +50,9 @@ export async function empezar(page: Page) {
   await enLaPregunta(page, "talento.cv.antes.pregunta");
 }
 
-/** Quien ya trabajó, hasta las tarjetas de su oficio. */
-export async function hastaLasTareas(page: Page, oficio: string) {
-  await empezar(page);
+/** Quien ya trabajó, hasta las tarjetas de su oficio. `desde` llega a la primera pregunta: de fábrica, abre la página. */
+export async function hastaLasTareas(page: Page, oficio: string, desde = empezar) {
+  await desde(page);
   await elegirYSeguir(page, texto("talento.cv.antes.si"));
   await elegirYSeguir(page, oficio);
   await enLaPregunta(page, "talento.cv.lugar.pregunta");
@@ -79,8 +79,8 @@ export async function loDeTodos(
 }
 
 /** Rosa, de principio a fin: ocho meses en una cocina, dos tarjetas y una tarea con sus palabras. */
-export async function rosaHastaLaRevision(page: Page) {
-  await hastaLasTareas(page, datos.nombres.cocina);
+export async function rosaHastaLaRevision(page: Page, desde = empezar) {
+  await hastaLasTareas(page, datos.nombres.cocina, desde);
   await opcion(page, cocina[0] ?? "").check();
   await opcion(page, cocina[2] ?? "").check();
   await propia(page, 1).fill("Preparé las salsas de la casa");
@@ -90,8 +90,8 @@ export async function rosaHastaLaRevision(page: Page) {
   await loDeTodos(page, { celular: "987 654 321" });
 }
 
-export async function rosaHastaElFinal(page: Page) {
-  await rosaHastaLaRevision(page);
+export async function rosaHastaElFinal(page: Page, desde = empezar) {
+  await rosaHastaLaRevision(page, desde);
   await boton(page, "talento.cv.revisa.seguir").click();
   await enLaPregunta(page, "talento.cv.listo.pregunta");
 }
