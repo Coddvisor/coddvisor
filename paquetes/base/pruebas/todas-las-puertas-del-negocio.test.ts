@@ -143,6 +143,8 @@ const DE_OTRO_LADO: Record<string, string> = {
   mi_postulacion: "la persona, sobre lo suyo",
   distrito_al_postular: "la persona, sobre lo suyo",
   mis_mensajes: "la persona, sobre lo suyo",
+  mis_noticias: "la persona, sobre lo suyo; con un negocio abierto, CV058",
+  mis_pendientes: "la persona, sobre lo suyo; con un negocio abierto, CV058",
   mis_postulaciones: "la persona, sobre lo suyo",
   olvidar_persona: "la persona, sobre lo suyo",
   postular: "la persona, sobre lo suyo",

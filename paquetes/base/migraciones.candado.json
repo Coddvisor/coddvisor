@@ -209,6 +209,8 @@
   "20270210153000_entrevistas_aceptadas_del_negocio.sql": "c6c75b2cd1a17022cd509acba99059c3d11c95948c87fdf6a9a122b9e371dba6",
   "20270210160000_proxima_entrevista_del_negocio.sql": "fbe5f9cbbeeb2402da197158d1c72204c1a12430cb08d81575e65e07f9eb0503",
   "20270211110000_soltar_google.sql": "02aa9794e31ac4e31ddd3303ce076377e670e5e293df805b89c50d54578d664b",
+  "20270213090000_hasta_que_novedad_vio.sql": "a132854008730854139d83132c92c689330aa7371f714b0a28dd886d3ab901c1",
+  "20270213091000_novedades_de_la_persona.sql": "0d57be712caa23ab181754fd209267db38fd6b7928f04533d47b1b71e289c840",
   "20270217090000_como_se_compara_el_nombre_de_un_local.sql": "e56ab2cfa1a225a1bdab96e1fa9bca4a547763ed264746c07b4eb9acb18cc2f2",
   "20270217091000_numerar_los_locales_repetidos.sql": "c9a5f805a3a6ec9dbeaa27c61893fa8a5fd90a3859886cb8eace1d85f3943095",
   "20270217092000_nombre_unico_del_local.sql": "24ddd8827d44e260023ccf26aa52dd0b8a307e3cb2d33ae3512db5f525a744ba",

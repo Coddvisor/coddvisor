@@ -1,7 +1,12 @@
 // Lo que la web de Talento pide al servidor: el cliente que comparten las webs
 // de Coddvisor (paquetes/cliente-web), con los errores dichos como los dice
 // identidad y la vuelta de Google a /entrar.
-import { crearClienteWeb, type NoCoincide } from "@coddvisor/cliente-web";
+import {
+  type ClienteWeb,
+  crearClienteWeb,
+  type NoCoincide,
+  type Respuesta,
+} from "@coddvisor/cliente-web";
 import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import {
   CLAVE_DE_OTRA_PERSONA,
@@ -62,7 +67,31 @@ const cliente = crearClienteWeb({
   },
 });
 
-export const { pedir, operar, olvidarOperacion, olvidarOperaciones, quedoSinSaberse } = cliente;
+export const { olvidarOperacion, olvidarOperaciones, quedoSinSaberse } = cliente;
+
+/** Lo que, al guardarse, puede cambiar las novedades de quien busca trabajo (RF-TAL-63). */
+const CAMBIA_SUS_NOVEDADES = /^\/api\/talento\/(mis-postulaciones|entrevistas|mis-novedades)\//;
+const alCambiar = new Set<() => unknown>();
+
+/** Corre `hacer` cada vez que se guarda algo que puede cambiarlas. Devuelve cómo dejar de escuchar. */
+export function alCambiarLasNovedades(hacer: () => unknown): () => void {
+  alCambiar.add(hacer);
+  return () => void alCambiar.delete(hacer);
+}
+function avisarSiCambian(ruta: string, r: Respuesta<unknown>): void {
+  if (r.ok && CAMBIA_SUS_NOVEDADES.test(ruta)) for (const hacer of alCambiar) hacer();
+}
+
+export const pedir: ClienteWeb["pedir"] = async (ruta, opciones) => {
+  const r = await cliente.pedir<never>(ruta, opciones);
+  if ((opciones?.metodo ?? "GET") !== "GET") avisarSiCambian(ruta, r);
+  return r;
+};
+export const operar: ClienteWeb["operar"] = async (clave, ruta, opciones) => {
+  const r = await cliente.operar<never>(clave, ruta, opciones);
+  avisarSiCambian(ruta, r);
+  return r;
+};
 
 /**
  * Entrar con Google y volver a su cuenta, a la invitación o al aviso que se estaba abriendo; y si Google

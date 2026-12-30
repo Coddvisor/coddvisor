@@ -184,6 +184,48 @@ export const QuienBuscaTrabajo: StoryObj<typeof Marco> = {
   ),
 };
 
+/** En Novedades (RF-TAL-63): la marca va en la campana, también en el teléfono, donde la barra no marca nada. */
+export const EnNovedades: StoryObj<typeof Marco> = {
+  render: () => (
+    <ConNavegacion
+      pestanas={[
+        { texto: "Avisos", href: "#avisos", icono: <IconoBuscar /> },
+        { texto: "Mis postulaciones", href: "#postulaciones", icono: <IconoEnviar /> },
+      ]}
+      campana={{ href: "#novedades", etiqueta: "Novedades", marcada: true }}
+      cuenta={{
+        nombre: "Carlos Mendoza",
+        etiqueta: "Su cuenta",
+        pestana: "Cuenta",
+        icono: <IconoUsuario />,
+        grupos: [[{ texto: "Mi perfil", href: "#perfil", icono: <IconoUsuario /> }], [salir]],
+      }}
+    />
+  ),
+};
+
+/** La campana con lo más que dice su cifra, junto a «Publicar» y las iniciales. */
+export const ConCampana: StoryObj<typeof Marco> = {
+  render: () => (
+    <ConNavegacion
+      pestanas={[
+        { texto: "Inicio", href: "#inicio-del-negocio", icono: <IconoLista /> },
+        { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin />, marcada: true },
+        { texto: "Postulantes", href: "#postulantes", icono: <IconoBandeja /> },
+      ]}
+      campana={{ href: "#novedades", etiqueta: "Novedades, más de 9 pendientes", cifra: "9+" }}
+      accion={{ texto: "Publicar", href: "#publicar", icono: <IconoMas /> }}
+      cuenta={{
+        nombre: "Rosa Quispe",
+        etiqueta: "Su cuenta",
+        pestana: "Cuenta",
+        icono: <IconoUsuario />,
+        grupos: [[{ texto: "Mi cuenta", href: "#cuenta", icono: <IconoAjustes /> }], [salir]],
+      }}
+    />
+  ),
+};
+
 export const ElNegocio: StoryObj<typeof Marco> = {
   render: () => (
     <ConNavegacion
