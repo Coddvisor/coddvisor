@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-29
 Cumple: RF-TAL-66, RF-TAL-07, RF-TAL-19, EX-08, EX-10, EX-17, EX-18, EX-20
+Aprobó: FA, 2026-12-30
 
 ## Para qué
 
