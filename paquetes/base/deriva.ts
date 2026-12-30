@@ -60,6 +60,58 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Mover la lista del equipo desde el panel (R44 de Talento, RF-TAL-52): sus
+ * puertas leen y escriben la invitación, el nombre, el historial y la bandeja,
+ * que son tablas de las cuentas y viven solo en la base pública (regla 6 de 02).
+ */
+const MUEVE_LA_LISTA =
+  "lee o escribe la invitación, el nombre o el historial del equipo, que viven solo en la base pública (R44 de Talento); en la del ERP nadie invita a nadie";
+const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
+  "control.equipo_del_panel_coherente":
+    "la función del disparador que ata un lugar a su invitación, que vive solo en la base pública. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra",
+  "identidad.trabar_invitaciones_de": MUEVE_LA_LISTA,
+  "identidad.invitacion_aceptada_con_su_lugar": MUEVE_LA_LISTA,
+  "identidad.lo_que_cuelga_de_la_invitacion": MUEVE_LA_LISTA,
+  "identidad.recibir_un_lugar_cierra_la_invitacion": `${MUEVE_LA_LISTA}. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra`,
+  "identidad.revisar_quien_suma": MUEVE_LA_LISTA,
+  "identidad.exigir_codigo_del_equipo": MUEVE_LA_LISTA,
+  "identidad.enlace_al_equipo": MUEVE_LA_LISTA,
+  "identidad.operacion_del_equipo_hecha": MUEVE_LA_LISTA,
+  "identidad.anotar_operacion_del_equipo": MUEVE_LA_LISTA,
+  "identidad.rol_del_equipo_vigente": MUEVE_LA_LISTA,
+  "identidad.exigir_tope_de_invitaciones": MUEVE_LA_LISTA,
+  "identidad.invitar_al_equipo": MUEVE_LA_LISTA,
+  "identidad.invitacion_que_espera": MUEVE_LA_LISTA,
+  "identidad.enviar_otra_vez_al_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.nombre_que_se_muestra": MUEVE_LA_LISTA,
+  "identidad.poner_nombre_del_equipo": MUEVE_LA_LISTA,
+  "identidad.invitacion_al_equipo_da_acceso": MUEVE_LA_LISTA,
+  "identidad.ver_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.aceptar_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.nombre_del_equipo_en_limpio": MUEVE_LA_LISTA,
+  "identidad.trabar_a_quien_se_mueve": MUEVE_LA_LISTA,
+  "identidad.corregir_nombre_del_equipo": MUEVE_LA_LISTA,
+  "identidad.ultima_vez_en_el_equipo": MUEVE_LA_LISTA,
+  "identidad.vigentes_del_equipo": MUEVE_LA_LISTA,
+  "identidad.nombres_del_equipo": MUEVE_LA_LISTA,
+  "identidad.lugar_que_se_mueve": MUEVE_LA_LISTA,
+  "identidad.exigir_lugar_abierto": MUEVE_LA_LISTA,
+  "identidad.cambiar_rol_del_equipo": MUEVE_LA_LISTA,
+  "identidad.quitar_del_equipo": MUEVE_LA_LISTA,
+  "identidad.devolver_al_equipo": MUEVE_LA_LISTA,
+  "identidad.filas_de_la_lista": MUEVE_LA_LISTA,
+  "identidad.personas_del_equipo": MUEVE_LA_LISTA,
+  "identidad.invitaciones_al_equipo": MUEVE_LA_LISTA,
+  "identidad.historial_del_equipo": MUEVE_LA_LISTA,
+  "identidad.cuidar_el_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_invitaciones_al_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_lo_que_mando": MUEVE_LA_LISTA,
+  "identidad.vino_de_un_pedido": MUEVE_LA_LISTA,
+  "identidad.lo_cerrado_no_revive": `${MUEVE_LA_LISTA}. Su disparador en control.alta_permitida tampoco cuenta: lo nombra`,
+};
+
+/**
  * La lista cerrada de la deriva: lo de las dos bases que puede decir distinto
  * en sus fotos, con su porqué. Una entrada más se suma aquí, con su porqué, en
  * la misma solicitud. Es a propósito el inventario de lo que el paso 12 tendrá
@@ -153,6 +205,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
   "control.envio_de_correo_sale_una_vez":
     "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
+  // Las puertas y las ayudas de esa lista (R44, T4 a T15), en 20270210….
+  ...LA_LISTA_DEL_EQUIPO,
   // R21 de Talento, solicitud 3 (RF-TAL-16).
   "identidad.olvidar_local_de":
     "llena tablas de las cuentas (el local, su operación), que viven en la base pública (regla 6 de 02). La base del ERP tiene la forma del local olvidado, pero no lo olvida ella: recibe el olvido en la ficha, con el paso 12",

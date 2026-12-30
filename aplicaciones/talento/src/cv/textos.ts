@@ -1,7 +1,7 @@
-// RF-TAL-29 (R17, T2): las palabras del CV que el código necesita antes de que haya
-// pantallas: los títulos del PDF y lo que se le dice a la persona cuando un tope
+// RF-TAL-29 (R17, T2): las palabras del CV que no son de una sola pantalla: los títulos del PDF y lo que se le dice a la persona cuando un tope
 // frena un cambio. Todas salen del catálogo del CV (@coddvisor/textos/cv); aquí solo
 // se elige la clave y se ponen los números que vienen de los topes.
+import { aLetraDelPdf } from "./letra.ts";
 import type { Motivo } from "./modelo.ts";
 import type { Rotulos } from "./pdf.ts";
 import topes from "./topes.json" with { type: "json" };
@@ -42,4 +42,32 @@ export function textoDelMotivo(motivo: Motivo, texto: Texto): string {
     default:
       return texto("talento.cv.error.generico");
   }
+}
+
+/** Cuántos signos se nombran: con más, la frase no se lee. */
+const SIGNOS_QUE_SE_NOMBRAN = 4;
+
+/**
+ * Lo escrito, con las letras que tiene el PDF, y qué se le dice a la persona si algo que ella ve cambió (decisión 7). Un
+ * espacio o un guion distinto que se ve igual no se avisa.
+ */
+export function arreglarLetras(
+  escrito: string,
+  texto: Texto,
+): { readonly texto: string; readonly aviso: string | null } {
+  const r = aLetraDelPdf(escrito);
+  const dice = (clave: string, cuales: readonly string[]) =>
+    cuales.length > 0
+      ? [texto(clave, { signos: cuales.slice(0, SIGNOS_QUE_SE_NOMBRAN).join(" ") })]
+      : [];
+  const cambios = [
+    ...dice("talento.cv.letras.quitadas", r.quitadas),
+    ...dice("talento.cv.letras.cambiadas", r.cambiadas),
+  ];
+  if (cambios.length > 0)
+    return {
+      texto: r.texto.replace(/ {2,}/g, " ").trim(),
+      aviso: [...cambios, texto("talento.cv.letras.revise")].join(" "),
+    };
+  return { texto: r.texto, aviso: null };
 }

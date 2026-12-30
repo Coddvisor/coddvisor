@@ -21,16 +21,16 @@ por su prueba, que nombra su requerimiento.
 
 ## S2, las pantallas
 
-- [ ] T6 La página `/cv`, con su entrada propia y su marco. Necesita: T3. Cumple: RF-TAL-29, RF-TAL-27, EX-20.
-  Hecho cuando: en `peso.e2e.ts`, `/`, `/entrar` y `/no-existe` no traen ninguna tarjeta; `/cv` sí, sin el resto de Talento y bajo el techo; y `/cv` abre también en la web armada como se publica.
-- [ ] T7 El camino de quien ya trabajó, una pregunta por pantalla, con el paso en el historial y contado una sola vez. Necesita: T4, T6. Cumple: RF-TAL-29, EX-10, EX-12.
-  Hecho cuando: pasan en pantalla «cocina sale sin ninguna marcada», «Otro ve las generales», «atrás no pierde lo escrito», «abrir un enlace y cambiar la primera respuesta no borran nada» y «cambiar de pregunta no cuenta otra visita».
-- [ ] T8 «Mi primer trabajo» y las preguntas de todos. Necesita: T7. Cumple: RF-TAL-29, EX-18.
-  Hecho cuando: pasan en pantalla el camino de las cuatro preguntas sin estudios y el de los cuatro «no».
-- [ ] T9 Revisar y bajar, con la ayuda si no baja. Necesita: T5, T8. Cumple: RF-TAL-29, EX-04.
-  Hecho cuando: en pantalla, una persona sin cuenta baja el PDF, puede corregir desde la revisión y sin nombre la pantalla la lleva a esa pregunta; un signo que la letra no tiene se avisa, y la ayuda queda a la vista tras bajar.
-- [ ] T10 Guardar, seguir, borrar y borrar al olvidar la cuenta. Necesita: T7. Cumple: RF-TAL-29, EX-12.
-  Hecho cuando: pasan «sin tocar Guardar no queda nada», «lo guardado se actualiza», «olvidar lo borra y salir no», «la confirmación de olvidar nombra el CV guardado», «al entrar con uno guardado deja seguir o borrar» y «sin espacio lo dice y el PDF se baja».
+- [x] T6 La página `/cv`, con su entrada propia y su marco. Necesita: T3. Cumple: RF-TAL-29, RF-TAL-27, EX-20.
+  Hecho cuando: en `peso.e2e.ts`, `/`, `/entrar` y `/no-existe` no traen ninguna tarjeta; `/cv` sí, sin el resto de Talento y bajo el techo; y `/cv` abre también en la web armada como se publica. (hecha por FA, 2026-12-28)
+- [x] T7 El camino de quien ya trabajó, una pregunta por pantalla, con el paso en el historial y contado una sola vez. Necesita: T4, T6. Cumple: RF-TAL-29, EX-10, EX-12.
+  Hecho cuando: pasan en pantalla «cocina sale sin ninguna marcada», «Otro ve las generales», «atrás no pierde lo escrito», «abrir un enlace y cambiar la primera respuesta no borran nada» y «cambiar de pregunta no cuenta otra visita». (hecha por FA, 2026-12-28)
+- [x] T8 «Mi primer trabajo» y las preguntas de todos. Necesita: T7. Cumple: RF-TAL-29, EX-18.
+  Hecho cuando: pasan en pantalla el camino de las cuatro preguntas sin estudios y el de los cuatro «no». (hecha por FA, 2026-12-28)
+- [x] T9 Revisar y bajar, con la ayuda si no baja. Necesita: T5, T8. Cumple: RF-TAL-29, EX-04.
+  Hecho cuando: en pantalla, una persona sin cuenta baja el PDF, puede corregir desde la revisión y sin nombre la pantalla la lleva a esa pregunta; un signo que la letra no tiene se avisa, y la ayuda queda a la vista tras bajar. (hecha por FA, 2026-12-28)
+- [x] T10 Guardar, seguir, borrar y borrar al olvidar la cuenta. Necesita: T7. Cumple: RF-TAL-29, EX-12.
+  Hecho cuando: pasan «sin tocar Guardar no queda nada», «lo guardado se actualiza», «olvidar lo borra y salir no», «la confirmación de olvidar nombra el CV guardado», «al entrar con uno guardado deja seguir o borrar» y «sin espacio lo dice y el PDF se baja». (hecha por FA, 2026-12-28)
 
 ## S3, el cierre
 

@@ -3712,8 +3712,9 @@ Ola: 5
 
 **La regla.** El negocio tiene un Inicio, la primera fila de su menú, que dice qué le
 falta hacer. Saluda con el primer nombre de la cuenta, según la hora del negocio, y
-ofrece publicar, con las publicaciones que le quedan (la cuenta de RF-TAL-05), y
-revisar postulantes, que abre el aviso que dice RF-TAL-49.
+ofrece publicar y revisar postulantes, que abre el aviso que dice RF-TAL-49. (Cambio
+del 29-dic-2026, R51: antes, el acceso para publicar decía cuántas publicaciones le
+quedan. Se suma cuando la cuenta de R43 esté en `main`.)
 
 Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las personas
 que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
@@ -3734,7 +3735,8 @@ no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni ano
 vistas. Lo que Talento no sabe no se dibuja.
 
 **De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
-responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
+responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51. Los siete
+días de las entrevistas son una política con fecha.
 
 **Casos que cubre su prueba:**
 
@@ -3756,7 +3758,7 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 - Dado un encargado de un local, entonces no recibe ningún número, aviso ni nombre de
   otro local.
 - Dado quien solo publica, entonces no recibe números de personas, entrevistas ni
-  nombres; dado quien solo revisa, no recibe las publicaciones ni los avisos por
+  nombres; dado quien solo revisa, no ve «Publicar un aviso» ni los avisos por
   corregir o por vencer.
 - Dado que abre Inicio, entonces su cupo de lecturas no baja ni se anota una vista.
 - Dado más de cinco cosas por resolver, entonces ve cinco y cuántas más hay.
@@ -3764,7 +3766,7 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
   cómo publicar el primero.
 - Dadas las 4:59, las 5:00, las 12:00 y las 19:00 del negocio, entonces saluda con
   noches, días, tardes y noches, aunque el celular esté en otra zona.
-- Dado que falla la cuenta de publicaciones, entonces Inicio se ve sin esa frase.
+- Dado que Inicio no carga, entonces lo dice y deja reintentar, sin ninguna cifra.
 
 (Escrito el 28-dic-2026 con R51, desde la maqueta de `prototipos/talento/`.)
 
