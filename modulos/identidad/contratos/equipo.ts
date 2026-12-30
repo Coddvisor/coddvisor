@@ -64,6 +64,8 @@ export const InvitacionAlEquipoPendiente = z
     envio: Envio,
     /** Cómo va el correo de ese envío: pendiente, enviado o fallido. */
     correoSituacion: z.string().nullable(),
+    /** Cuántas veces se intentó. Pendiente con una o más: no salió, y se intenta otra vez. */
+    correoIntentos: z.number().int().min(0).nullable(),
   })
   .openapi("InvitacionAlEquipoPendiente");
 

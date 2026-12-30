@@ -207,5 +207,6 @@
   "20270210110000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99",
   "20270211080000_lo_que_lee_quien_invita_al_equipo.sql": "32020a18761f1c3c25defe6451cd6269b9f3f9c7e02d403dfffd1b55915e08fb",
   "20270211081000_mandar_los_correos_del_equipo.sql": "0fd0a4f5bd49d8b144dc7585e8dbd4db6593710345fa16f4be5453a7dd1f85c0",
-  "20270211082000_los_roles_que_se_dan_al_invitar.sql": "0ee415bc573a703e45cad6f667cffbe44bbbac4e778aa7ea100af89d6ce30b92"
+  "20270211082000_los_roles_que_se_dan_al_invitar.sql": "0ee415bc573a703e45cad6f667cffbe44bbbac4e778aa7ea100af89d6ce30b92",
+  "20270211083000_cuantas_veces_se_intento_el_correo.sql": "fa764581284899edc4e896398818267c44acf4813cc1245b2ea40fa031f217cb"
 }

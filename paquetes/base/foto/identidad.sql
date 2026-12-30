@@ -3035,7 +3035,7 @@ end
 $function$
 ;
 
--- Las invitaciones al equipo que esperan respuesta en el sistema abierto, la más nueva primero (RF-TAL-52): a quién, con qué rol, quién la mandó por última vez y cuándo, hasta cuándo vale, qué envío es y cómo va su correo (pendiente, enviado o fallido). No trae el enlace. Una cerrada o vencida no sale. Por cursor, de identidad.filas_de_las_listas_del_equipo si no se dice y hasta 100; un cursor ajeno, 22023. Solo para quien ve la parte «quienes» (CV052).
+-- Las invitaciones al equipo que esperan respuesta en el sistema abierto, la más nueva primero (RF-TAL-52): a quién, con qué rol, quién la mandó por última vez y cuándo, hasta cuándo vale, qué envío es y cómo va su correo (pendiente, enviado o fallido) y cuántas veces se intentó: pendiente con uno o más es que no salió y se intenta otra vez. No trae el enlace. Una cerrada o vencida no sale. Por cursor, de identidad.filas_de_las_listas_del_equipo si no se dice y hasta 100; un cursor ajeno, 22023. Solo para quien ve la parte «quienes» (CV052).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.invitaciones_al_equipo(p_cursor text, p_limite integer)
  RETURNS jsonb
@@ -3071,7 +3071,7 @@ begin
   select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
            'id', t.id, 'nombre', t.nombre, 'correo', t.correo, 'rol', t.rol_del_equipo,
            'invita', identidad.nombre_que_se_muestra(c.actor_id), 'enviadaEn', c.creado_en,
-           'venceEn', t.vence_en, 'envio', t.numero_de_envio, 'correoSituacion', b.situacion)
+           'venceEn', t.vence_en, 'envio', t.numero_de_envio, 'correoSituacion', b.situacion, 'correoIntentos', b.intentos)
            order by t.id desc), '[]'::jsonb),
          (select x.id from estas x order by x.id limit 1),
          (select count(*) > v_limite from pagina)

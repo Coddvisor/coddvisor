@@ -165,6 +165,11 @@ describe("RF-TAL-52: mandar los correos de la bandeja", () => {
     correo.fallaCon("sin_respuesta", 1);
     expect(await mandar(correo)).toEqual({ enviados: 0, esperan: 1, fallidos: 0 });
     expect(await comoVa(id)).toMatchObject({ situacion: "pendiente", intentos: 1 });
+    // Quien administra lee en su lista que no salió, y no que va en camino.
+    const lista = await marta.n.pedir("/api/equipo/personas/invitaciones");
+    expect(
+      ((await lista.json()) as { filas: { id: string }[] }).filas.find((f) => f.id === id),
+    ).toMatchObject({ correoSituacion: "pendiente", correoIntentos: 1 });
     // No se insiste enseguida.
     expect(await mandar(correo)).toEqual({ enviados: 0, esperan: 0, fallidos: 0 });
     await pasaElTiempo();

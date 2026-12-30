@@ -186,6 +186,7 @@ describe("RF-TAL-52: invitar, enviar otra vez y cancelar", () => {
       invita: "Marta Quispe",
       envio: 1,
       correoSituacion: "pendiente",
+      correoIntentos: 0,
       venceEn: i.venceEn,
     });
     expect(JSON.stringify(lista)).not.toContain("#");
