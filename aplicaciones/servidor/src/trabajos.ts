@@ -7,20 +7,16 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
-import type {
-  ColaDeTrabajos,
-  ConsultasPorPais,
-  NombreDeTrabajo,
-} from "@coddvisor/empleo/contratos";
+import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import type { BaseDeEmpleo, Transaccion } from "@coddvisor/empleo/servidor";
 import {
-  type DefinicionDeTrabajo,
   LOTES_POR_DEFECTO,
   type LotesDeTrabajos,
   SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
 import { CAMINO_DE_BUSQUEDA, resumenDelFallo } from "@coddvisor/identidad/servidor";
+import type { ColaDeTrabajos, DefinicionDeTrabajo } from "@coddvisor/nucleo";
 import postgres from "postgres";
 import { z } from "zod";
 import { consultasPorPais } from "./consultas.ts";
@@ -143,7 +139,7 @@ export interface OpcionesDelTrabajador {
 
 /** Un trabajo que lleva hora: cuándo se encola (cron en UTC) y con qué clave, para no apilarse. */
 export interface Programado {
-  readonly nombre: NombreDeTrabajo;
+  readonly nombre: string;
   readonly cada: string;
   readonly clave: string;
 }
@@ -234,7 +230,7 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
   };
 
   const base = baseDeTrabajos(sql);
-  const definiciones = trabajosDeEmpleo({
+  const definiciones: readonly DefinicionDeTrabajo[] = trabajosDeEmpleo({
     base,
     consultas: o.consultas ?? consultasPorPais(base),
     cola,
@@ -247,7 +243,7 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
         `El trabajador no arranca: ${d.nombre} puede durar ${d.segundosMaximos} s y su mensaje se oculta ${VISIBILIDAD_EN_SEGUNDOS} s`,
       );
     }
-  const porNombre = new Map(definiciones.map((d) => [d.nombre as string, d]));
+  const porNombre = new Map(definiciones.map((d) => [d.nombre, d]));
   const espera = o.esperaEntreReintentos ?? 30;
   const segundosPorCorrida = o.segundosPorCorrida ?? SEGUNDOS_POR_CORRIDA;
 

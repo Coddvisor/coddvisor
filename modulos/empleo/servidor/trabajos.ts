@@ -8,6 +8,7 @@
 // funciones de la base frenan con CV083 cualquier otra cosa. La consulta del
 // RUC va fuera de toda transacción: no traba la base mientras espera.
 
+import type { DefinicionDeTrabajo as Definicion } from "@coddvisor/nucleo";
 import type {
   ColaDeTrabajos,
   ConsultasPorPais,
@@ -50,26 +51,8 @@ export interface DependenciasDeTrabajos {
   readonly lotes?: LotesDeTrabajos | undefined;
 }
 
-/** Un trabajo: su nombre, cada cuánto se programa (cron) y qué hace con sus ids. */
-export interface DefinicionDeTrabajo {
-  readonly nombre: NombreDeTrabajo;
-  /** Cron en UTC. Sin él, el trabajo solo corre cuando otro lo encola. */
-  readonly cada?: string;
-  /** Cuántas veces se reintenta si falla, con espera que crece. */
-  readonly reintentos: number;
-  /** Uno por clave a la vez (la del encolado): no hay dos iguales esperando ni corriendo. */
-  readonly unoPorClave: boolean;
-  /**
-   * Una sola clave para todo el trabajo: la del cron y la de lo que el
-   * trabajo encola de sí mismo. Corre uno a la vez: lo que encola de sí mismo
-   * entra al terminar, en la misma transacción (plan de R9, decisión 5).
-   */
-  readonly claveFija?: string;
-  /** Cuántos segundos puede durar una corrida antes de que se dé por perdida y se reintente. */
-  readonly segundosMaximos?: number;
-  /** Lo que hace. id es el del trabajo: el mismo en cada reintento. */
-  manejar(datos: Readonly<Record<string, unknown>>, id: string): Promise<string>;
-}
+/** Un trabajo de empleo. */
+export type DefinicionDeTrabajo = Definicion<NombreDeTrabajo>;
 
 /** Lo que dejó una vuelta de anonimizar_vencidos. */
 export interface VueltaDeAnonimizar {

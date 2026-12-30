@@ -99,8 +99,8 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T24 El correo de la invitación, con sus textos. Necesita: T22, T23. Cumple:
   RF-TAL-52, RNF-USA-01. Hecho cuando: dice quién invita, el rol, hasta qué día y
   un botón, y si Resend vuelve sale una vez. (hecha por FA, 2026-12-30)
-- [ ] T25 Ordenar: el tipo de un trabajo deja de ser solo de `empleo`. Cumple:
-  RF-TAL-52. Hecho cuando: `trabajos.test.ts` pasa sin cambiar lo que comprueba.
+- [x] T25 Ordenar: el tipo de un trabajo deja de ser solo de `empleo`. Cumple:
+  RF-TAL-52. Hecho cuando: `trabajos.test.ts` pasa sin cambiar lo que comprueba. (hecha por FA, 2026-12-30)
 - [ ] T26 Los trabajos `enviar_correos` y `cuidar_el_equipo`. Necesita: T24, T25.
   Cumple: RF-TAL-52. Hecho cuando: sin la llave no se cae la función y queda
   anotado.

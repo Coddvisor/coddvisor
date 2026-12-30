@@ -35,3 +35,4 @@ export type { Decimales, Moneda } from "./moneda.ts";
 export { esCodigoDeMoneda, monedaDesdeCatalogo } from "./moneda.ts";
 export type { Result } from "./result.ts";
 export { err, ok } from "./result.ts";
+export type { ColaDeTrabajos, DefinicionDeTrabajo } from "./trabajos.ts";
