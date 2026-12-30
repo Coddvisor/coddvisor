@@ -127,11 +127,14 @@ const PENDIENTES_DEL_NEGOCIO = `
   select n.total, ${COLUMNAS_POR_RESOLVER}
     from (select count(*)::int as total from filas) n
     ${UNIR_POR_RESOLVER}`;
-const CUENTA_DEL_NEGOCIO = `
-  with ${POR_RESOLVER}
-  select least($1::int, (select count(*) from filas)
-                      + (select count(*) from empleo.noticias_del_negocio(null, null, null, null, $1::int) n where n.sin_leer)
-         )::int as cuantas`;
+// Si por hacer ya llega al tope, no se lee lo que cambió: la campana diría lo mismo.
+export const CUENTA_DEL_NEGOCIO = `
+  with ${POR_RESOLVER},
+  por_hacer as materialized (select count(*) as n from filas)
+  select least($1::int, p.n + case when p.n >= $1::int then 0 else (
+           select count(*) from empleo.noticias_del_negocio(null, null, null, null, $1::int) c where c.sin_leer) end
+         )::int as cuantas
+    from por_hacer p`;
 
 interface FilaPendiente {
   postulacion_id: string;

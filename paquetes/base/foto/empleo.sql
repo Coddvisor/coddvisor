@@ -3008,10 +3008,12 @@ AS $function$
               -- Va aparte, aunque la_ve_el_negocio ya mire el estado: usa el índice postulacion_me_interesa y
               -- se salta lo ya terminado antes de revisar si el negocio lo ve.
               and p.situacion = 'me_interesa' and p.estado = 'activo'
-              and (select m.quien from empleo.mensaje m
-                   where m.postulacion_id = p.id and m.estado = 'activo'
-                   order by m.escrito_en desc, m.id desc limit 1) = 'persona'
-              and empleo.la_ve_el_negocio(p_negocio, p)),
+              -- «case» fija el orden: si el negocio todavía la ve se pregunta solo donde el último mensaje es de la
+              -- persona. Suelto, el planificador lo preguntaba primero por todas: 0.2 segundos con 10,000.
+              and case when (select m.quien from empleo.mensaje m
+                             where m.postulacion_id = p.id and m.estado = 'activo'
+                             order by m.escrito_en desc, m.id desc limit 1) = 'persona'
+                       then empleo.la_ve_el_negocio(p_negocio, p) else false end),
            e.postularon, e.primera_vence_en
     from pg_catalog.unnest(p_avisos) v (id)
     -- Si una enviada de este aviso todavía se lee enviada depende del aviso, no de la persona: se pregunta una vez

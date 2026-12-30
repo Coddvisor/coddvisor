@@ -5,8 +5,9 @@
 -- Nada se guarda: sale de los pasos ya guardados.
 --
 -- 1. El primer nombre de quien postuló, en un solo lugar: lo usan Inicio y Novedades.
--- 2. Dos índices por negocio y fecha.
--- 3. La puerta.
+-- 2. La cuenta de quienes esperan y quienes escribieron, más rápida: la campana la pide en cada visita.
+-- 3. Dos índices por negocio y fecha.
+-- 4. La puerta.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -80,6 +81,51 @@ begin
   perform nucleo.cerrar_puerta();
 end
 $$;
+
+-- reemplaza: empleo.cuentas_de_avisos(uuid, uuid[]), de 20270210150000_pendientes_del_negocio.sql. Misma firma y mismos números. Mira el último mensaje antes de preguntar si el negocio todavía ve la postulación: la campana la pide en cada visita.
+create or replace function empleo.cuentas_de_avisos(p_negocio uuid, p_avisos uuid[])
+ RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer, postularon integer, primera_vence_en timestamp with time zone)
+ LANGUAGE sql
+ STABLE
+ set search_path = pg_catalog, pg_temp
+AS $$
+    select v.id, e.esperan,
+           (select pg_catalog.count(*)::integer
+            from empleo.postulacion p
+            where p.aviso_publicado_id = v.id and p.negocio_id = p_negocio
+              -- Va aparte, aunque la_ve_el_negocio ya mire el estado: usa el índice postulacion_me_interesa y
+              -- se salta lo ya terminado antes de revisar si el negocio lo ve.
+              and p.situacion = 'me_interesa' and p.estado = 'activo'
+              -- «case» fija el orden: si el negocio todavía la ve se pregunta solo donde el último mensaje es de la
+              -- persona. Suelto, el planificador lo preguntaba primero por todas: 0.2 segundos con 10,000.
+              and case when (select m.quien from empleo.mensaje m
+                             where m.postulacion_id = p.id and m.estado = 'activo'
+                             order by m.escrito_en desc, m.id desc limit 1) = 'persona'
+                       then empleo.la_ve_el_negocio(p_negocio, p) else false end),
+           e.postularon, e.primera_vence_en
+    from pg_catalog.unnest(p_avisos) v (id)
+    -- Si una enviada de este aviso todavía se lee enviada depende del aviso, no de la persona: se pregunta una vez
+    -- por aviso, como en empleo.postulaciones_con_etapa. Un aviso que nunca salió no tiene fila: nadie espera.
+    left join lateral (
+      select empleo.postulacion_a_la_vista('enviada', 'activo', a.vence_en, a.corregir_hasta) = 'enviada' as abierto
+      from empleo.aviso_publicado a where a.id = v.id) x on true
+    cross join lateral (
+      select pg_catalog.count(*)::integer as postularon,
+             (pg_catalog.count(*) filter (where x.abierto and p.situacion = 'enviada'))::integer as esperan,
+             pg_catalog.min(p.vence_en) filter (where x.abierto and p.situacion = 'enviada') as primera_vence_en
+      from empleo.postulacion p
+      where p.aviso_publicado_id = v.id and p.negocio_id = p_negocio
+        -- La condición de empleo.la_ve_el_negocio va escrita aquí, a sabiendas: llamarla por cada postulación
+        -- tardaba 0.3 segundos con 20,000. Si una cambia, cambia la otra: lo-que-espera-al-negocio.test.ts compara
+        -- estos números con la lista y con empleo.esperan_respuesta en cada forma de salir de ellas.
+        and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada') and p.quitada_en is null
+        and not exists (select 1 from control.revision_del_equipo r
+                        where r.negocio_id = p_negocio and r.aviso_id = p.aviso_publicado_id
+                          and r.situacion = 'retirada_por_el_equipo'
+                          and r.numero_de_version_retirada >= p.numero_de_version_del_aviso)
+        and not exists (select 1 from empleo.bloqueo b
+                        where b.cuenta_id = p.cuenta_id and b.negocio_id = p_negocio and b.estado = 'activo')) e
+  $$;
 
 create index postulacion_evento_de_la_persona_al_negocio on empleo.postulacion_evento (negocio_id, ocurrido_en desc)
   where quien = 'persona' and hacia in ('entrevista_aceptada', 'entrevista_cancelada') and estado = 'activo';
