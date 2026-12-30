@@ -1423,7 +1423,7 @@ regla, en la misma solicitud.
   `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  17 tablas de control de Talento, `control.acceso_retirado`,
+  18 tablas de control de Talento, `control.acceso_retirado`,
   `control.aviso_publicado_de`,
   `control.cambio_de_ficha`, `control.cancelacion_del_negocio`,
   `control.direccion_verificada`,
@@ -1431,8 +1431,8 @@ regla, en la misma solicitud.
   `control.mensaje_a_coddvisor`, `control.olvido`, `control.postulacion_vista`,
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
   `control.reportes_del_dia`, `control.revision_del_equipo`,
-  `control.verificacion_negocio`, `control.version_del_caso` y
-  `control.visita_por_hora`. Su rol de puertas es `coddvisor_puertas_empleo`. El
+  `control.verificacion_negocio`, `control.version_del_caso`,
+  `control.visita_por_hora` y `control.vistas_del_aviso`. Su rol de puertas es `coddvisor_puertas_empleo`. El
   rol `coddvisor_olvidos` ejecuta las funciones de volver a olvidar después de
   restaurar una copia, y nada más.
 - **El ERP** llega solo a la base del ERP, y va en `migraciones-gestion/`: los
@@ -2010,6 +2010,15 @@ BD-09: sus sellos guardan solo la hora, sin minutos ni quién, porque con una
 sola visita en la hora el instante del sello sería el de esa visita y se
 podría cruzar con los registros del servidor. (Revisión adversaria de la
 solicitud 2 de R13, 11-dic-2026.)
+
+Con R54 de Talento (30-dic-2026) entra a la lista de control
+`control.vistas_del_aviso`: cuántas veces se abrió cada aviso, una fila por
+aviso y sin historia. Quien mira no tiene ningún negocio abierto, así que no es
+de la clase del negocio; la escribe la puerta que anota cada vista y la lee la
+que las dice al negocio, hasta ayer y redondeadas. No guarda quién, desde dónde,
+con qué equipo ni a qué hora. Excepción a BD-09: sus sellos guardan solo el día,
+sin quién. Su porqué está en el plan de R54, decisión 3. Pendiente de la
+aprobación de un administrador.
 
 Con la primera entrevista por llamada (decisión de la fundadora del
 12-dic-2026, R15 de Talento) entra a la lista de control

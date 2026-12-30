@@ -167,6 +167,9 @@ const DE_OTRO_LADO: Record<string, string> = {
   responder_mensaje_a_coddvisor: "el equipo de Coddvisor",
   resolver_revision: "el equipo de Coddvisor",
   verificar_direccion_del_local: "el equipo de Coddvisor",
+  anotar_vista_del_aviso: "cualquiera, sobre un aviso público: solo suma uno",
+  vistas_de_avisos:
+    "el negocio, sobre sus avisos: cuántas veces se abrieron, sin nada de quienes postularon (vistas-del-aviso.test.ts)",
   vista_del_cierre:
     "el negocio, sobre su aviso: da un número que no cuenta lo bloqueado ni lo retirado (cerrar-un-aviso.test.ts)",
 };

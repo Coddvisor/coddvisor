@@ -458,6 +458,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.verificacion_negocio",
   "control.version_del_caso",
   "control.visita_por_hora",
+  "control.vistas_del_aviso",
   // El registro de tablas del núcleo: tampoco es de un negocio.
   "nucleo.tabla_registrada",
 ];
