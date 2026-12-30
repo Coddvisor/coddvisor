@@ -1303,8 +1303,10 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
 
 ## El Inicio del negocio (R51, 28-dic-2026)
 
-Plan: `../talento/rondas/r51-inicio-del-negocio/`. Está hecha la primera solicitud:
-la base y `GET /api/talento/negocio/inicio`. Faltan las piezas y la pantalla.
+Plan: `../talento/rondas/r51-inicio-del-negocio/`. Fueron tres solicitudes: la
+base y `GET /api/talento/negocio/inicio`; las piezas; y la pantalla, `/negocio/inicio`,
+en `aplicaciones/talento/src/rutas/inicio-del-negocio.tsx` (la ruta) y
+`lo-del-inicio.tsx` (lo que se ve, que baja aparte).
 
 - **Una sola cuenta de lo que espera.** `empleo.cuentas_de_avisos`, interna, la usan
   Mis avisos (`empleo.lo_que_espera_al_negocio`, hasta 200 avisos) e Inicio
@@ -1335,8 +1337,26 @@ la base y `GET /api/talento/negocio/inicio`. Faltan las piezas y la pantalla.
   (`ORDEN_DE_POSTULANTES`) viven en `servidor/grupos-de-avisos.ts`: los usan Mis
   avisos, el menú e Inicio.
 - **Inicio va claro, como la captura que mandó FA** (FA, 28-dic-2026). La portada
-  oscura que la maqueta del rediseño tenía desde el 22-dic-2026 sale en la segunda
+  oscura que la maqueta del rediseño tenía desde el 22-dic-2026 salió en la segunda
   solicitud.
+- **El saludo usa la hora del negocio,** la de su primer local, y las horas del
+  formato de su país. Un país sin esas horas saluda con «Hola».
+- **No queda en la memoria al salir:** trae el primer nombre de otra persona
+  (RF-TAL-10). Al volver se cuenta otra vez.
+- **El acceso para publicar no dice cuántas publicaciones quedan** hasta que R43
+  esté en `main` (FA, 29-dic-2026).
+- **«Revisar postulantes» va directo al aviso** que eligió el servidor, con el mismo
+  orden que «Postulantes» del menú. Pasar por esa página costaría otro pedido.
+- **«1 persona le escribió» abre la lista del aviso, y la lista no dice quién fue.**
+  Por eso su botón dice «Revisar». Falta que la lista lo marque.
+- **No dice que está al día si queda algo por resolver.** Con todos
+  respondidos, alguien pudo escribir.
+- **Sin nada que contar, cada quien lee lo que sí verá aquí:** quien publica y
+  revisa, quien solo publica, quien solo revisa, quien no tiene ningún local activo
+  a su cargo y quien no publica ni revisa. Una entrevista acordada se dice siempre.
+- **El logo, «Ir a mi negocio» y la invitación aceptada llevan a Inicio.** Quien
+  revisa postulantes ve en la portada pública una pestaña más cuando llega su
+  cuenta: antes de saber quién mira, la barra no puede contarla.
 
 ## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
 
@@ -1359,6 +1379,36 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
 - **El panel va después de la cabecera, no dentro,** para tomar los colores de la
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
+
+## Lo que se decidió en R56 (la campana y Novedades, 30-dic-2026)
+
+La cumple RF-TAL-63. El plan: `../talento/rondas/r56-novedades/`. Por ahora es solo
+de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
+
+- **Nada se guarda como aviso.** Lo que cambió sale de lo que ya está guardado, al
+  leer (`empleo.mis_noticias`), y lo que falta hacer también (`empleo.mis_pendientes`).
+  Un aviso que se vuelve a publicar deja de decir que terminó.
+- **Una fila por postulación:** la última respuesta. «Le interesa» se calla si después
+  le propusieron una entrevista, y la que cancela una respuesta no sale aparte.
+- **Se guarda hasta qué novedad vio** (`empleo.novedades_vistas`), no a qué hora entró:
+  una fila por cuenta como persona y una por negocio. Es de la persona, y olvidarla la
+  vacía. La fecha viaja con sus microsegundos: cortada, la última saldría siempre «sin
+  leer».
+- **Los lados se separan por cómo se abre.** Con un negocio abierto, las puertas de la
+  persona responden CV058.
+- **La página no espera el número** (`numero-de-novedades.ts`). Se pide al saber quién
+  mira, al volver y al guardar algo que lo cambia, y se cuenta hasta 10. Con 300
+  postulaciones de una persona, un millón de pasos y 200 000 mensajes tarda unos 20 ms
+  en PGlite; antes de preguntar las reglas solo por lo que se muestra, 220.
+- **Un negocio bloqueado no dice nada,** tampoco lo que ya le había respondido. Y la
+  entrevista que el negocio cancela después de su hora, para proponer otra, no es noticia.
+- **Los pedidos dicen de qué cuenta son:** si en otra pestaña entró otra, el servidor
+  responde que no coincide y la campana no muestra el número de ella.
+- **Un límite a sabiendas:** con una sola fecha de lo visto, un mensaje de una
+  conversación silenciada puede salir ya leído si después la persona deja de silenciarla.
+- **Dos reglas en un solo lugar:** cuándo se puede responder una entrevista
+  (`empleo.entrevista_se_puede_responder`) y cuándo se avisa de un mensaje
+  (`empleo.la_persona_conversa`). Las usan Mis postulaciones y Novedades.
 
 ## Lo que no hace
 

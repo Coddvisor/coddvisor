@@ -43,6 +43,7 @@ export const PESTANAS = {
     href: "/mis-postulaciones",
     texto: "talento.mis_postulaciones.titulo",
   },
+  inicio: { lado: "negocio", href: "/negocio/inicio", texto: "talento.inicio_del_negocio.titulo" },
   mis_avisos: { lado: "negocio", href: "/avisos", texto: "talento.avisos.titulo" },
   postulantes: { lado: "negocio", href: "/postulantes", texto: "talento.postulantes.titulo" },
   cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
@@ -181,9 +182,11 @@ const FILAS = {
 } as const satisfies Readonly<Record<string, FilaDeLaCuenta>>;
 
 /** A dónde lleva el logo en cada lado: su primera página. */
-const INICIOS = { persona: "/", negocio: "/avisos", equipo: "/" } as const satisfies Readonly<
-  Record<LadoConMenu, string>
->;
+const INICIOS = {
+  persona: "/",
+  negocio: PESTANAS.inicio.href,
+  equipo: "/",
+} as const satisfies Readonly<Record<LadoConMenu, string>>;
 
 /** El paso de un lado al otro: solo en Mi cuenta, para quien tiene negocio, y en el menú del equipo de Coddvisor. */
 export const PASOS = {
@@ -220,6 +223,11 @@ export interface MenuDeLaPagina {
   readonly cuenta: readonly (readonly FilaDeLaCuenta[])[];
   /** A dónde lleva el logo. */
   readonly inicio: string;
+  /**
+   * Si lleva la campana de Novedades (RF-TAL-63). El lado del negocio la recibe con la segunda solicitud de R56; la
+   * visita y las páginas del equipo de Coddvisor no la tienen.
+   */
+  readonly campana: boolean;
   /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
   readonly porLlegar: number;
 }
@@ -242,7 +250,7 @@ export function ladoDelMenu(datos: LadoDeLaRuta, quien: Quien, buscaTrabajo: boo
 
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
   if (lado === "negocio")
-    return ["mis_avisos", ...(quien.revisaPostulantes ? (["postulantes"] as const) : [])];
+    return ["inicio", "mis_avisos", ...(quien.revisaPostulantes ? (["postulantes"] as const) : [])];
   if (lado === "equipo")
     return [
       ...(quien.veCifras ? (["cifras"] as const) : []),
@@ -258,8 +266,8 @@ function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {
 
 /**
  * Mientras no se sabe quién mira: Avisos vale para todos. La otra pestaña y «Entrar» o «Cuenta» dependen de la
- * cuenta; quien entró, quien no y quien revisa postulantes en su negocio tienen los mismos lugares, así que se
- * guardan. Solo a quien publica avisos y no revisa postulantes le queda uno menos al llegar su cuenta (R52, a la vista).
+ * cuenta; quien entró, quien no y quien publica avisos y no revisa postulantes tienen los mismos lugares, así que se
+ * guardan. Solo a quien revisa postulantes en su negocio le aparece uno más al llegar su cuenta (R51, a la vista): Inicio.
  */
 const SIN_SABER_QUIEN = { claves: ["avisos"], porLlegar: 2 } as const;
 
@@ -284,6 +292,7 @@ export function menuDeLaRuta(
     accion: quien ? accionDe(lado, quien) : null,
     cuenta: quien ? cuentaDe(lado, quien) : [],
     inicio: INICIOS[lado],
+    campana: quien?.entro === true && lado === "persona",
     porLlegar: quien ? 0 : SIN_SABER_QUIEN.porLlegar,
   };
 }

@@ -1,6 +1,7 @@
 // Si en otra pestaña entra otra cuenta, lo que leyó la anterior no vuelve a la vista con «Atrás»
 // (RF-TAL-10): la memoria del enrutador se vacía al cambiar quién mira.
 import { texto } from "@coddvisor/textos";
+import { texto as delNegocio } from "@coddvisor/textos/negocio";
 import { expect, type Page, test } from "@playwright/test";
 import {
   type ElencoDelEscenario,
@@ -147,5 +148,73 @@ test("RF-TAL-10, RF-TAL-49: con la lista abierta, al entrar otra cuenta en otra 
   for (const nombre of nombres) await expect(a.getByText(nombre)).toHaveCount(0);
   await a.waitForTimeout(500);
   for (const nombre of nombres) expect(await a.getByText(nombre).count()).toBe(0);
+  await contexto.close();
+});
+
+test("RF-TAL-10, RF-TAL-58: si entra otra cuenta con Inicio abierto, el nombre de la próxima entrevista se va", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const contexto = await browser.newContext({
+    baseURL: ORIGEN,
+    locale: "es-PE",
+    viewport: { width: 1280, height: 800 },
+  });
+  const a = await contexto.newPage();
+  await entrarComo(a, e.duena);
+  await a.goto("/negocio/inicio");
+  // El escenario deja una entrevista aceptada: su primer nombre es lo único de una persona que hay en Inicio.
+  const primerNombre = e.postulaciones.meInteresa.persona.name.split(" ")[0] ?? "";
+  expect(primerNombre).not.toBe("");
+  const cifras = a.getByRole("list", {
+    name: delNegocio("talento.inicio_del_negocio.cifras"),
+    exact: true,
+  });
+  await expect(cifras).toContainText(primerNombre);
+
+  // La misma sesión del navegador pasa a ser de quien postuló, en otra pestaña.
+  const b = await contexto.newPage();
+  await entrarComo(b, e.postulaciones.paraLaProxima.persona);
+  await a.bringToFront();
+  await a.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(cifras).toHaveCount(0);
+
+  await contexto.close();
+});
+
+test("RF-TAL-10, RF-TAL-58: tras «Salir», «Atrás» a Inicio no muestra el nombre de la próxima entrevista", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const contexto = await browser.newContext({
+    baseURL: ORIGEN,
+    locale: "es-PE",
+    viewport: { width: 1280, height: 800 },
+  });
+  const a = await contexto.newPage();
+  await entrarComo(a, e.duena);
+  await a.goto("/negocio/inicio");
+  const cifras = a.getByRole("list", {
+    name: delNegocio("talento.inicio_del_negocio.cifras"),
+    exact: true,
+  });
+  await expect(cifras).toBeVisible();
+  await a.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
+  await a.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
+  await a
+    .getByRole("main")
+    .getByRole("button", { name: texto("talento.cuenta.salir") })
+    .click();
+  await expect(a).toHaveURL(`${ORIGEN}/`);
+
+  await redLenta(a);
+  // Atrás: Mi cuenta e Inicio.
+  for (let i = 0; i < 2; i++) {
+    await a.goBack();
+    for (let j = 0; j < 4; j++) {
+      await a.waitForTimeout(200);
+      expect(await cifras.count()).toBe(0);
+    }
+  }
   await contexto.close();
 });

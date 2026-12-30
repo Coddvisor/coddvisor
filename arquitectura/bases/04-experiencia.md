@@ -91,6 +91,12 @@ dos pantallas. Cambio del 10-dic-2026: se suma el negocio sin caja.)
 **EX-08. Una sola forma de cada cosa.** Una lista, un documento, una ficha y
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 
+Cada producto tiene una sola maqueta que manda en su diseño. La de Talento es
+la navegable, `prototipos/talento/`; qué pasa si choca con una regla lo dice
+`../talento/CLAUDE.md`, «La maqueta que manda». (Cambio del 29-dic-2026,
+decisión de FA: Talento tenía dos, cada ronda seguía una distinta y lo
+publicado no se parecía a la que FA esperaba.)
+
 - **Lista:** una tabla (EX-29), con filtros guardados con nombre, estado con
   ícono y texto, acciones sobre varias filas a la vez y exportación siempre
   disponible. En el celular es la misma tabla: deja fija su primera columna y
@@ -144,6 +150,10 @@ postulantes»). (Cambio del 17-dic-2026, decisión de la
 fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
 con su columna, el puesto se partía a media palabra.)
+
+Las novedades de una campana no son registros: son avisos de algo que está en otra
+parte, y van en filas que se tocan enteras, con una frase y su día. (Cambio del
+30-dic-2026, R56 de Talento.)
 
 Una sola lista es distinta en el teléfono: «Postulantes», también de
 Talento (hasta el 28-dic-2026, «Quienes postulan»). En la computadora es una tabla; en el teléfono, o donde su caja sea
@@ -346,6 +356,10 @@ renumeran.)
 marcaba siempre «Más». La web del sistema lleva la cuenta como último lugar de
 la barra, como Talento, y lo que no tiene fila es casi siempre de la cuenta.
 La maqueta del ERP no tiene cuenta en la barra y conserva «Más».)
+
+(Cambio del 30-dic-2026, R56 de Talento: en Novedades la marca va en la campana de
+la cabecera, que se ve también en el celular, y la barra de abajo no marca nada.
+Antes habría marcado la cuenta, que es otro lugar.)
 
 **EX-33. La cabecera no se mueve al cambiar de pantalla.** El logotipo, el
 menú, el botón de la derecha y el pie están en el mismo lugar en todas las
