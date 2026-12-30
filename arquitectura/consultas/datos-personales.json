@@ -891,6 +891,19 @@
       "archivo": "paquetes/correo/resend.ts"
     },
     {
+      "lugar": "El correo de la invitación al equipo de Coddvisor",
+      "que": "El correo y el nombre de la persona invitada, el nombre de quien la invita, el rol y el enlace para aceptarla; y, para no mandarlo dos veces, el id del envío, que no dice nada de nadie. Queda también en el buzón de esa persona, que es suyo.",
+      "para": "Que la persona invitada reciba su invitación al equipo (RF-TAL-52).",
+      "plazo": {
+        "regla": "Lo que Resend guarde de cada envío: por confirmar en el plan que se contrate. En la base, el correo y el nombre se vacían al aceptar, cancelar o vencer la invitación (identidad.cuidar_el_equipo). El enlace deja de servir entonces, y solo lo acepta la cuenta de ese correo."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "Resend",
+      "encendido": false,
+      "condicion": "TALENTO_CORREO_DEL_EQUIPO_LLAVE y TALENTO_CORREO_DEL_EQUIPO_DIRECCION en el entorno «talento» (T33 y T46 de R44), después de contratarlo, de que el aviso de privacidad lo nombre y del trámite por enviar datos a otro país.",
+      "archivo": "modulos/identidad/servidor/correos-del-equipo.ts"
+    },
+    {
       "lugar": "La copia diaria de Supabase",
       "que": "La base de Talento entera, también el esquema auth.",
       "para": "Restaurar la base en su lugar si algo sale mal. Nadie la comprobó restaurándola.",

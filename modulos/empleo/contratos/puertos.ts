@@ -1,6 +1,7 @@
 // Lo que empleo necesita de afuera y no importa: la consulta del RUC la da el
 // paquete del país, y la conecta el servidor (dependency-cruiser lo revisa).
 
+import type { ColaDeTrabajos as Cola } from "@coddvisor/nucleo";
 import type { SITUACIONES_DEL_IDENTIFICADOR } from "./valores.ts";
 
 export type SituacionDelIdentificador = (typeof SITUACIONES_DEL_IDENTIFICADOR)[number];
@@ -18,23 +19,8 @@ export type ConsultasPorPais = Readonly<Record<string, ConsultaDeIdentificadorTr
 /** Los trabajos de fondo de empleo. Sus datos son solo ids, nunca datos de una persona. */
 export type NombreDeTrabajo = "planear_revision_de_ruc" | "revisar_ruc" | "anonimizar_vencidos";
 
-/**
- * La cola de los trabajos de fondo. empleo no sabe qué la implementa (hoy,
- * la cola de la base, en aplicaciones/servidor/src/trabajos.ts): solo encola.
- */
-export interface ColaDeTrabajos {
-  /**
-   * Encola un trabajo con sus ids. Con unoPorClave, no encola otro mientras
-   * uno con la misma clave espera, se reintenta o corre; en un trabajo con
-   * claveFija, también uno a la vez: lo que encola de sí mismo mientras corre
-   * entra al terminar.
-   */
-  encolar(
-    nombre: NombreDeTrabajo,
-    datos: Readonly<Record<string, string>>,
-    opciones?: { readonly unoPorClave?: string },
-  ): Promise<void>;
-}
+/** La cola de los trabajos de fondo, con los de empleo: solo encola. */
+export type ColaDeTrabajos = Cola<NombreDeTrabajo>;
 
 /**
  * El identificador tributario como lo revisa la regla de su país (RF-TAL-02):

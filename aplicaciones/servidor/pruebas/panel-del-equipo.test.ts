@@ -3,8 +3,8 @@
 // decisiones 3, 5 y 6). Cada persona del equipo ve lo de su rol: solo cifras,
 // revisa (además los negocios y la cola) o administra (además quién ve el
 // panel y lo anotado). Lo que su rol no ve responde 404, igual que a quien no
-// es del equipo: el panel no dice qué existe. Ninguna ruta suma a alguien al
-// equipo.
+// es del equipo: el panel no dice qué existe. Por la lista de quién lo ve no se
+// suma a nadie: eso va por /api/equipo/personas (RF-TAL-52, equipo-personas.test.ts).
 //
 // Las que piden las rutas nuevas nacieron con `it.fails` en T18; T20 trajo las
 // rutas y las volvió normales.
@@ -207,8 +207,8 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
   });
 });
 
-describe("RF-TAL-25: ninguna ruta suma a alguien al equipo", () => {
-  it("RF-TAL-25: pedir sumar a alguien a quién ve el panel no existe", async () => {
+describe("RF-TAL-25: por la lista de quién ve el panel no se suma a nadie", () => {
+  it("RF-TAL-25: pedir sumar a alguien por /api/equipo/talento/quienes no existe", async () => {
     const n = await delEquipo("administrador");
     const equipoDeTalento = async () =>
       (

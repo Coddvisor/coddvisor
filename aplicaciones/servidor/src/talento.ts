@@ -5,6 +5,9 @@
 import type { EntradaDeLaAplicacion, Ruta } from "@coddvisor/identidad/servidor";
 import type { Entorno } from "./entorno.ts";
 
+/** Cómo se llama Talento en el catálogo de sistemas de la base. */
+export const SISTEMA_DE_TALENTO = "talento";
+
 /** La cookie de la sesión de Talento. El prefijo __Host- obliga a Secure, Path=/ y ningún Domain. */
 export const COOKIE_DE_TALENTO = "__Host-coddvisor-talento";
 
@@ -22,7 +25,7 @@ export function entradaDeTalento(
     urlDeError: `${origen}/entrar`,
     nombreParaLaAppDeCodigos: "Coddvisor Talento",
     // Sus sesiones son de Talento: no ve las del sistema.
-    sistema: "talento",
+    sistema: SISTEMA_DE_TALENTO,
   };
 }
 
@@ -40,6 +43,8 @@ export const LIBRES_DE_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/publico\// },
   { metodo: "POST", camino: /^\/api\/talento\/visitas$/ },
   { camino: /^\/api\/equipo\/talento\// },
+  // Quien abre su invitación al equipo todavía no es de ningún negocio, y quizás no entró (RF-TAL-52).
+  { metodo: "POST", camino: /^\/api\/equipo\/invitacion\/(ver|aceptar)$/ },
 ];
 
 /**
@@ -64,10 +69,14 @@ export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
  * (RF-TAL-16): olvidaría a la otra, y eso no se deshace. No compara el negocio:
  * también quien tiene uno escribe y se olvida como persona. Y sus
  * novedades (RF-TAL-63): la campana diría el número de la otra, y marcaría vistas las que ella no vio.
+ * Y mover el equipo de Coddvisor (RF-TAL-52): invitar o quitar quedaría anotado a
+ * nombre de otra persona.
  */
 export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/talento\/mensajes$/ },
   { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
+  // El equipo de Coddvisor (RF-TAL-52): lo que se cambia queda anotado con quién.
+  { camino: /^\/api\/equipo\/personas(\/|$)/ },
   { camino: /^\/api\/talento\/mis-novedades(\/cuenta|\/vistas)?$/ },
   // De qué lado está, qué se retira si acepta una invitación, y leer que su perfil
   // se borra (RF-TAL-60): lo de otra persona no se le dice a esta pestaña.
