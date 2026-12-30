@@ -30,9 +30,9 @@ necesitan la 1. La 3 necesita además que R51 esté completa en `main`.
 - [x] T8 La ficha del negocio la trae, con qué se mide y quién ve la cifra completa.
   Necesita: T4. Cumple: RF-TAL-54, RF-TAL-18. Hecho cuando: pasan las pruebas de la dueña,
   el encargado y uno ajeno. (hecha por FA, 2026-12-30)
-- [ ] T9 La revisión adversaria y `empleo.md`. Necesita: T6, T7, T8. Cumple: RF-TAL-65,
+- [x] T9 La revisión adversaria y `empleo.md`. Necesita: T6, T7, T8. Cumple: RF-TAL-65,
   RNF-PRI-06. Hecho cuando: cada hallazgo está corregido o anotado con su motivo, y
-  `pnpm verificar` pasa.
+  `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: el aviso y Mi negocio
 
