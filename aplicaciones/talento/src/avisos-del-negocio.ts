@@ -8,7 +8,7 @@ import type {
 } from "@coddvisor/empleo/contratos";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { type ClavesDeFecha, texto } from "@coddvisor/textos";
-import { frase } from "./formato.ts";
+import { fraseEnPalabras } from "./formato.ts";
 
 /** El nombre de cada situación del aviso, en el catálogo. */
 const SITUACIONES: Readonly<Record<Aviso["situacion"], string>> = {
@@ -28,7 +28,7 @@ const VENCIO: ClavesDeFecha = {
 
 /** El estado de un aviso en palabras, el mismo en Mis avisos y en su página: uno vencido lo dice, nunca «Abierto». */
 export const estadoDelAviso = (a: Aviso, vencido: boolean, zona?: string): string =>
-  vencido && a.venceEn ? frase(VENCIO, a.venceEn, {}, zona) : texto(SITUACIONES[a.situacion]);
+  vencido && a.venceEn ? fraseEnPalabras(VENCIO, a.venceEn, zona) : texto(SITUACIONES[a.situacion]);
 
 /** Si a un aviso que estuvo a la vista ya se le pasó su fecha. Mis avisos no lo usa: ahí lo dice el servidor. */
 export const yaVencio = (a: Aviso): boolean =>

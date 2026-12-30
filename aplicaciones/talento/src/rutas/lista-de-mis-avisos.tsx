@@ -53,7 +53,7 @@ import {
 } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { dia, fecha, numero } from "../formato.ts";
+import { diaEnPalabras, fechaEnPalabras, numero } from "../formato.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
@@ -222,7 +222,7 @@ function usoDelPlan(uso: PublicacionesDelMes): string {
     ? texto("talento.avisos.uso_del_plan_completo", {
         ...datos,
         // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
-        fecha: fecha(`${uso.vuelven}T12:00:00Z`, "UTC"),
+        fecha: fechaEnPalabras(`${uso.vuelven}T12:00:00Z`, "UTC"),
       })
     : texto("talento.avisos.uso_del_plan", datos);
 }
@@ -456,7 +456,7 @@ export function ListaDeMisAvisos({
                     postulantes: <Postulantes aviso={a} />,
                     vence:
                       a.venceEn && (a.situacion === "publicado" || a.situacion === "pausado") ? (
-                        <CeldaConDetalle>{dia(a.venceEn, a.zonaHoraria)}</CeldaConDetalle>
+                        <CeldaConDetalle>{diaEnPalabras(a.venceEn, a.zonaHoraria)}</CeldaConDetalle>
                       ) : (
                         <Parrafo tono="suave">{texto("talento.avisos.sin_fecha")}</Parrafo>
                       ),

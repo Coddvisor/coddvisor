@@ -676,7 +676,18 @@ anuló hoy», «Se anuló el 08/12/2026») tiene una clave para cada caso, nunca
 pedazo pegado. No son una fecha y siguen como están: el plazo de un estado
 («vence en 3 días», EX-08), la comparación con otro período («frente al martes
 pasado») y el eje de un gráfico. Nunca «mar 8-dic», «8 de diciembre» ni
-«08/12/26».
+«08/12/26», salvo en las pantallas de Talento, como dice abajo.
+
+En las pantallas de Talento la fecha va en palabras, como en su maqueta: «Lunes
+25 de enero» sola, «Venció el domingo 27 de diciembre» en una frase. Lleva el año
+solo si no es el actual: «Viernes 1 de enero de 2027». «Hoy» y «Ayer» siguen
+igual. La escribe el mismo formateador (`fechaEnPalabras`), con el nombre del día y
+del mes en el idioma del catálogo. Lo que sale del sistema y los campos de fecha
+siguen en cifras. Empieza en Mis avisos y en la página del aviso; las demás
+pantallas de Talento pasan con R59. El porqué: quien publica un aviso piensa en
+qué día de la semana se le vence, y FA decidió que la maqueta navegable manda en
+el diseño de Talento. (Cambio del 30-dic-2026, R43, aprobado por FA ese día en la
+sesión de coordinación: antes, también en Talento iba «25/01/2027».)
 
 Un dato que falta también lo escribe el formateador: una raya «—» en el color
 del texto apagado. Nunca un cero, que es un dato; nunca un espacio en blanco,

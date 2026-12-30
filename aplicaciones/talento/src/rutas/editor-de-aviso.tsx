@@ -74,7 +74,7 @@ import {
 import { nombre } from "../catalogos.ts";
 import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { dia, monedaDelPais } from "../formato.ts";
+import { diaEnPalabras, monedaDelPais } from "../formato.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
@@ -837,7 +837,10 @@ export function Editor({
                 // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
                 {
                   etiqueta: texto("talento.avisos.vence"),
-                  valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
+                  valor:
+                    aviso.venceEn && aviso.situacion === "publicado"
+                      ? diaEnPalabras(aviso.venceEn)
+                      : "",
                 },
                 {
                   etiqueta: texto("talento.editor.local"),

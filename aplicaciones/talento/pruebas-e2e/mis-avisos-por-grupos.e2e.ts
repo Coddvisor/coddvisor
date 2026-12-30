@@ -1,7 +1,7 @@
 // Mis avisos como la maqueta (R43; RF-TAL-51, RF-TAL-40, RF-TAL-39): los filtros con su número, cuántas personas
 // postularon y esperan, el plazo, «Ver más avisos» y copiar el enlace. La lista va simulada por filtro y por
 // página: cómo se cuentan de verdad lo prueba aplicaciones/servidor/pruebas/mis-avisos-por-grupos.test.ts.
-import { texto } from "@coddvisor/textos/pruebas";
+import { fechaEnPalabras, texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import {
   avisoCon,
@@ -80,6 +80,8 @@ const porGrupos = (q: URLSearchParams) => {
   return { avisos: POR_GRUPO[grupo], grupo, cuentas, siguiente: null };
 };
 
+/** La fecha como la escribe la pantalla: el año depende de cuándo corre la prueba. */
+const fechaDicha = (iso: string) => fechaEnPalabras(iso, "America/Lima", new Date());
 const filtro = (page: Page, clave: string, n: number) =>
   page.getByRole("radio", { name: `${texto(`talento.avisos.${clave}`)} ${n}`, exact: true });
 const fila = (page: Page, de: string) => page.getByRole("row").filter({ hasText: de });
@@ -424,7 +426,9 @@ test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «A
   await expect(fila(page, "Cajera").getByText(texto("talento.avisos.vence_manana"))).toBeVisible();
   const yaVencio = fila(page, "Repartidor");
   await expect(
-    yaVencio.getByText(texto("talento.avisos.vencio_el", { fecha: "17/11/2026" })),
+    yaVencio.getByText(
+      texto("talento.avisos.vencio_el", { fecha: fechaDicha("2026-11-17T12:00:00Z") }),
+    ),
   ).toBeVisible();
   await expect(yaVencio.getByText(texto("talento.situaciones.publicado"))).toHaveCount(0);
   await expect(
@@ -570,7 +574,10 @@ for (const ancho of [375, 1280])
     await simularUso(page, usoDelPlan(3));
     await page.goto("/avisos");
     await expect(
-      usoDelMes(page, "talento.avisos.uso_del_plan_completo", { usadas: "3", fecha: "01/01/2027" }),
+      usoDelMes(page, "talento.avisos.uso_del_plan_completo", {
+        usadas: "3",
+        fecha: fechaDicha("2027-01-01T12:00:00Z"),
+      }),
     ).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       ancho,

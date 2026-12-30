@@ -8,9 +8,11 @@ import { assert, describe, it } from "vitest";
 import { conFecha as conFechaDePruebas, formatoDe as formatoDePruebas } from "../pruebas.ts";
 import {
   conFecha,
+  conFechaEnPalabras,
   cualDia,
   diaEn,
   fechaCompleta,
+  fechaEnPalabras,
   formatoDe,
   hora,
   hoyEn,
@@ -174,5 +176,41 @@ describe("EX-19: «Hoy» y «Ayer» al cruzar la medianoche del local", () => {
     // Enero: hora de verano, UTC-3. Julio: hora de invierno, UTC-4.
     assert.deepStrictEqual(enChile(-3, "01"), ["Ayer", "Hoy", "11-01-2027"]);
     assert.deepStrictEqual(enChile(-4, "07"), ["Ayer", "Hoy", "11-07-2027"]);
+  });
+});
+
+describe("las fechas en palabras de Talento (EX-19)", () => {
+  it("EX-19: dice el día de la semana, el día y el mes, y el año solo si no es el actual", () => {
+    assert.strictEqual(
+      fechaEnPalabras("2026-12-27T15:00:00Z", LIMA, AHORA),
+      "domingo 27 de diciembre",
+    );
+    assert.strictEqual(
+      fechaEnPalabras("2027-01-01T15:00:00Z", LIMA, AHORA),
+      "viernes 1 de enero de 2027",
+    );
+    assert.strictEqual(
+      fechaEnPalabras("2025-12-27T15:00:00Z", LIMA, AHORA),
+      "sábado 27 de diciembre de 2025",
+    );
+  });
+
+  it("EX-19: el día, la semana y el año son los del local, no los del aparato", () => {
+    // A las 23:30 del 31/12 en Lima, en UTC ya es 1 de enero.
+    const noche = "2027-01-01T04:30:00Z";
+    assert.strictEqual(fechaEnPalabras(noche, LIMA, AHORA), "jueves 31 de diciembre");
+    assert.strictEqual(fechaEnPalabras(noche, "UTC", AHORA), "viernes 1 de enero de 2027");
+  });
+
+  it("EX-19: en una frase elige hoy, ayer u otro día, como la de cifras", () => {
+    const vencio = {
+      hoy: "talento.avisos.vencio_hoy",
+      ayer: "talento.avisos.vencio_ayer",
+      otro: "talento.avisos.vencio_el",
+    };
+    const dice = (iso: string) => conFechaEnPalabras(vencio, iso, LIMA, AHORA);
+    assert.strictEqual(dice("2026-12-10T12:00:00Z"), "Venció hoy");
+    assert.strictEqual(dice("2026-12-09T12:00:00Z"), "Venció ayer");
+    assert.strictEqual(dice("2026-12-06T12:00:00Z"), "Venció el domingo 6 de diciembre");
   });
 });
