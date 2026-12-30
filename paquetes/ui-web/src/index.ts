@@ -176,6 +176,7 @@ export {
   Parrafo,
   type ParteDeLaCifra,
   type PropsDeLaCifra,
+  Resaltado,
   Titulo,
 } from "./Texto.tsx";
 export { TextoLegal } from "./TextoLegal.tsx";

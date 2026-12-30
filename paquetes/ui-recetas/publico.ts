@@ -122,6 +122,7 @@ export {
   pila,
   pildorasDeEnlaces,
   rejilla,
+  resaltado,
   rotulo,
   separador,
   soloEnElTelefono,

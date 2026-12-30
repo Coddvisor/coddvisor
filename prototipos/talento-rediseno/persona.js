@@ -783,7 +783,7 @@
     codigo: () => ({
       titulo: 'Revise su correo', corto: 'Entrar',
       html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
-        <div><h1>Revise su correo</h1><p class="medio">Enviamos un código de 6 números a ${esc(entrada.correo || 'carlos@example.com')}.</p></div>
+        <div><h1>Revise su correo</h1><p class="medio">Enviamos un código de 6 números a <strong>${esc(entrada.correo || 'carlos@example.com')}</strong>.</p></div>
         <form class="bloque" data-enviar="entrar-codigo" novalidate>
           <div class="campo"><label for="en-codigo">Su código</label>
             <div class="codigo-e">${'<span aria-hidden="true"></span>'.repeat(6)}<input id="en-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-entrada="entrar-codigo" aria-describedby="en-codigo-ayuda"></div>

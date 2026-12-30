@@ -454,6 +454,8 @@ export const parrafo = tv({
     tono: {
       normal: "text-body text-foreground",
       suave: "text-small text-muted-foreground",
+      // La frase que explica el título, debajo de él: del tamaño del texto, más apagada que lo que se lee después.
+      bajada: "text-body text-muted-foreground",
       // El rótulo de algo que no es un campo ni una sección: pesa como el nombre de un campo, que tiene al lado.
       rotulo: "text-body font-medium text-foreground",
       // Lo que se lee primero de una tarjeta sin ser su título, y su lugar mientras la persona no lo escribe
@@ -469,6 +471,9 @@ export const parrafo = tv({
   defaultVariants: { tono: "normal" },
 });
 export type PropsDeParrafo = VariantProps<typeof parrafo>;
+
+/** Lo que hay que comprobar dentro de un párrafo, como el correo al que se mandó el código (RF-TAL-55). */
+export const resaltado = tv({ base: "font-medium text-foreground" });
 
 /** Un error dice qué pasó y qué hacer (EX-04), con ícono y texto (EX-18). */
 export const avisoDeError = tv({

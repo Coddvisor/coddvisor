@@ -42,7 +42,7 @@ export function TarjetaDeEntrada({
     <Tarjeta>
       <Lema>{texto(lema)}</Lema>
       <Titulo>{texto("talento.entrar.titulo")}</Titulo>
-      <Parrafo>{texto(bajada)}</Parrafo>
+      <Parrafo tono="bajada">{texto(bajada)}</Parrafo>
       {yaEntro ? null : (
         <PildorasDeEnlaces
           nombre={texto("talento.entrar.quien")}

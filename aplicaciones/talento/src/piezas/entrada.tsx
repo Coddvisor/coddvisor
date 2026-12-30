@@ -25,6 +25,7 @@ import {
   FilaDeBotones,
   Formulario,
   Parrafo,
+  Resaltado,
   Separador,
   Tarjeta,
   Titulo,
@@ -68,6 +69,8 @@ interface Pedido {
 }
 
 const PASO_EL_TIEMPO = "talento.entrar.paso_el_tiempo";
+/** Marca el lugar del correo en la frase del catálogo, para resaltarlo. */
+const AQUI_VA_EL_CORREO = "\n";
 
 /** Los segundos que faltan para una hora, mientras se ve la pantalla. */
 function useLoQueFalta(hasta: number): number {
@@ -438,10 +441,19 @@ function PasoDelCodigo({
   }
 
   const pidiendo = haciendo === "pedir";
+  // El texto sale entero del catálogo: aquí solo se resalta el correo, esté donde esté en la frase.
+  const [antesDelCorreo, despuesDelCorreo] = texto("talento.entrar.codigo_texto", {
+    cifras: String(cifras),
+    correo: AQUI_VA_EL_CORREO,
+  }).split(AQUI_VA_EL_CORREO);
   return (
     <>
       <Titulo>{texto("talento.entrar.codigo_titulo")}</Titulo>
-      <Parrafo>{texto("talento.entrar.codigo_texto", { cifras: String(cifras), correo })}</Parrafo>
+      <Parrafo tono="bajada">
+        {antesDelCorreo}
+        <Resaltado>{correo}</Resaltado>
+        {despuesDelCorreo}
+      </Parrafo>
       <Anuncio>{dicho ? <Parrafo>{dicho}</Parrafo> : null}</Anuncio>
       <Formulario
         ref={forma}
@@ -545,7 +557,7 @@ function PasoDelNombre({
   return (
     <>
       <Titulo>{texto("talento.entrar.nombre_titulo")}</Titulo>
-      <Parrafo>{texto("talento.entrar.nombre_texto")}</Parrafo>
+      <Parrafo tono="bajada">{texto("talento.entrar.nombre_texto")}</Parrafo>
       <Parrafo tono="suave">{texto("talento.entrar.nombre_con", { correo })}</Parrafo>
       <Formulario
         onSubmit={(e) => {

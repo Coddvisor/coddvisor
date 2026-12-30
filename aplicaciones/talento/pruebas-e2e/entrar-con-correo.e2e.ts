@@ -88,6 +88,8 @@ test("RF-TAL-55: sin cuenta, acierta el código, dice su nombre una sola vez, y 
   await expect(
     page.getByText(texto("talento.entrar.codigo_texto", { cifras: "6", correo })),
   ).toBeVisible();
+  // El correo se resalta: es lo que hay que comprobar.
+  await expect(page.locator("strong", { hasText: correo })).toBeVisible();
   await expect(elCodigo(page)).toBeFocused();
   await revisar(page, "el paso del código");
 
