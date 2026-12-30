@@ -63,7 +63,9 @@ function EncabezadoDelAviso({ aviso, volver }: DeLaPortada) {
     <div data-pagina={texto("talento.postulantes.titulo")}>
       <Encabezado
         titulo={aviso.puesto}
-        bajada={[sueldo, mas].filter(Boolean).join(" ") || undefined}
+        firmado
+        dato={sueldo ?? undefined}
+        bajada={mas ?? undefined}
         volver={volver}
         acciones={
           SE_CIERRA.has(aviso.situacion) ? (

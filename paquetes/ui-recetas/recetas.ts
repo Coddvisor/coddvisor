@@ -1818,6 +1818,8 @@ export const encabezado = tv({
       "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0 max-tablet:order-last",
     bajada: "m-0 text-pretty wrap-anywhere",
     bajadaAparte: "block",
+    // El sueldo de un aviso (R41): en la letra de las cifras, y lo que lo explica va detrás, más suave.
+    dato: "font-mono text-h2 font-bold text-foreground",
     // Lo que explica la portada alta, tras una línea. En el teléfono no va: la página empieza antes.
     lado: "max-desktop:hidden shrink-0 w-aside border-l border-border-strong ps-8",
   },
