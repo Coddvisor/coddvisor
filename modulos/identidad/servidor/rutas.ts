@@ -14,6 +14,7 @@ import { seRepite } from "./fallos-de-la-base.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
 import { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
+import { crearRevisorDeCodigos, PUERTAS_DEL_SEGUNDO_PASO } from "./revisar-codigo.ts";
 import {
   type Fallo,
   falloDeIdentidad,
@@ -22,13 +23,7 @@ import {
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
 import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
-import {
-  cifrar,
-  descifrar,
-  direccionOtpauth,
-  pasoDelCodigo,
-  secretoNuevo,
-} from "./segundo-paso.ts";
+import { cifrar, direccionOtpauth, secretoNuevo } from "./segundo-paso.ts";
 import { elUnico, lectorConSuNegocio } from "./unico-negocio.ts";
 
 /**
@@ -272,22 +267,6 @@ function rutasDelSegundoPaso(prefijo: "/api/equipo" | "/api/cuenta", quien: stri
     }),
   };
 }
-
-/** Las puertas de la base de cada juego de rutas: las del equipo frenan a quien no es del equipo. */
-const PUERTAS_DEL_SEGUNDO_PASO = {
-  "/api/equipo": {
-    ver: "identidad.segundo_paso_de_la_cuenta",
-    anotar: "identidad.anotar_segundo_paso",
-    dar: "identidad.dar_segundo_paso",
-    equivocado: "identidad.codigo_equivocado",
-  },
-  "/api/cuenta": {
-    ver: "identidad.mi_segundo_paso",
-    anotar: "identidad.anotar_mi_segundo_paso",
-    dar: "identidad.dar_mi_segundo_paso",
-    equivocado: "identidad.mi_codigo_equivocado",
-  },
-} as const;
 
 export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   const app = new OpenAPIHono({
@@ -602,7 +581,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   // -------------------------------------------------------------------------
   // El segundo paso del equipo de Coddvisor.
   // -------------------------------------------------------------------------
-  const ahora = d.segundoPaso.ahora ?? Date.now;
+  const codigos = crearRevisorDeCodigos(d.segundoPaso);
   const NO_ES_DEL_EQUIPO = "identidad.errores.no_es_del_equipo";
   type DelEquipo<T> =
     | { ok: T }
@@ -645,35 +624,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
                 : "identidad.errores.codigo_no_vale";
     return respuestaDeProblema(estado, clave);
   };
-  type FilaSegundoPaso = {
-    situacion: "sin_anotar" | "pendiente" | "activo";
-    secreto_cifrado: string | null;
-    ultimo_paso: string | null;
-    bloqueada: boolean;
-  };
   for (const [prefijo, quien] of [
     ["/api/equipo", "la persona del equipo"],
     ["/api/cuenta", "la cuenta"],
   ] as const) {
     const rutas = rutasDelSegundoPaso(prefijo, quien);
     const puerta = PUERTAS_DEL_SEGUNDO_PASO[prefijo];
-    const leerApp = async (tx: Transaccion) => {
-      const [f] = await tx.consultar<FilaSegundoPaso>(
-        `select situacion, secreto_cifrado, ultimo_paso::text, bloqueada from ${puerta.ver}()`,
-      );
-      return (
-        f ?? {
-          situacion: "sin_anotar" as const,
-          secreto_cifrado: null,
-          ultimo_paso: null,
-          bloqueada: false,
-        }
-      );
-    };
-
     app.openapi(rutas.ver, async (c) => {
       const r = await comoPersona(c.req.raw.headers, async (tx) => ({
-        ok: (await leerApp(tx)).situacion,
+        ok: (await codigos.leerApp(tx, puerta)).situacion,
       }));
       if ("estado" in r) return fallo(r.estado) as never;
       return c.json({ situacion: r.ok }, 200);
@@ -701,24 +660,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || $1, 0))",
           [s.cuenta],
         );
-        const app_ = await leerApp(tx);
+        const app_ = await codigos.leerApp(tx, puerta);
         if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null)
           return { estado: 400 };
         if (app_.bloqueada) return { estado: 429 };
-        const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
-        const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
+        const paso = codigos.pasoDe(app_, s.cuenta, codigo, Number(app_.ultimo_paso ?? 0));
         if (paso === null) {
-          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un
-          // rato y, en Talento, se cierra la sesión que los mandó.
-          const [b] = await (d.segundoPaso.cierraLaSesionEquivocada
-            ? tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}($1) as bloqueada`, [
-                s.sesion,
-              ])
-            : tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}() as bloqueada`));
-          if (!b?.bloqueada) return { estado: 400 };
-          return d.segundoPaso.cierraLaSesionEquivocada
-            ? { estado: 429, clave: "identidad.errores.sesion_cerrada_por_codigos" }
-            : { estado: 429 };
+          const { bloqueada, clave } = await codigos.contarEquivocado(tx, puerta, s.sesion);
+          if (!bloqueada) return { estado: 400 };
+          return { estado: 429, ...(clave ? { clave } : {}) };
         }
         await tx.consultar(`select ${puerta.dar}($1, $2)`, [s.sesion, paso]);
         return { ok: true };

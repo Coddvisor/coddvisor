@@ -108,9 +108,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   cinco: `DESPERTAR_CADA`). Necesita: T26.
   Cumple: RF-TAL-52. Hecho cuando: el ensayo cuenta 6 tareas (hoy 4) y repetirlo
   deja lo mismo. (hecha por FA, 2026-12-30)
-- [ ] T28 Ordenar: revisar el código y reconocer un pedido de otro sitio, en un
+- [x] T28 Ordenar: revisar el código y reconocer un pedido de otro sitio, en un
   lugar que usen las rutas nuevas. Cumple: RF-TAL-25. Hecho cuando: las pruebas de
-  hoy del segundo paso y de `pedido-de-otro-sitio` pasan sin tocarlas.
+  hoy del segundo paso y de `pedido-de-otro-sitio` pasan sin tocarlas. (hecha por FA, 2026-12-30)
 - [ ] T29 Los contratos y las tres listas. Necesita: T20, T28. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: responde 404 a quien no las ve, y cambia a la vista la
   prueba «ninguna ruta suma».

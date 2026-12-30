@@ -1,7 +1,7 @@
 # `paquetes/nucleo/`: las reglas del negocio puras
 
 Lo usan la app, la web y el servidor por una sola puerta: `@coddvisor/nucleo`
-(`publico.ts`). Trae cómo se cuenta una conexión, qué es un trabajo de fondo
+(`publico.ts`). Trae cómo se cuenta una conexión, de qué página nació un pedido, qué es un trabajo de fondo
 (`trabajos.ts`, solo su forma: cada módulo define los suyos) y el Dinero exacto: la parte del núcleo de HAB-05 y
 RNF-INT-03. La guía de uso está en la skill `dinero-y-leyes`; el porqué de cada
 decisión, en el comentario de `dinero.ts`.
