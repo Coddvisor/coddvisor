@@ -267,6 +267,12 @@ const SIN_PREGUNTAR_LA_PARTE: Readonly<Record<string, string>> = {
   "identidad.anotar_segundo_paso": "la app de códigos de la propia cuenta",
   "identidad.dar_segundo_paso": "la app de códigos de la propia cuenta",
   "identidad.codigo_equivocado": "la app de códigos de la propia cuenta",
+  "identidad.exigir_codigo_del_equipo":
+    "gasta el código de la propia app; la parte la pregunta la puerta que la llama",
+  "identidad.operacion_del_equipo_hecha":
+    "lee una operación ya hecha por la propia cuenta; la parte la pregunta la puerta que la llama",
+  "identidad.anotar_operacion_del_equipo":
+    "anota una operación de la propia cuenta; la parte la pregunta la puerta que la llama",
 };
 
 /** Las formas de saber que alguien es del equipo: la persona abierta, su firma, o si una cuenta lo es. */
@@ -495,12 +501,35 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "control.rol_del_equipo_espera_decisiones": {
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },
+    "identidad.invitar_al_equipo": "mira",
+    "identidad.enviar_otra_vez_al_equipo": "mira",
+    "identidad.cancelar_invitacion_al_equipo": {
+      noDa: "quita: en una emergencia no se espera (RF-TAL-52)",
+    },
+    "identidad.aceptar_invitacion_al_equipo": "mira",
+    "identidad.cambiar_rol_del_equipo": "mira",
+    "identidad.devolver_al_equipo": "mira",
+    "identidad.quitar_del_equipo": { noDa: "quita: en una emergencia no se espera (RF-TAL-52)" },
+    "identidad.cuidar_el_equipo": { noDa: "vence y vacía las que pasaron su plazo (RF-TAL-52)" },
+    "identidad.cancelar_invitaciones_al_equipo": {
+      noDa: "cancela las que esperaban en una copia restaurada (RF-TAL-16)",
+    },
+    "identidad.cancelar_lo_que_mando": {
+      noDa: "cancela las que mandó quien ya no puede sumar gente (RF-TAL-52)",
+    },
+    "identidad.lo_que_cuelga_de_la_invitacion": {
+      noDa: "el alta sigue a su invitación al equipo; quien la escribe es la puerta que invita, y esa sí mira (RF-TAL-52)",
+    },
+    "identidad.recibir_un_lugar_cierra_la_invitacion": {
+      noDa: "cierra la invitación al equipo de quien ya recibió su lugar (RF-TAL-52)",
+    },
   };
 /** Lo que revisa la app de códigos de quien da el acceso (o, al responder un pedido, la propia). */
-const MIRA_LA_APP = /\bidentidad\.(exigir_app_que_vale|invito_con_una_app_que_sirve|app_de)\s*\(/;
+const MIRA_LA_APP =
+  /\bidentidad\.(exigir_app_que_vale|exigir_codigo_del_equipo|invito_con_una_app_que_sirve|app_de)\s*\(/;
 /** Escribir en una de las tablas que dicen quién entra a dónde. */
 const ESCRIBE_UN_ACCESO =
-  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\b/;
+  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio|invitacion_al_equipo))\b/;
 /** Una orden armada en el momento: no se puede leer qué escribe. */
 const ORDEN_ARMADA = /\bexecute\s+(?!(on\s+)?(function|procedure)\b)/;
 
@@ -568,6 +597,18 @@ export async function revisarPuertasQueDanAcceso(consultar: Consultar): Promise<
   if (permiso && !permiso.texto.includes("identidad.exigir_app_que_vale("))
     faltas.push(
       "identidad.exigir_permiso: dejó de mirar la app de códigos, y con ella invitar, cambiar un rol y reactivar (RF-NEG-15)",
+    );
+  // Quien acepta mira su propia app; la de quien invitó, con esta otra (RF-TAL-52).
+  const aceptar = funciones.find((f) => f.funcion === "identidad.aceptar_invitacion_al_equipo");
+  if (aceptar && !aceptar.texto.includes("identidad.invitacion_al_equipo_da_acceso("))
+    faltas.push(
+      "identidad.aceptar_invitacion_al_equipo: dejó de mirar si quien la mandó todavía puede, con la app con que la mandó (RF-NEG-15)",
+    );
+  // Lo mismo la que gasta el código de quien suma al equipo (RF-TAL-52).
+  const codigo = funciones.find((f) => f.funcion === "identidad.exigir_codigo_del_equipo");
+  if (codigo && !codigo.texto.includes("identidad.exigir_app_que_vale("))
+    faltas.push(
+      "identidad.exigir_codigo_del_equipo: dejó de mirar la app de códigos, y con ella invitar al equipo, cambiar un rol y devolver el acceso (RF-NEG-15)",
     );
   const nombres = new Set(escriben.map((f) => f.funcion));
   for (const funcion of Object.keys(PUERTAS_QUE_DAN_ACCESO))

@@ -498,6 +498,77 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
   CV369 caso ya resuelto (409). La base usa hoy CV360, CV361 y CV363 a CV365; los demás ya
   tienen su frase para las solicitudes que siguen.
 
+## El equipo de Coddvisor se invita desde el panel (R44 de Talento, 28-dic-2026)
+
+(RF-TAL-52, RF-TAL-06, RF-TAL-16, RF-TAL-25. Plan:
+`../talento/rondas/r44-el-equipo-se-invita/`. Esta es la solicitud 1, la base: las rutas y
+el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
+
+- **Nace apagada.** Invitar, enviar otra vez, cambiar un rol y devolver el acceso piden la
+  parte `sumar_al_equipo`, que hoy no tiene ningún rol: responden CV052 a cualquiera.
+  Encender es una fila con fecha en `control.parte_del_rol_del_equipo`. Cancelar, quitar,
+  corregir un nombre y ver las listas piden `quienes`, que ya tiene quien administra.
+- **Las tablas.** `control.invitacion_al_equipo`, `control.nombre_del_equipo`,
+  `control.cambio_del_equipo` (el historial, un libro) y `control.envio_de_correo` (la
+  bandeja). La aplicación no lee ninguna.
+- **Las puertas.**
+
+  | Puerta | Qué hace |
+  |---|---|
+  | `invitar_al_equipo`, `enviar_otra_vez_al_equipo` | Dejan la invitación pendiente, con su enlace. Gastan un código nuevo de la app y cuentan para el tope del día |
+  | `cancelar_invitacion_al_equipo` | La deja sin efecto. Sin código |
+  | `ver_invitacion_al_equipo` | Sin sesión o con otra cuenta, solo cómo está |
+  | `aceptar_invitacion_al_equipo` | La acepta la cuenta de ese correo, entrando con Google y con su propia app |
+  | `cambiar_rol_del_equipo`, `devolver_al_equipo` | Abren otro lugar, que dice a cuál sigue. Gastan un código |
+  | `quitar_del_equipo`, `corregir_nombre_del_equipo` | Sin código |
+  | `personas_del_equipo`, `invitaciones_al_equipo`, `historial_del_equipo` | Las tres listas, por cursor |
+  | `cuidar_el_equipo` | El trabajo: vence, vacía y, a los 2 años, quita las personas |
+
+- **El enlace no se guarda.** `enlace_al_equipo` lo calcula de la invitación y su número de
+  envío con el secreto de la base; la invitación tiene solo su resumen. Enviarla otra vez
+  cambia el número, y el enlace anterior deja de abrir.
+- **La cuenta del correo invitado.** Cada invitación tiene su alta en
+  `control.alta_permitida`, con el mismo id. La crea, la alarga y la vacía un disparador, venga
+  el cambio de donde venga. Se sella como el sistema: no dice quién invitó.
+- **El código se gasta en un solo lugar,** `exigir_codigo_del_equipo(paso)`. No alcanza con el
+  que se dio al entrar. El verificador falla si una puerta que da un acceso no lo llama.
+- **Quien la mandó por última vez tiene que poder sumar todavía,** con la misma app con que la
+  mandó. Si no, al verla y al aceptarla se lee que quedó sin efecto.
+- **Quitar a alguien, o dejarlo sin poder sumar,** cancela las invitaciones que mandó por
+  última vez, a nombre de quien lo movió. Quitarlo cierra además el pedido de acceso que
+  esperaba su respuesta.
+- **Un lugar del panel** empieza en ese momento y lo abre la propia persona al aceptar. No
+  sigue a uno eliminado, y no nace una invitación para quien ya es del equipo.
+- **Una invitación cerrada no revive:** la base no deja anotar otro correo suyo ni volver a
+  activar su alta. En la bandeja solo entra el envío vigente.
+- **Sumar a alguien por otro camino** (el flujo revisado o un pedido) deja sin efecto la
+  invitación pendiente a su correo. El historial lo anota como hecho por la base, sin decir quién.
+- **Quien era del piso no vuelve desde el panel** (CV472): lo devuelve el flujo que lo sacó.
+- **Olvidar a una persona** vacía los nombres con que se la mostró y la invitación que
+  esperaba, y deja eliminados sus lugares: el panel no la muestra ni la nombra más, tampoco si
+  conserva su cuenta por un negocio. Mientras es del equipo no se la olvida (CV072).
+- **Pasados los 2 años,** la lista no muestra a quien salió, y el historial no nombra a nadie.
+- **Al restaurar una copia,** `cancelar_invitaciones_al_equipo()` cancela las que esperaban.
+  La ejecuta solo `coddvisor_olvidos`, el rol del flujo que restaura (R21). Ese flujo todavía
+  no existe: la llamará la herramienta de su T70. Cada acceso que se quita o se cambia desde el
+  panel queda además en `control.acceso_retirado`, para volver a cerrarlo.
+- **Repetir un pedido.** El mismo `op_id` devuelve lo mismo, también si no cambió nada. El de
+  una invitación que ya se cerró responde CV467, no un enlace que ya no abre.
+- **A la vez.** Las puertas piden *read committed* (CV055), y vuelven a mirar la parte de quien
+  actúa cuando ya tienen el último candado: mientras esperaban pudieron quitarle el acceso.
+- **Los pedidos de acceso** (`pedir_acceso`, `responder_pedido`) miran toda la cadena de
+  lugares de la persona, no solo el último, y toman el mismo candado (RF-NEG-12).
+- **El orden de los candados.** La operación, la persona (`empleo.persona|cuenta`), su lugar en
+  el equipo (`control.equipo_coddvisor|cuenta`; si son dos, en orden), las invitaciones a un
+  correo (`identidad.trabar_invitaciones_de`), la fila, el rol, el tope y al final la app de
+  códigos.
+- **Errores.** CV460 la invitación no existe o el enlace no es el vigente, CV461 ya es del
+  equipo, CV462 ya tiene una pendiente, CV463 estuvo y se le puede devolver, CV464 el tope del
+  día (con desde cuándo), CV465 ese rol no se da, CV466 cambió desde que se vio, CV467 ya no vale
+  (el detalle dice aceptada, vencida, cancelada o sin_efecto), CV468 es para otro correo, CV469
+  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. Su
+  traducción en el servidor llega con la solicitud 2.
+
 ## Integrantes (R6, 8-dic-2026)
 
 La dueña suma a su equipo con un rol, en todo el negocio o en un local

@@ -318,6 +318,20 @@ describe("R44: el flujo nombra a quien administra", () => {
     assert.deepStrictEqual(await abiertos(id), [["revisor", "piso"]]);
   });
 
+  it("RF-TAL-52, RF-TAL-01: a quien solo tenía el alta de una invitación, que se acaba con ella, le da una propia", async () => {
+    const correo = "con-invitacion@example.com";
+    await db.query(
+      "insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta) values (gen_random_uuid(), $1, now(), now() + interval '7 days')",
+      [correo],
+    );
+    for (let vez = 0; vez < 2; vez++) await preparar({ administra: correo });
+    const { rows } = await db.query(
+      "select vigente_hasta from control.alta_permitida where correo = $1 and vigente_hasta is null",
+      [correo],
+    );
+    assert.lengthOf(rows, 1, "sin fecha de fin, y una sola");
+  });
+
   it("RF-TAL-52: entero o nada: si algo falla al final, sigue revisando y no queda anotado", async () => {
     const correo = "a-medias@example.com";
     const id = await cuenta(correo);

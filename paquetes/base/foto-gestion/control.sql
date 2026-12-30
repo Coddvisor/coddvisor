@@ -209,11 +209,11 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT, UPDATE
--- permisos de coddvisor_puertas_identidad sobre horas_del_segundo_paso: SELECT
+-- permisos de coddvisor_puertas_identidad sobre horas_del_segundo_paso: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: SELECT
+-- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre invitacion_id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre origen: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre pedido_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre requiere_segundo_paso: SELECT
@@ -290,31 +290,40 @@ CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.migracion_aplicada F
 CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 -- permisos: solo su dueño
 
--- tabla control.operacion_del_equipo (clase control; seguridad por fila: no): Cada operación de acceso entre sistemas ya hecha, por el número de operación (op_id) de la cuenta: repetirla devuelve lo mismo (RF-NEG-12). Sin datos de personas.
+-- tabla control.operacion_del_equipo (clase control; seguridad por fila: no): Cada operación ya hecha sobre los accesos del equipo de Coddvisor, por el número de operación (op_id) de la cuenta: repetirla devuelve lo mismo (RF-NEG-12, RF-TAL-52). Sin datos de personas.
 create table control.operacion_del_equipo (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid,  -- La cuenta que hizo la operación. Vacía pasados los años de identidad.anos_de_retencion_del_equipo.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación fue: pedir, decidir, responder o suspender.
+  tipo text not null,  -- Qué operación fue, como pedir, decidir o invitar. No es una lista cerrada: cada puerta trae la suya.
   huella text not null,  -- Un resumen sha256 de lo pedido. Con otros datos y el mismo número, la operación se rechaza.
   resultado jsonb not null,  -- Lo que respondió, solo con identificadores.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se hizo.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  creado_por uuid,  -- Siempre vacío: quién la hizo está en cuenta_id, que se vacía a los 2 años. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: solo la cambia el trabajo que vacía su cuenta. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
 );
 -- regla operacion_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla operacion_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla operacion_del_equipo_huella_es_resumen: CHECK ((huella ~ '^[0-9a-f]{64}$'::text))
 -- regla operacion_del_equipo_pkey: PRIMARY KEY (id)
+-- regla operacion_del_equipo_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
 -- regla operacion_del_equipo_tipo_valido: CHECK ((tipo ~ '^[a-z][a-z_]*$'::text))
 -- regla operacion_del_equipo_unica: UNIQUE (cuenta_id, op_id)
 CREATE UNIQUE INDEX operacion_del_equipo_pkey ON control.operacion_del_equipo USING btree (id);
+CREATE INDEX operacion_del_equipo_por_vaciar ON control.operacion_del_equipo USING btree (creado_en, id) WHERE (cuenta_id IS NOT NULL);
 CREATE UNIQUE INDEX operacion_del_equipo_unica ON control.operacion_del_equipo USING btree (cuenta_id, op_id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.operacion_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.operacion_del_equipo FOR EACH ROW EXECUTE FUNCTION identidad.operacion_solo_vacia_la_cuenta();
 -- permisos de coddvisor_puertas_identidad: INSERT
--- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
+-- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre huella: SELECT
+-- permisos de coddvisor_puertas_identidad sobre id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre op_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre resultado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre tipo: SELECT
@@ -372,10 +381,10 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.padron_carga FOR EACH STATE
 CREATE TRIGGER solo_cambia_estado BEFORE UPDATE ON control.padron_carga FOR EACH ROW EXECUTE FUNCTION nucleo.padron_carga_solo_cambia_estado();
 -- permisos de coddvisor_puertas_nucleo: INSERT, SELECT
 
--- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola, mensajes, quienes o accesos. El código pregunta por la parte, nunca por el nombre del rol.
+-- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola, mensajes, quienes, accesos o sumar_al_equipo. El código pregunta por la parte, nunca por el nombre del rol.
 create table control.parte_del_rol_del_equipo (
   rol_codigo text not null,  -- El rol del equipo.
-  parte text not null,  -- La parte del panel: cifras, cola, mensajes (abrir y marcar lo que alguien le escribió a Coddvisor), quienes o accesos.
+  parte text not null,  -- La parte del panel: cifras, cola, mensajes (abrir y marcar lo que alguien le escribió a Coddvisor), quienes, accesos o sumar_al_equipo (invitar, cambiar un rol y devolver el acceso; mientras ningún rol la tiene, nadie puede).
   vigente_desde timestamp with time zone not null,  -- Desde cuándo el rol ve esta parte, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.

@@ -557,17 +557,24 @@ describe("RF-NEG-12: las anotaciones del equipo solo se anexan, y cada pedido se
       await operacion(cuenta, op);
       const vaciar = "update control.operacion_del_equipo set cuenta_id = null where op_id = $1";
       assert.equal(await codigoDeError(db, vaciar, [op]), "CV002");
-      await db.query(
-        "alter table control.operacion_del_equipo disable trigger solo_vacia_la_cuenta",
+      await db.exec(
+        `alter table control.operacion_del_equipo disable trigger solo_vacia_la_cuenta;
+         alter table control.operacion_del_equipo disable trigger sello`,
       );
       await db.query(
         "update control.operacion_del_equipo set creado_en = now() - interval '3 years' where op_id = $1",
         [op],
       );
-      await db.query(
-        "alter table control.operacion_del_equipo enable always trigger solo_vacia_la_cuenta",
+      await db.exec(
+        `alter table control.operacion_del_equipo enable always trigger solo_vacia_la_cuenta;
+         alter table control.operacion_del_equipo enable always trigger sello`,
       );
-      assert.isNull(await codigoDeError(db, vaciar, [op]));
+      await db.query(vaciar, [op]);
+      const { rows } = await db.query<{ version: number; sin_quien: boolean }>(
+        "select version, creado_por is null and actualizado_por is null as sin_quien from control.operacion_del_equipo where op_id = $1",
+        [op],
+      );
+      assert.deepStrictEqual(rows, [{ version: 2, sin_quien: true }], "BD-09: la sella la base");
       assert.equal(
         await codigoDeError(
           db,
