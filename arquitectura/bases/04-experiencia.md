@@ -91,6 +91,12 @@ dos pantallas. Cambio del 10-dic-2026: se suma el negocio sin caja.)
 **EX-08. Una sola forma de cada cosa.** Una lista, un documento, una ficha y
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 
+Cada producto tiene una sola maqueta que manda en su diseño. La de Talento es
+la navegable, `prototipos/talento/`; qué pasa si choca con una regla lo dice
+`../talento/CLAUDE.md`, «La maqueta que manda». (Cambio del 29-dic-2026,
+decisión de FA: Talento tenía dos, cada ronda seguía una distinta y lo
+publicado no se parecía a la que FA esperaba.)
+
 - **Lista:** una tabla (EX-29), con filtros guardados con nombre, estado con
   ícono y texto, acciones sobre varias filas a la vez y exportación siempre
   disponible. En el celular es la misma tabla: deja fija su primera columna y

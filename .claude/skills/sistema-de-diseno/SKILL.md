@@ -9,6 +9,11 @@ La regla: **un componente, un diseño, en todas partes.** Una pantalla nunca
 dibuja un control: lo llama. Si cambia el diseño del campo de texto, cambia en
 toda la web y en toda la app, porque hay un solo campo de texto.
 
+Para una pieza de Talento, el dibujo de partida es el de su maqueta navegable,
+`prototipos/talento/` (`arquitectura/talento/CLAUDE.md`, «La maqueta que
+manda»; cambio del 29-dic-2026, decisión de FA). La pieza sigue siendo una sola
+para todo Coddvisor: si el dibujo pide otra forma, es una variante.
+
 ## Antes de crear nada
 
 1. Buscar en el catálogo: lo que exportan `paquetes/ui-web/src/index.ts` y
