@@ -68,7 +68,7 @@ Arriba está la barra de la maqueta:
 |---|---|
 | Avisos, en tarjetas, que se buscan por oficio y distrito | Inicio, con lo que hay por resolver |
 | Un aviso con sus opciones de pago al lado y lo demás debajo | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
-| Postular desde un panel, sin salir del aviso | Quienes postulan: tabla sin nombres y, al abrir, la ficha; o columnas por etapa |
+| Postular desde un panel, sin salir del aviso | Postulantes: por etapa, en lista o en columnas, con la ficha al abrir a alguien y «Responder» en su tarjeta |
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
 | Mi camino, Guardados, Mi perfil, Mi cuenta y Registre su negocio | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
@@ -77,7 +77,7 @@ Arriba está la barra de la maqueta:
 ## Las cuatro pantallas de primer nivel
 
 Inicio (la lista de trabajos), la ficha del trabajo, Registre su negocio y
-Quienes postulan siguen el lienzo «Talento: antes y después», como lo pide la
+Postulantes siguen el lienzo «Talento: antes y después», como lo pide la
 ronda R36
 (`arquitectura/talento/rondas/r36-cinco-pantallas-de-primer-nivel/`). Si el
 lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
@@ -91,13 +91,14 @@ control es distinto: «Salir de su cuenta» es aquí un botón discreto, como pi
 EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA.
 
 - **El armado:** la firma, la portada, el contenido y el pie comparten sus
-  bordes, con 960 px de contenido. La portada termina en la franja, separada del
+  bordes, que son los de todas las pantallas: 1176 px de contenido (EX-33; antes
+  del 28-dic-2026, 960). La portada termina en la franja, separada del
   cobalto por una línea de 2 px. «Volver», «Reportar este aviso» y los enlaces
   del pie son botones discretos: su ícono y su palabra, sin relleno ni subrayado
   (`C.discreto`). También «Salir de su cuenta», en Mi cuenta.
 - **Lo que esta maqueta ya tenía sigue:** la búsqueda, las señales y «Guardar»
   de cada tarjeta, los bloques del aviso, el saludo de quien busca trabajo, y
-  las pestañas, las columnas y la ficha de Quienes postulan. También su menú,
+  las pestañas, las columnas y la ficha de Postulantes. También su menú,
   que no es el del lienzo. El resumen del aviso y su turno se leen al abrirlo.
 - **Una sola pantalla para registrar un negocio** (`#abrir-negocio`, la
   dirección de producción): el dibujo es el del lienzo, con sus dos grupos y la
@@ -106,27 +107,50 @@ EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA
   cuenta, como en producción.
 - **Lo que decidió FA (22-dic-2026) y no está en el lienzo:** el título del
   Inicio es «Encuentre gente para su negocio.», porque nada filtra ni avisa por
-  cercanía; el registro pide «Nombre de su negocio», no «Razón social»; Quienes
-  postulan dice a qué opción de pago postuló cada persona si el aviso tiene más
+  cercanía; el registro pide «Nombre de su negocio», no «Razón social»;
+  Postulantes dice a qué opción de pago postuló cada persona si el aviso tiene más
   de una; y el botón de la portada lleva a «Para negocios» a quien no entró.
 - **Nadie sale con su nombre antes de abrir su postulación** (RF-TAL-10): ni en
-  la lista, ni en las columnas, ni en Novedades, ni al responder «No siguen».
+  la lista, ni en las columnas, ni en Novedades. Después de abrirla, su tarjeta
+  lo dice.
 - **Páginas chicas a propósito:** la lista pública trae 6 trabajos
-  (`D.paginaDeTrabajos`) y Quienes postulan, 6 postulaciones
+  (`D.paginaDeTrabajos`) y Postulantes, 6 postulaciones
   (`D.paginaDePostulaciones`), para que «Ver más» se vea con estos ejemplos.
 - **Los casos «con negocio»** se abren desde Pantallas: «Mi cuenta, con un
   negocio», o con «Ver como», Rosa, en su menú.
 - **El menú de quien contrata** tiene cuatro enlaces y «Publicar» con su
-  palabra. Los planes están en la cuenta, como «Planes y pagos». En la barra
-  del teléfono, «Quienes postulan» dice «Postulan», porque no entra entero.
+  palabra. Los planes están en la cuenta, como «Planes y pagos». La
+  pantalla se llama «Postulantes» en el menú, en la barra del teléfono y en su
+  título (EX-22). (Cambio del 28-dic-2026, R41: antes, «Quienes postulan».)
 - **En un teléfono angosto la cabecera muestra menos botones, nunca más
   chicos.** Quien contrata abre su cuenta desde la barra de abajo en menos de
   400 px. En menos de 360 px, todos, y quien contrata tampoco ve «Buscar».
-- **Responder a varias** alcanza solo a quien espera una respuesta: quien ya
-  está contratada o ya la recibió no lleva casilla (RF-TAL-12).
+- **Postulantes por etapa** (RF-TAL-49, ronda R41): Nuevos, Me interesan,
+  Entrevista, Para la próxima, Esta vez no y, si hay alguna, Cerradas. En la
+  computadora se elige entre lista y columnas; en el teléfono va la lista.
+  Responder a varias juntas y Contratar salieron de la pantalla: R41 los deja
+  fuera. (Cambio del 28-dic-2026.)
 
 Una diferencia queda a la vista: los títulos de la portada miden 48 px, el paso
 de la escala, no los 40 del lienzo.
+
+## Mi perfil, a toques
+
+La ronda R45 (`arquitectura/talento/rondas/r45-mi-perfil-como-la-maqueta/`,
+RF-TAL-53), aprobada por FA el 23-dic-2026:
+
+- **Casi todo se elige:** qué trabajo busca (hasta 5), sus estudios, sus años de
+  experiencia, hasta 3 trabajos anteriores, cuándo y dónde puede trabajar y lo que
+  sabe hacer. Los estudios, los tiempos y los horarios son los del CV a toques.
+- **Al lado, «Así le ven los negocios»** cambia mientras se toca, y avisa si no se
+  guardó. Es la misma ficha que sale al postular y la que abre el negocio. Lo que
+  no se llenó no se menciona.
+- **«Lo que sabe hacer»** son los requisitos de los avisos (RF-TAL-30), según los
+  trabajos que busca. El negocio lo lee tal cual: Talento no lo compara con lo que
+  pide su aviso.
+- **«Ya completó 5 de 7»** lo ve solo la persona.
+- **Salieron** los documentos, el CV, el sueldo anterior y «¿No ve su trabajo?
+  Escríbalo»: quedaron fuera de esa ronda.
 
 ## Buscar avisos por oficio y distrito, y ver todos los suyos
 
@@ -163,7 +187,7 @@ producción. Se llega por **Pantallas**:
 | Qué se ve | Cómo se llega |
 |---|---|
 | «Corregir mi RUC»: un campo, con el error junto a él | «Corregir mi RUC». Deja el negocio de Rosa recién registrado, sin avisos enviados y con un RUC equivocado |
-| «Corregir mi RUC» en Mi cuenta y en Mi negocio | Después de lo anterior, en «Volver a su cuenta» o en «Mi negocio». Se va al publicar el primer aviso |
+| «Corregir mi RUC» en Mi negocio (R46; antes, también en Mi cuenta) | Después de lo anterior, en «Volver a Mi negocio». Se va al publicar el primer aviso |
 | Publicar con un RUC que no está en la lista de la SUNAT, con el enlace para corregirlo | «Publicar con un RUC que no figura» |
 | «Registre su negocio», con el RUC revisado al enviarlo | «Registrar mi negocio» |
 | El tope de negocios por cuenta | «Registrar con el tope de negocios», al enviarlo completo y con un RUC bien escrito |
@@ -177,13 +201,31 @@ y sus novedades siguen siendo los de siempre. «Empezar de cero» le devuelve su
 avisos. «Un aviso pausado por el RUC», en Pantallas, también: los necesita para
 mostrar uno pausado.
 
+## Mi negocio
+
+La ronda R46 (RF-TAL-54, en `arquitectura/talento/rondas/r46-mi-negocio/`). El
+negocio cuenta en qué trabaja, desde qué año, con cuántas personas y, si
+quiere, una frase; al lado ve lo mismo que leerá quien postula. Salieron las
+fotos, los sellos, «Un día de trabajo» y la tarjeta de Coddvisor ERP: Talento no
+los tiene todavía. Se llega por **Pantallas**:
+
+| Qué se ve | Cómo se llega |
+|---|---|
+| La ficha de una empresa, con la vista previa que cambia al escribir | «Mi negocio» |
+| La de un negocio con RUC de una persona: sin su nombre ni una frase | «Mi negocio, con RUC de una persona» |
+| Un nombre y una frase que esperan al equipo, con «Cancelar el cambio» | «Mi negocio, con un cambio en espera», o guardando un nombre distinto |
+| Un cambio que no se aprobó, con su motivo | «Mi negocio, con un cambio que no se aprobó» |
+| La ficha sin poder cambiarla | «Mi negocio, como lo ve el encargado» |
+| «Quién es el negocio» en un aviso | «Un aviso». Sin nada llenado no sale |
+| El cambio que lee el equipo, con lo de antes y lo nuevo | «La cola» |
+
 ## El panel del equipo de Coddvisor
 
 Decidido por la fundadora el 10-dic-2026, para probar la experiencia antes de
 construirlo (la ronda R13, en `arquitectura/talento/rondas/`). Desde el 23-dic-2026
 (R50, `arquitectura/talento/rondas/r50-revisar-sin-el-codigo/`) se entra solo con
-Google para ver las cifras, los negocios y la cola; «Quién lo ve» pide además el
-código de la app. Es hasta antes de abrir Talento al público. En la barra de la
+Google para ver las cifras, los negocios y la cola; «Equipo de Coddvisor» pide además
+el código de la app. Es hasta antes de abrir Talento al público. En la barra de la
 maqueta, **Hace 13 horas** muestra lo que se lee cuando la entrada ya no alcanza, y
 **Otra cuenta**, a quien entró con un Google que no está en el equipo.
 Según el rol:
@@ -192,29 +234,57 @@ Según el rol:
 |---|---|---|
 | Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos y pausados, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
 | Negocios | Cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026 la Ficha es opcional y no hay plazo (RNF-SEG-07); con `obligatoria: true` en `datos.js` vuelven el plazo, lo que vence primero arriba y lo vencido con sus avisos pausados | Revisor y administrador |
-| La cola | Primeros avisos (el de una empresa, con su RUC y su razón social), reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
-| Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
+| La cola | Primeros avisos (el de una empresa, con su RUC y su razón social), reportes (primero lo que se reportó, aunque el negocio cierre y lo cambie: R34), cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
+| Equipo de Coddvisor | Las personas del equipo, las invitaciones sin aceptar, el historial de cambios y lo que leyó y decidió cada una. Desde el 28-dic-2026 (R44) también se cambia desde aquí | Administrador |
+
+### Equipo de Coddvisor y la invitación
+
+Para aprobar antes de programarlo (la ronda R44, RF-TAL-52, en
+`arquitectura/talento/rondas/r44-el-equipo-se-invita/`). Antes se llamaba «Quién lo
+ve» y solo se miraba. Tocar un nombre abre su panel, y todo se hace ahí. Los correos
+son inventados y no se envía ninguno.
+
+| Qué se ve | Cómo se llega |
+|---|---|
+| Las tres listas, con «Ver más» | «Equipo de Coddvisor» |
+| Invitar: los datos, el correo como se escribió con el código de la app, y el enlace, una vez | «Invitar a alguien». Cualquier código de 6 números sirve, y el mismo no sirve dos veces |
+| Que ya tiene una invitación, que ya es del equipo o que se le quitó el acceso | Al invitar a `camila.soto.ejemplo`, `diego.salas.ejemplo` o `tomas.arce.ejemplo`, de `gmail.com` |
+| Corregir un nombre, cambiar el rol, quitar y devolver el acceso, confirmar la app | Al tocar a Diego, a Tomás o a Inés |
+| Por qué no se cambia uno mismo, ni un lugar fijo | Al tocar a Lucía o a Patricia |
+| Nace apagada, recién empieza, dos cambian lo mismo a la vez, el tope del día, el correo apagado, la app recién preparada y sin internet | «Pantallas», en «El equipo de Coddvisor» |
+| El correo, entrar, preparar la app y aceptar; otra cuenta, vencida, cancelada, ya usada y un enlace anterior | «Pantallas», en «La invitación al equipo» |
+
+Las listas traen menos filas que en producción (10, 10 y 20), para que «Ver más» se
+vea con estos ejemplos. Confirmar la app de otra persona es de «Estrenar el segundo
+paso»: aquí se ve dónde entra, y la maqueta de esa función puede cambiarlo.
 
 ## El CV a toques
 
-Para aprobar antes de programarlo (la ronda R17, RF-TAL-29, en
-`arquitectura/talento/rondas/r17-cv-a-toques/`). Se abre desde la tarjeta
+La ronda R17 (RF-TAL-29, en
+`arquitectura/talento/rondas/r17-cv-a-toques/`). Desde el 28-dic-2026 sus
+pantallas están construidas en `aplicaciones/talento/src/cv/`, y la maqueta se
+puso al día con ellas; que la fundadora apruebe las capturas sigue pendiente
+(T1). Se abre desde la tarjeta
 «Arme su CV sin cuenta. No le cuesta nada.» del inicio, o en `#cv`. Una
 pregunta por pantalla, con «Atrás» y «Pregunta n de m»:
 
 | Camino | Pantallas |
 |---|---|
-| Todos | La puerta, «¿Ha trabajado antes?», nombre, distrito, celular (opcional, avisa que quien reciba el PDF lo verá), trabajo que busca y horarios |
+| Todos | La puerta, «¿Ha trabajado antes?», nombre, distrito (escrito: la lista oficial pediría algo al servidor), celular (opcional, avisa que quien reciba el CV lo verá), trabajo que busca y horarios |
 | «Sí» | Por cada trabajo, hasta 3: oficio (los 9 de Talento y «Otro»), lugar, tiempo y tarjetas de tareas (hasta 6, y 2 propias de 120 letras); después, estudios |
 | «Todavía no» | «Mi primer trabajo»: las cuatro preguntas de sí o no, y cada «sí» abre sus tarjetas; después, «¿Quiere agregar algo más?». No pregunta estudios |
-| Al final | «Revise su CV» (cada parte se corrige o se quita) y «Su CV está listo»: bajar el PDF con su ayuda si no baja, «Guardar en este teléfono» con «Borrar» a la vista, y la invitación a postular |
+| Al final | «Revise su CV», en el orden del PDF (cada parte se corrige y se vuelve, un trabajo se quita y se puede deshacer, lo que se saltó se agrega ahí mismo y «Repasar las preguntas» deja cambiar la primera respuesta) y «Su CV está listo»: bajar el PDF y, al tocarlo, qué hacer si no baja; «Guardar en este teléfono» y, guardado, «Borrar» a la vista; y la invitación a postular |
+
+Lo que se puede saltar tiene su botón: «Saltar» o, si ya respondió, «Dejar en
+blanco». «Borrar», al final, quita la copia del teléfono y deja lo que está a la
+vista; en la puerta, empieza de cero y se puede deshacer.
 
 Lo escrito vive en la página. Solo si la persona toca «Guardar en este
 teléfono» queda también en este navegador (otra clave, que «Empezar de cero»
 no toca) y desde entonces se actualiza solo. En la maqueta el PDF no se baja:
 el aviso dice cómo se llamaría el archivo. Las tarjetas, las opciones y los
-topes están al principio de `cv.js` (`D.cv`): en producción serán datos de
-`paises/pe/cv.json`. Lo revisa el último bloque de
+topes están al principio de `cv.js` (`D.cv`): en producción son datos de
+`paquetes/paises/pe/cv.json`, y una prueba exige que digan lo mismo. Lo revisa el último bloque de
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`.
 
 ## La privacidad, los términos y olvidar
@@ -269,7 +339,7 @@ quedaba otro. La lista de distritos es una muestra chica.
 | `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
 | `cv.js` | El CV a toques: sus datos (`D.cv`), el camino de preguntas, la revisión, el PDF simulado y el guardado en el teléfono |
 | `negocio.js` | Las pantallas de quien contrata y el cartel |
-| `equipo.js` | El panel del equipo de Coddvisor |
+| `equipo.js` | El panel del equipo de Coddvisor, y la invitación al equipo |
 | `../talento/gato-error.js` | El gato de «Una página que no existe» (`#no-existe`). Es de producción: la maqueta lo carga de allí para que haya un solo gato |
 
 Las letras vienen de `marca/fuentes/`. Lo único que se carga de afuera es la

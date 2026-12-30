@@ -55,6 +55,9 @@ describe("RF-TAL-27: los límites de hoy no se mueven", () => {
       presentacion: 500,
       experiencia: 500,
       oficios: 10,
+      codigo: 60,
+      trabajosAnteriores: 10,
+      porLista: 100,
     });
     for (const [campo, tope] of [
       ["nombre", 120],

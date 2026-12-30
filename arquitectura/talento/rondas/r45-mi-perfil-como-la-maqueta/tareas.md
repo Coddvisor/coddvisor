@@ -9,44 +9,44 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
 
 ## Solicitud 1: la base y el servidor
 
-- [ ] T1 Las pruebas de base del perfil a toques, con un país de ensayo que tiene otras
+- [x] T1 Las pruebas de base del perfil a toques, con un país de ensayo que tiene otras
   listas y otros topes. Cumple: RF-TAL-53.
-  Hecho cuando: `perfil-a-toques.test.ts` falla porque faltan las tablas.
-- [ ] T2 La tabla de las listas, las cuatro políticas y la puerta que las lee. Necesita:
+  Hecho cuando: `perfil-a-toques.test.ts` falla porque faltan las tablas. (hecha por FA, 2026-12-28)
+- [x] T2 La tabla de las listas, las cuatro políticas y la puerta que las lee. Necesita:
   T1. Cumple: RF-TAL-53.
   Hecho cuando: un país sin listas responde vacío y el de ensayo da las suyas con sus
-  topes.
-- [ ] T3 El catálogo de requisitos y en qué oficios sale cada uno, sin nada de lo que
+  topes. (hecha por FA, 2026-12-28)
+- [x] T3 El catálogo de requisitos y en qué oficios sale cada uno, sin nada de lo que
   marca un aviso. Necesita: T1. Cumple: RF-TAL-30, RF-TAL-53.
   Hecho cuando: el verificador de la base pasa, y al perfil no se le ofrece lo que solo
-  se enseña ni lo que no va en un perfil.
-- [ ] T4 Las listas y los requisitos del Perú, su siembra y sus archivos en el flujo de
+  se enseña ni lo que no va en un perfil. (hecha por FA, 2026-12-28)
+- [x] T4 Las listas y los requisitos del Perú, su siembra y sus archivos en el flujo de
   migraciones. Necesita: T2, T3. Cumple: RF-TAL-53, RF-TAL-30.
   Hecho cuando: sembrar dos veces no duplica, retirar una opción la deja inactiva y los
-  estudios, tiempos y horarios llevan los códigos del CV.
-- [ ] T5 Las columnas del perfil, su olvido, el permiso de leer los distritos y el
+  estudios, tiempos y horarios llevan los códigos del CV. (hecha por FA, 2026-12-28)
+- [x] T5 Las columnas del perfil, su olvido, el permiso de leer los distritos y el
   inventario de datos personales. Necesita: T1. Cumple: RF-TAL-53, RF-TAL-16.
-  Hecho cuando: olvidar no deja nada de lo nuevo y la prueba del inventario pasa.
-- [ ] T6 Guardar y leer el perfil: lo que no llega no se toca, los topes, las listas, lo
+  Hecho cuando: olvidar no deja nada de lo nuevo y la prueba del inventario pasa. (hecha por FA, 2026-12-28)
+- [x] T6 Guardar y leer el perfil: lo que no llega no se toca, los topes, las listas, lo
   retirado, el distrito y el plazo de «Puedo empezar ya». Necesita: T2, T3, T5. Cumple:
   RF-TAL-53, RF-TAL-32, EX-12.
   Hecho cuando: un guardado de la web de hoy no borra lo nuevo, y quien tenía 7 oficios
-  cambia su celular.
-- [ ] T7 La copia en su propia función, según la versión aceptada, y postular con ella.
+  cambia su celular. (hecha por FA, 2026-12-28)
+- [x] T7 La copia en su propia función, según la versión aceptada, y postular con ella.
   Necesita: T6. Cumple: RF-TAL-10, RF-TAL-08, RF-TAL-53.
   Hecho cuando: con la versión 1 no viaja nada nuevo y las pruebas de postular de hoy
-  pasan sin cambiarlas.
-- [ ] T8 Los contratos y las rutas de las listas, los requisitos y el perfil. Necesita:
+  pasan sin cambiarlas. (hecha por FA, 2026-12-28)
+- [x] T8 Los contratos y las rutas de las listas, los requisitos y el perfil. Necesita:
   T4, T7. Cumple: RF-TAL-53, RF-TAL-30, RF-TAL-21.
   Hecho cuando: las pruebas del servidor pasan, también con un pedido sin los campos
-  nuevos y con tres postulaciones de perfiles distintos en el mismo orden.
-- [ ] T9 El texto de la versión 2 con su huella, sin que rija todavía. La ficha del aviso
+  nuevos y con tres postulaciones de perfiles distintos en el mismo orden. (hecha por FA, 2026-12-28)
+- [x] T9 El texto de la versión 2 con su huella, sin que rija todavía. La ficha del aviso
   abre aunque no conozca una versión, y postular manda solo la que se leyó. Cumple:
   RF-TAL-08.
-  Hecho cuando: con una versión desconocida la ficha abre y pide recargar.
-- [ ] T10 La página del módulo, la revisión adversaria, corregir lo que halle y abrir la
+  Hecho cuando: con una versión desconocida la ficha abre y pide recargar. (hecha por FA, 2026-12-28)
+- [x] T10 La página del módulo, la revisión adversaria, corregir lo que halle y abrir la
   solicitud. Necesita: T8, T9. Cumple: RF-TAL-53, RF-TAL-16.
-  Hecho cuando: no queda ningún hallazgo confirmado sin corregir.
+  Hecho cuando: no queda ningún hallazgo confirmado sin corregir. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: la maqueta y las piezas
 
@@ -54,23 +54,23 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
   usted» y las listas del CV, y sin documentos, CV, sueldo ni «Escríbalo». Cumple:
   RF-TAL-53.
   Hecho cuando: sus pruebas pasan y FA la vio a 375 px y en computadora.
-- [ ] T12 Ordenar: leer el perfil sale de la pantalla, y la pantalla baja aparte. Cumple:
+- [x] T12 Ordenar: leer el perfil sale de la pantalla, y la pantalla baja aparte. Cumple:
   EX-20.
   Hecho cuando: las pruebas de hoy pasan sin cambiarlas y la solicitud dice cuánto bajó
-  el programa principal.
-- [ ] T13 El campo con prefijo, los campos de dos en dos y el tope en las fichas. Cumple:
+  el programa principal. (hecha por FA, 2026-12-28)
+- [x] T13 El campo con prefijo, los campos de dos en dos y el tope en las fichas. Cumple:
   EX-08, EX-18.
-  Hecho cuando: sus historias pasan accesibilidad a 375 y 1280, en claro y en oscuro.
-- [ ] T14 Las etiquetas y las filas que se suman y se quitan. Cumple: EX-08, EX-18.
-  Hecho cuando: al quitar una fila con el teclado, el foco no se pierde.
-- [ ] T15 `CampoConSugerencias`, que R40 ya dejó en `main`, con distritos: cada uno con
+  Hecho cuando: sus historias pasan accesibilidad a 375 y 1280, en claro y en oscuro. (hecha por FA, 2026-12-28)
+- [x] T14 Las etiquetas y las filas que se suman y se quitan. Cumple: EX-08, EX-18.
+  Hecho cuando: al quitar una fila con el teclado, el foco no se pierde. (hecha por FA, 2026-12-28)
+- [x] T15 `CampoConSugerencias`, que R40 ya dejó en `main`, con distritos: cada uno con
   su provincia, y se puede seguir escribiendo si la lista no bajó. Cumple: RF-TAL-32,
   EX-18.
   Hecho cuando: su historia con dos distritos del mismo nombre pasa teclado y
-  accesibilidad, y con una sugerencia marcada, Enter la elige y no envía el formulario.
-- [ ] T16 El revisor de pantallas sobre las piezas y abrir la solicitud. Necesita: T11,
+  accesibilidad, y con una sugerencia marcada, Enter la elige y no envía el formulario. (hecha por FA, 2026-12-28)
+- [x] T16 El revisor de pantallas sobre las piezas y abrir la solicitud. Necesita: T11,
   T12, T13, T14, T15. Cumple: EX-08, EX-18.
-  Hecho cuando: cada hallazgo está corregido o anotado con su motivo.
+  Hecho cuando: cada hallazgo está corregido o anotado con su motivo. (hecha por FA, 2026-12-28)
 
 ## Solicitud 3: la pantalla y la ficha
 

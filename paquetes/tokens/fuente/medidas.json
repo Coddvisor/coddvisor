@@ -154,6 +154,13 @@
       },
       "$description": "El ancho mínimo de la primera columna de una tabla, la que nombra la fila: si no cabe, la tabla se desliza antes que angostarla más."
     },
+    "board-column": {
+      "$value": {
+        "value": 11,
+        "unit": "rem"
+      },
+      "$description": "El ancho mínimo de una columna de un tablero, 176 px: cinco caben en la página común; con más, el tablero se desliza y la página no."
+    },
     "table-header": {
       "$value": {
         "value": 2.5,
@@ -229,7 +236,7 @@
         "value": 77.5,
         "unit": "rem"
       },
-      "$description": "La página ancha de la web: listas y paneles de dos columnas, 1240 px."
+      "$description": "La página ancha de la web, 1240 px: listas, paneles de dos columnas y páginas con portada. También la cabecera, la portada y el pie, en todas las páginas."
     },
     "content-narrow": {
       "$value": {
@@ -237,13 +244,6 @@
         "unit": "rem"
       },
       "$description": "La página angosta de la web: un formulario o un detalle, 880 px."
-    },
-    "content-common": {
-      "$value": {
-        "value": 64,
-        "unit": "rem"
-      },
-      "$description": "El ancho común de las pantallas de Talento con portada: el logotipo, la portada, el contenido y el pie comparten el borde izquierdo. 960 px de contenido y 32 a cada lado."
     },
     "content-entry": {
       "$value": {
@@ -265,6 +265,13 @@
         "unit": "px"
       },
       "$description": "El lado angosto de una página de dos columnas, 320 px."
+    },
+    "menu": {
+      "$value": {
+        "value": 232,
+        "unit": "px"
+      },
+      "$description": "Lo menos que mide de ancho el panel de un menú, 232 px, como en la maqueta de Talento."
     },
     "suggestions": {
       "$value": {
@@ -696,6 +703,13 @@
         "unit": "rem"
       },
       "$description": "Con menos que esto, la barra de abajo de nombres largos, como «Mis postulaciones», no alcanza para los tres, y solo se lee el de la marcada. Pasa con la letra del teléfono agrandada: al 150 % en uno de 320 px y al doble en casi todos. Nunca con la letra normal (216 px)."
+    },
+    "tabbar-four": {
+      "$value": {
+        "value": 16.5,
+        "unit": "rem"
+      },
+      "$description": "Lo mismo, con cuatro pestañas en la barra de abajo, como las del negocio: con menos, solo se lee el nombre de la marcada. Nunca con la letra normal (264 px)."
     },
     "tablet": {
       "$value": {

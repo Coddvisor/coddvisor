@@ -4,7 +4,8 @@
 // - hay un solo menú a la vista, el del lado donde está la persona, y marca una sola pestaña: la de la
 //   página o, en el celular, la última si la página no tiene la suya. En la computadora, una página sin
 //   fila no marca ninguna;
-// - una cuenta con los dos lados ve el menú del lado donde está, y el menú de la cuenta lleva al otro;
+// - los dos lados no se juntan (RF-TAL-59, R52): el menú de la cuenta lleva solo lo del suyo, quien tiene un
+//   negocio sigue de ese lado en lo que vale para los dos, y pasa al otro desde una fila de Mi cuenta;
 // - «Publicar», en la cabecera, es secundario: el ámbar queda para la acción de la página (EX-10);
 // - el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco a su botón (EX-18).
 //
@@ -12,7 +13,7 @@
 // pestañas llegan con el menú de cada ruta (T29).
 //
 // Nacieron como falla esperada (`test.fail`, T22): el marco de hoy no tenía menú. T29 les quitó la marca a
-// las de una sola pestaña, y T30 a la de la cuenta con los dos lados. Las pestañas son los
+// las de una sola pestaña, y T30 a la de la cuenta con los dos lados, que R52 reescribió. Las pestañas son los
 // enlaces del menú y el botón de la cuenta del celular; lo que abre el menú de la cuenta se mira aparte.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
@@ -35,7 +36,10 @@ const LADOS = {
     lleva: ["/", "/mis-postulaciones"],
     noLleva: ["/avisos", "/equipo", "/para-negocios"],
   },
-  negocio: { lleva: ["/avisos"], noLleva: ["/", "/mis-postulaciones", "/equipo"] },
+  negocio: {
+    lleva: ["/avisos"],
+    noLleva: ["/", "/mis-postulaciones", "/equipo", "/negocio/equipo"],
+  },
   equipo: { lleva: ["/equipo"], noLleva: ["/avisos", "/mis-postulaciones"] },
 } as const;
 type Lado = keyof typeof LADOS;
@@ -120,7 +124,17 @@ async function abrirElMenuDeLaCuenta(page: Page): Promise<string[]> {
 /** La dueña entra y abre su negocio. */
 async function abrirSuNegocio(page: Page, perfil: Perfil, razonSocial: string) {
   await entrarComo(page, perfil);
+  await registrarSuNegocio(page, razonSocial);
+}
+
+/** Desde Mi cuenta, registra su negocio y vuelve a ella. */
+async function registrarSuNegocio(page: Page, razonSocial: string) {
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await llenarElRegistro(page, razonSocial);
+}
+
+/** Llena el registro de un negocio y lo envía. */
+async function llenarElRegistro(page: Page, razonSocial: string) {
   await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
@@ -177,15 +191,14 @@ test("RF-TAL-19, EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar»
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaMarco), "Bodega del Marco S.A.C.");
   const quien = "la dueña";
   await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
-  await revisarElMenu(
-    page,
-    { ruta: "/negocio/equipo", lado: "negocio", marcada: "/negocio/equipo" },
-    quien,
-  );
+  // Mi negocio y Su equipo van en el menú de la cuenta: en el celular se marca la cuenta, la última (R52).
+  for (const ruta of ["/negocio", "/negocio/equipo"])
+    await revisarElMenu(page, { ruta, lado: "negocio", marcada: "ninguna" }, quien);
   // Publicar es parte de sus avisos: se marca Mis avisos.
   await revisarElMenu(page, { ruta: "/avisos/nuevo", lado: "negocio", marcada: "/avisos" }, quien);
-  // Mi cuenta no es de ningún lado: muestra el de quien busca trabajo.
-  await revisarElMenu(page, { ruta: "/cuenta", lado: "persona", marcada: "ninguna" }, quien);
+  // Mi cuenta y la portada valen para los dos lados: conservan el de su negocio (RF-TAL-59).
+  for (const ruta of ["/cuenta", "/"])
+    await revisarElMenu(page, { ruta, lado: "negocio", marcada: "ninguna" }, quien);
 
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
@@ -234,10 +247,10 @@ test("RF-TAL-19, EX-26: la encargada de un local ve el menú del negocio sin su 
   for (const ancho of ANCHOS) {
     await suya.setViewportSize(ancho);
     await suya.goto("/avisos");
-    const lleva = await destinos(await elMenu(suya, `la encargada, a ${ancho.width}`));
-    expect(lleva, `la encargada no ve Su equipo, a ${ancho.width}`).not.toContain(
-      "/negocio/equipo",
-    );
+    expect(
+      await abrirElMenuDeLaCuenta(suya),
+      `la encargada no ve Su equipo, a ${ancho.width}`,
+    ).toEqual(["/negocio", "/cuenta"]);
   }
   await suya.context().close();
 });
@@ -256,31 +269,168 @@ test("RF-TAL-19, EX-26: quien es del equipo de Coddvisor ve el menú del equipo"
   );
 });
 
-test("RF-TAL-19, EX-26: una cuenta con los dos lados ve el menú del lado donde está, y la cuenta lleva al otro", async ({
+/** La fila de Mi cuenta que pasa al otro lado. */
+const filaDelPaso = (page: Page, clave: "ir_a_mi_negocio" | "buscar_trabajo") =>
+  page.getByRole("main").getByRole("link", { name: texto(`talento.menu.${clave}`), exact: true });
+const DEL_NEGOCIO = ["/negocio", "/negocio/equipo", "/cuenta"];
+const DE_LA_PERSONA = ["/perfil", "/cuenta"];
+
+test("RF-TAL-59: el menú de la dueña lleva solo lo de su negocio, también en Mi cuenta y al recargar, y desde ahí pasa al otro lado y vuelve", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   // La dueña también busca trabajo.
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaDosLados), "Panadería del Marco S.A.C.");
-  const quien = "la dueña que busca trabajo";
-  await revisarElMenu(
-    page,
-    { ruta: "/mis-postulaciones", lado: "persona", marcada: "/mis-postulaciones" },
-    quien,
-  );
-  await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
+  const tarjeta = (clave: "su_negocio" | "busca_trabajo") =>
+    page.getByRole("region", { name: texto(`talento.cuenta.${clave}`) });
 
   for (const ancho of ANCHOS) {
+    const a = `a ${ancho.width}`;
     await page.setViewportSize(ancho);
-    await page.goto("/mis-postulaciones");
-    expect(await abrirElMenuDeLaCuenta(page), `al negocio, a ${ancho.width}`).toContain("/avisos");
     await page.goto("/avisos");
-    const alOtroLado = await abrirElMenuDeLaCuenta(page);
-    expect(
-      alOtroLado.some((r) => r === "/" || r === "/mis-postulaciones"),
-      `a buscar trabajo, a ${ancho.width}: ${alOtroLado.join(", ")}`,
-    ).toBe(true);
+    expect(await abrirElMenuDeLaCuenta(page), `en Mis avisos, ${a}`).toEqual(DEL_NEGOCIO);
+    // Desde ese menú, a Mi cuenta: sigue el menú del negocio, y nada de quien busca trabajo.
+    await page
+      .getByRole("region", { name: texto("talento.menu.su_cuenta") })
+      .getByRole("link", { name: texto("talento.menu.mi_cuenta") })
+      .click();
+    for (const vez of ["al llegar", "al recargar"]) {
+      if (vez === "al recargar") await page.reload();
+      await expect(tarjeta("su_negocio"), `${vez}, ${a}`).toBeVisible();
+      await expect(tarjeta("busca_trabajo"), `${vez}, ${a}`).toHaveCount(0);
+      await expect(filaDelPaso(page, "ir_a_mi_negocio"), `${vez}, ${a}`).toHaveCount(0);
+      expect(await abrirElMenuDeLaCuenta(page), `Mi cuenta ${vez}, ${a}`).toEqual(DEL_NEGOCIO);
+      // El menú marca la fila de la página, y solo esa (EX-26).
+      await expect(
+        page
+          .getByRole("region", { name: texto("talento.menu.su_cuenta") })
+          .locator('[aria-current="true"]'),
+        a,
+      ).toHaveText(texto("talento.menu.mi_cuenta"));
+      await page.keyboard.press("Escape");
+    }
+
+    // Pasa a buscar trabajo: la portada, con el menú de quien busca trabajo, también al recargar.
+    await filaDelPaso(page, "buscar_trabajo").click();
+    await expect(page).toHaveURL("/");
+    for (const vez of ["al llegar", "al recargar"]) {
+      if (vez === "al recargar") await page.reload();
+      await yaCargo(page);
+      expect(await destinos(await elMenu(page, vez)), `la portada ${vez}, ${a}`).toEqual([
+        "/",
+        "/mis-postulaciones",
+      ]);
+      expect(await abrirElMenuDeLaCuenta(page), `la portada ${vez}, ${a}`).toEqual(DE_LA_PERSONA);
+      await page.keyboard.press("Escape");
+    }
+    await page.goto("/cuenta");
+    expect(await abrirElMenuDeLaCuenta(page), `Mi cuenta del otro lado, ${a}`).toEqual(
+      DE_LA_PERSONA,
+    );
+    await page.keyboard.press("Escape");
+    await expect(tarjeta("su_negocio"), a).toHaveCount(0);
+    await expect(page.getByText(texto("talento.cuenta.bajada_sin_negocio")), a).toBeVisible();
+
+    // Y vuelve.
+    await filaDelPaso(page, "ir_a_mi_negocio").click();
+    await expect(page).toHaveURL(/\/avisos/);
+    await page.goto("/cuenta");
+    await yaCargo(page);
+    expect(await abrirElMenuDeLaCuenta(page), `de vuelta, ${a}`).toEqual(DEL_NEGOCIO);
+    await page.keyboard.press("Escape");
   }
+
+  // Mi perfil también pasa a ese lado, y una pestaña nueva empieza en el negocio.
+  await page.goto("/perfil");
+  await yaCargo(page);
+  await page.goto("/cuenta");
+  await expect(filaDelPaso(page, "ir_a_mi_negocio")).toBeVisible();
+  const otra = await page.context().newPage();
+  await otra.goto("/cuenta");
+  await expect(filaDelPaso(otra, "buscar_trabajo")).toBeVisible();
+  await otra.close();
+
+  // Salir lo olvida: al volver a entrar, el lado de su negocio.
+  await page.getByRole("button", { name: texto("talento.cuenta.salir") }).click();
+  await expect(page).toHaveURL("/");
+  await yaCargo(page);
+  expect(await page.evaluate(() => Object.keys(sessionStorage))).not.toContain(
+    "coddvisor.talento.busca-trabajo",
+  );
+});
+
+test("RF-TAL-59: ni el logo ni un aviso público sacan a la dueña del lado de su negocio", async ({
+  page,
+}) => {
+  await abrirSuNegocio(page, perfilDe(PERSONAS.duenaDelLogo), "Zapatería del Marco S.A.C.");
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/cuenta");
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: texto("talento.marco.nombre") })
+      .click();
+    await expect(page, `el logo, a ${ancho.width}`).toHaveURL(/\/avisos/);
+    // La página de un aviso, como la abre «Cómo lo ven»: aquí uno que no está, que lleva el mismo marco.
+    await page.goto("/aviso/un-aviso-que-no-esta");
+    await yaCargo(page);
+    expect(await abrirElMenuDeLaCuenta(page), `un aviso, a ${ancho.width}`).toEqual(DEL_NEGOCIO);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("RF-TAL-59, RF-TAL-10: con Mi perfil abierto, si en otra pestaña entra una dueña, ella no queda del otro lado", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await entrarComo(page, perfilDe(PERSONAS.personaConDuena));
+  await page.goto("/perfil");
+  await yaCargo(page);
+  const otra = await page.context().newPage();
+  await abrirSuNegocio(otra, perfilDe(PERSONAS.duenaQueEntra), "Juguería del Marco S.A.C.");
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect
+    .poll(async () => page.getByRole("banner").getByRole("button").textContent())
+    .toContain("DQ");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: texto("talento.menu.cuenta") })
+    .click();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: texto("talento.menu.mi_cuenta") })
+    .click();
+  await expect(filaDelPaso(page, "buscar_trabajo")).toBeVisible();
+  expect(await abrirElMenuDeLaCuenta(page)).toEqual(DEL_NEGOCIO);
+  await otra.close();
+});
+
+test("RF-TAL-59: quien pasó a buscar trabajo y registra otro negocio queda del lado del nuevo", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await abrirSuNegocio(page, perfilDe(PERSONAS.duenaDeOtroMas), "Florería del Marco S.A.C.");
+  await filaDelPaso(page, "buscar_trabajo").click();
+  await expect(page).toHaveURL("/");
+  await page.goto("/abrir-negocio");
+  await llenarElRegistro(page, "Florería Dos del Marco S.A.C.");
+  expect(await abrirElMenuDeLaCuenta(page)).toEqual(DEL_NEGOCIO);
+});
+
+test("RF-TAL-59: quien abrió Mi perfil y después registra su negocio queda del lado de su negocio; antes no lee nada de un negocio en su menú", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.duenaDesdeSuPerfil));
+  await page.goto("/perfil");
+  await yaCargo(page);
+  expect(await abrirElMenuDeLaCuenta(page)).toEqual(DE_LA_PERSONA);
+  await page.goto("/cuenta");
+  await yaCargo(page);
+  await expect(filaDelPaso(page, "ir_a_mi_negocio")).toHaveCount(0);
+  await expect(filaDelPaso(page, "buscar_trabajo")).toHaveCount(0);
+  await registrarSuNegocio(page, "Librería del Marco S.A.C.");
+  expect(await abrirElMenuDeLaCuenta(page)).toEqual(DEL_NEGOCIO);
 });
 
 test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, con «Entrar»", async ({
@@ -308,11 +458,19 @@ test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, c
  * Lo que se sale, se parte o deja de leerse en la barra de abajo con la letra del navegador grande, en los anchos
  * donde «Mis postulaciones» llegó a empujar a las otras. Con la letra de verdad de la app.
  */
-async function faltasConLetraGrande(page: Page, rutas: readonly string[], seLeenTodas: boolean) {
+async function faltasConLetraGrande(
+  page: Page,
+  rutas: readonly string[],
+  seLeenTodas: boolean,
+  cuantas = 3,
+) {
   const cdp = await page.context().newCDPSession(page);
   const faltas: string[] = [];
   for (const [letra, width] of [
     [16, 320],
+    [20, 320],
+    [21, 360],
+    [22, 375],
     [24, 320],
     [24, 360],
     [28, 375],
@@ -326,7 +484,7 @@ async function faltasConLetraGrande(page: Page, rutas: readonly string[], seLeen
     for (const ruta of rutas) {
       await page.goto(ruta);
       const todas = pestanas(page.getByRole("navigation"));
-      await expect(todas).toHaveCount(3);
+      await expect(todas).toHaveCount(cuantas);
       const ve = await todas.evaluateAll(
         (lista, conTodas) =>
           lista.flatMap((p) => {
@@ -367,13 +525,22 @@ test("RF-TAL-19, EX-18: con la letra del navegador grande, ninguna pestaña de l
   ).toBeVisible();
 });
 
-test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita y la dueña leen los tres nombres de su barra", async ({
+test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita lee los tres nombres de su barra, y a la dueña ninguno se le sale ni se le parte", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   expect(await faltasConLetraGrande(page, ["/", "/para-negocios", "/entrar"], true)).toEqual([]);
+  // Con Postulantes (R41) y la cuenta son tres: cuando no caben todas, se lee la de la página donde está.
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaLetraGrande), "Bodega del Marco S.A.C.");
-  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], true)).toEqual([]);
+  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], false, 3)).toEqual([]);
+  // Con la letra normal se leen las tres, también en el teléfono más angosto.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 16, fixed: 16 } });
+  await page.setViewportSize({ width: 320, height: 812 });
+  const nombres = pestanas(page.getByRole("navigation")).locator(":scope > span");
+  await expect(nombres).toHaveCount(3);
+  for (const nombre of await nombres.all())
+    expect((await nombre.boundingBox())?.width).toBeGreaterThan(20);
 });
 
 test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({

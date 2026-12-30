@@ -27,18 +27,18 @@ prueba.
   Hecho cuando: la prueba «cada variable del teléfono existe en claro y en oscuro y vale lo mismo que la de la web» pasa en cada escala de esquinas y en cada producto, y la de lo generado igual a su fuente también. (hecha por DR, 2026-12-26)
 - [x] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.
   Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa. (hecha por DR, 2026-12-26)
-- [x] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
+- [x] T7 Las letras: Geist y Geist Mono en TTF de 400, 500 y 700, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
   Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo. (hecha por DR, 2026-12-26)
 - [x] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
   Hecho cuando: la prueba «las clases de cada receta no cambian» pasa con las recetas de hoy y frena un caso de control con una clase de más. (hecha por DR, 2026-12-26)
 - [ ] T9 Las capturas de referencia de las pantallas principales de Talento, tomadas dentro de la imagen de Docker de Playwright, antes de separar. Cumple: RF-TAL-19.
   Hecho cuando: la prueba de capturas de Talento, que nombra RF-TAL-19, corre en Docker y deja sus referencias fuera del repositorio, con la orden para repetirla en su LEEME.
-- [ ] T10 Ordenar: `ui-recetas` tiene sus entradas `.`, `./web` y `./toque`, y las recetas de los controles (`boton`, `botonDeGoogle`, `campo`, `areaDeTexto`, `grupo`, `listaParaElegir`, `copiarEnlace`) se parten en común, web y toque; `ui-web` las arma con común más web. Va en su propio commit. Necesita: T8. Cumple: EX-17.
+- [ ] T10 Ordenar: `ui-recetas` tiene sus entradas `.`, `./web` y `./toque`, y las recetas de los controles (`boton`, `botonDeGoogle`, `campo`, `areaDeTexto`, `grupo`, `listaParaElegir`, `copiarEnlace`) se parten en común, web y toque; `ui-web` las arma con común más web. El borde del botón principal se queda en la capa de la web con su clase de hoy, y la capa del toque lo escribe con el cálculo al revés (plan, decisión 3). Va en su propio commit. Necesita: T8. Cumple: EX-17.
   Hecho cuando: la prueba «las clases de cada receta no cambian» y todas las pruebas de `ui-web` y de Talento pasan sin cambiarlas.
 - [ ] T11 Ordenar: las demás recetas se parten igual, y `@source` de `ui-web` apunta a la carpeta de `ui-recetas`. Va en su propio commit. Necesita: T10. Cumple: EX-17.
   Hecho cuando: la prueba «las clases de cada receta no cambian» y todas las pruebas de `ui-web` y de Talento pasan sin cambiarlas.
-- [ ] T12 La parte común no lleva nada que solo sirva en la web (`hover:`, `focus-visible:`, `motion-*:`, `cursor-*`, `sr-only`, `transition-*`, `has-*`, `min-h-dvh`); la lista vive en un archivo de datos. Necesita: T11. Cumple: EX-17, EX-08.
-  Hecho cuando: la prueba «la parte común sirve en los dos lados» pasa y frena un caso de control con `hover:` en la parte común.
+- [ ] T12 La parte común no lleva nada que solo sirva en la web: las catorce familias de la decisión 3 del plan (las ocho que no dicen nada en un teléfono, como `hover:` y `focus-visible:`, y las seis que midió la prueba T9, como `[&>svg]:`, `aria-invalid:` y `first:`), ni un paso fuera de la escala (`p-5`); la lista vive en un archivo de datos. Necesita: T11. Cumple: EX-17, EX-08.
+  Hecho cuando: la prueba «la parte común sirve en los dos lados» pasa y frena un caso de control por cada familia en la parte común, y otro con `p-5`.
 - [ ] T13 Las capturas de Talento después de separar. Necesita: T9, T12. Cumple: RF-TAL-19.
   Hecho cuando: la prueba de capturas de Talento da cero píxeles de diferencia en Docker, y la solicitud S1 lo muestra.
 - [ ] T14 Cada receta compartida declara sus parejas de texto y fondo, y ninguna lleva sombra en reposo. Necesita: T12. Cumple: EX-18, EX-17.
@@ -78,7 +78,7 @@ Empieza cuando la S3 de «La app arranca» esté en `main`.
 - [ ] T27 `Tema` en `ui-movil`: pide claro antes de dibujar, sigue al aparato con «aparato», cambia las esquinas sin desmontar y elige la variante `movimiento` con lo que dice el aparato. Necesita: T6, T15, T26. Cumple: EX-17, EX-18.
   Hecho cuando: las pruebas de jest-expo «abre en claro aunque el teléfono esté en oscuro», «con aparato y el teléfono en oscuro se ve oscuro» y «cambiar las esquinas no cierra la app» pasan.
 - [ ] T28 `Titulo`, `Parrafo` y `Boton` en `ui-movil`, con la capa del toque, 48 por 48 como mínimo en lo principal y la variante `reducido`. Necesita: T27. Cumple: EX-17, EX-18.
-  Hecho cuando: las pruebas de jest-expo del botón (48 por 48, presionado y con «reducir movimiento») pasan, y la prueba de la letra al máximo no encuentra ningún alto fijo ni ningún `allowFontScaling={false}`.
+  Hecho cuando: las pruebas de jest-expo del botón (48 por 48, presionado, con «reducir movimiento» y con el borde del principal del ancho que dice su token) pasan, y la prueba de la letra al máximo no encuentra ningún alto fijo ni ningún `allowFontScaling={false}`.
 - [ ] T29 `CampoDeTexto` en `ui-movil`, con su etiqueta, su ayuda y su error, controlado, con las opciones comunes. Necesita: T27. Cumple: EX-18.
   Hecho cuando: la prueba de jest-expo «el campo anuncia su etiqueta y su error» pasa.
 - [ ] T30 `EstadoDeLaPantalla` en `ui-movil`, con los cuatro estados. Necesita: T28. Cumple: EX-18.

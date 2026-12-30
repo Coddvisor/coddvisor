@@ -3,7 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 
-Van en cinco solicitudes de código, en el orden del plan. Cada tarea empieza por su
+Van en seis solicitudes de código, en el orden del plan (la 4b se sumó el 29-dic-2026). Cada tarea empieza por su
 prueba, que falla. Las solicitudes 1 y 2 pueden ir a la vez. La 4 espera a R25 en `main`,
 y la 5, a que un administrador contrate Resend y el aviso de privacidad lo nombre. Hasta la 5 no cambia nada a la vista.
 
@@ -71,50 +71,50 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 
 ## Solicitud 3: el servidor
 
-- [ ] T15 Ordenar: la clave de una conexión pasa a `paquetes/nucleo`. Cumple: RF-TAL-55.
+- [x] T15 Ordenar: la clave de una conexión pasa a `paquetes/nucleo`. Cumple: RF-TAL-55.
   Hecho cuando: `freno.test.ts` y `clave-del-freno.test.ts` pasan sin cambiar lo que
-  comprueban.
-- [ ] T16 El código calculado, la huella de la conexión y la cookie del navegador. Cumple: RF-TAL-55.
+  comprueban. (hecha por FA, 2026-12-28)
+- [x] T16 El código calculado, la huella de la conexión y la cookie del navegador. Cumple: RF-TAL-55.
   Hecho cuando: pasan «el mismo pedido da el mismo código», «una cookie alterada no abre» y
-  «con otro secreto no coincide».
-- [ ] T17 El correo del código, con sus textos en el catálogo. Necesita: T2, T16. Cumple:
+  «con otro secreto no coincide». (hecha por FA, 2026-12-28)
+- [x] T17 El correo del código, con sus textos en el catálogo. Necesita: T2, T16. Cumple:
   RF-TAL-55, RNF-USA-01, EX-02.
   Hecho cuando: pasan «sin nombres ni enlaces», «el asunto no lleva el código» y «una sola
-  imagen, igual para todos».
-- [ ] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
+  imagen, igual para todos». (hecha por FA, 2026-12-28)
+- [x] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
   RF-TAL-55, EX-04.
   Hecho cuando: pasan incompleto, tope con cuánto esperar, no salió, dos toques un correo,
-  apagado, y «al volver dice el correo y la espera».
-- [ ] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
+  apagado, y «al volver dice el correo y la espera». (hecha por FA, 2026-12-28)
+- [x] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: pasan «la cuenta de Google es la misma», los errores con cuántos quedan, el 403
   de quien no está invitado y el de la cuenta suspendida, cada uno con su texto, y «si
-  se corta al crear la sesión, el código sigue sirviendo».
-- [ ] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
+  se corta al crear la sesión, el código sigue sirviendo». (hecha por FA, 2026-12-28)
+- [x] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
   RF-TAL-01.
   Hecho cuando: pasan «nace solo la cuenta, con ese nombre», «si la invitación venció mientras
-  tanto, no nace nada» y «pasado el tiempo pide otro código».
-- [ ] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
+  tanto, no nace nada» y «pasado el tiempo pide otro código». (hecha por FA, 2026-12-28)
+- [x] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
   código. Necesita: T5, T20. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan Gmail, una organización, un correo que Google no asegura y un segundo
-  Google.
-- [ ] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
+  Google. (hecha por FA, 2026-12-28)
+- [x] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
   RF-TAL-18.
-  Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403».
-- [ ] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
+  Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403». (hecha por FA, 2026-12-28)
+- [x] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
   Hecho cuando: la respuesta y la mediana de 30 pedidos son iguales con cuenta, sin cuenta y
-  sin invitación.
+  sin invitación. (hecha por FA, 2026-12-28)
 - [ ] T24 El trabajo diario `limpiar_codigos`. Espera a la T25 de `../r44-el-equipo-se-invita/`,
   que deja que un trabajo no sea de `empleo`; si no llegó, la hace antes en un commit que solo
   ordena. Necesita: T12. Cumple: RF-TAL-55.
   Hecho cuando: corre en su vuelta y el ensayo cuenta una tarea más.
-- [ ] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
+- [x] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
   salen. Necesita: T18. Cumple: RF-TAL-55.
-  Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale».
-- [ ] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
-  Hecho cuando: con Resend lento, el motor responde dentro de su tiempo.
-- [ ] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
+  Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale». (hecha por FA, 2026-12-28)
+- [x] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
+  Hecho cuando: con Resend lento, el motor responde dentro de su tiempo. (hecha por FA, 2026-12-28)
+- [x] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
   T18. Cumple: RNF-PRI-03, RNF-PRI-06.
-  Hecho cuando: las pruebas de la lista y del inventario pasan.
+  Hecho cuando: las pruebas de la lista y del inventario pasan. (hecha por FA, 2026-12-28)
 - [ ] T28 La revisión adversaria del servidor y `arquitectura/modulos/identidad.md`. Necesita:
   T21, T22, T23, T24, T25, T26, T27. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: no queda un hallazgo sin su prueba y la página dice cómo se entra con un
@@ -170,23 +170,38 @@ Empieza con R25 en `main`.
   Hecho cuando: axe no da faltas, `peso.e2e.ts` pasa sin tocarlo y no queda un hallazgo sin
   respuesta.
 
+## Solicitud 4b: sacar al Google que no asegura el correo
+
+Espera a la 3 en `main`. Se sumó el 29-dic-2026, por decisión de FA (plan, decisión 12).
+
+- [ ] T42 La puerta de la base que suelta ese Google y cierra sus sesiones, y lo que busca un
+  Google mira solo los activos. Necesita: T23. Cumple: RF-TAL-55, RF-TAL-01.
+  Hecho cuando: pasan «el Google soltado ya no es de la cuenta», «con Gmail no cambia nada» y
+  «se puede volver a sumar».
+- [ ] T43 Entrar con un código la llama en su misma transacción, con su revisión adversaria.
+  Necesita: T42. Cumple: RF-TAL-55, RF-TAL-01.
+  Hecho cuando: ese Google lee que pida un código, su sesión abierta deja de valer, el de una
+  organización vuelve a entrar a la misma cuenta, y si algo falla en el camino no se suelta nada.
+
 ## Solicitud 5: encenderlo
+
+(Cambio del 29-dic-2026: sus tareas eran T42 a T45.)
 
 Espera a que un administrador contrate Resend para los códigos y prepare su dominio, y a que
 el aviso de privacidad lo nombre. La llave es el único interruptor: con ella puesta, cualquiera
 puede pedir un código.
 
-- [ ] T42 El aviso de privacidad nombra a Resend, y está hecho el trámite por enviar datos a
+- [ ] T44 El aviso de privacidad nombra a Resend, y está hecho el trámite por enviar datos a
   otro país. Los hacen el abogado y un administrador. Cumple: RNF-PRI-03.
   Hecho cuando: la versión publicada lo dice y el trámite tiene su constancia.
-- [ ] T43 Las llaves en el flujo, solo en el entorno «talento». Necesita: T28, T41, T42. Cumple:
+- [ ] T45 Las llaves en el flujo, solo en el entorno «talento». Necesita: T28, T41, T44, T43. Cumple:
   RF-TAL-55.
   Hecho cuando: pasa «ningún otro flujo las nombra» y, sin ellas, el flujo termina bien.
-- [ ] T44 La revisión adversaria de lo encendido y un código de verdad a un buzón de FA.
-  Necesita: T43. Cumple: RF-TAL-55, RNF-USA-01.
+- [ ] T46 La revisión adversaria de lo encendido y un código de verdad a un buzón de FA.
+  Necesita: T45. Cumple: RF-TAL-55, RNF-USA-01.
   Hecho cuando: FA entra con él, y el correo se lee bien en Gmail y en el del iPhone, en claro,
   en oscuro y sin imágenes.
-- [ ] T45 Con celulares de verdad, desde Facebook, y con cinco personas que buscan trabajo.
-  Necesita: T44. Cumple: RNF-USA-01, EX-12.
+- [ ] T47 Con celulares de verdad, desde Facebook, y con cinco personas que buscan trabajo.
+  Necesita: T46. Cumple: RNF-USA-01, EX-12.
   Hecho cuando: en un Android y en un iPhone se vuelve al paso del código, y al menos cuatro de
   las cinco entran solas.

@@ -70,7 +70,7 @@ De la persona (clase `persona`):
 
 | Tabla | Qué guarda |
 |---|---|
-| `empleo.perfil_postulante` | El perfil rápido. Ningún negocio lo lee |
+| `empleo.perfil_postulante` | El perfil: lo que la persona escribe y, desde R45, lo que elige de las listas de su país (abajo, «El perfil a toques»). Ningún negocio lo lee |
 | `empleo.postulacion` | Una por aviso público y cuenta: la copia de lo enviado, las versiones del aviso y del consentimiento, su `situacion` de un catálogo, su `version` y `vence_en`. Apunta al aviso público, no al aviso del negocio |
 | `empleo.postulacion_evento` | Cada paso, por una transición del catálogo. No es libro: se vacía al olvidar |
 | `empleo.mensaje` | La conversación, desde Me interesa (decisión D2). No es libro: se vacía al olvidar |
@@ -87,10 +87,11 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28) |
-| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado, y la huella, al borrar la dirección del local. Sin ella, la primera entrevista es por llamada |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28). El que se vuelve a retirar al restaurar una copia lleva el motivo `retirado_al_restaurar`, que el equipo no puede elegir, y no dice quién (R21) |
+| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa. La que se vuelve a quitar al restaurar una copia dice que sale de ahí (`al_restaurar`), y es la única que nace sin quién; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado, y la huella, al borrar la dirección del local. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.version_del_caso` | Qué versiones del aviso tocaron los reportes de un caso (R34): la que estaba a la vista y, si reportó quien postuló, la que aceptó. Solo se anexa. Sin quién, sin cuántos y con el día, nunca la hora |
 | `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
@@ -99,6 +100,7 @@ Del plano de control:
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada cuenta o local olvidado y cuál de los dos es, para volver a olvidarlo después de restaurar una copia. Solo se anexa. Hoy vive solo dentro de la base: guardarla también fuera llega con el resto de R21 |
+| `control.acceso_retirado` | Cada vez que alguien dejó de poder leer lo de quienes postulan, o de escribirles (R21): una membresía suspendida, de baja o sin rol, un lugar del equipo cerrado, una postulación retirada, una entrevista cancelada, un bloqueo, un aviso que el equipo retiró o una dirección que dejó de dar por verificada. Solo el identificador resumido, cómo quedó y el día, para volver a quitarlo después de restaurar una copia. De un aviso no dice por qué se retiró: su id es público. Lo anotan disparadores de `identidad`, `control` y `empleo`, y solo se anexa |
 
 Lo público (clase `comun`, con un rol de solo lectura):
 
@@ -109,8 +111,12 @@ Lo público (clase `comun`, con un rol de solo lectura):
 Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
 `empleo.asunto_de_mensaje` (lista cerrada),
 `empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida`,
-`empleo.consentimiento_version` (el texto, con vigencia) y
-`empleo.terminos_version` (los términos, por parte y por país, con vigencia).
+`empleo.consentimiento_version` (el texto, con vigencia, y si deja enviar lo que
+se elige de las listas),
+`empleo.terminos_version` (los términos, por parte y por país, con vigencia),
+`empleo.opcion_de_perfil` (las seis listas del perfil, por país) y
+`empleo.requisito` con `empleo.requisito_de_oficio` (lo que un aviso puede pedir
+y una persona puede decir que sabe hacer, por país, y en qué oficios sale).
 
 Quedan fuera de la ola: las notas del negocio, las opiniones, los sellos, la
 relación laboral, el descarte anticipado, el primer día y el CV.
@@ -130,7 +136,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
-| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
+| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo; también uno que nunca salió y que el equipo ya había retirado antes de restaurar una copia (R21) |
 | `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: quien corrige dice qué RUC vio y, si el del negocio abierto ya no es ese, CV116 y no cambia nada, antes de mirar lo demás. Si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
@@ -141,7 +147,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
 | `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones y sus códigos para entrar con el correo (RF-TAL-55); cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
-| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
+| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Retira un aviso reportado esté como esté (R34). Cada lectura queda anotada. No ve postulaciones |
 
 ### Olvidarme: integrantes y equipo
 
@@ -230,6 +236,51 @@ nada queda pendiente en un local vacío. En un local olvidado no se cita (CV197)
 ni se publica, renueva o vuelve de la pausa (CV198). `empleo.uso_del_local` dice
 antes qué se cierra, y no cuenta borradores ni rechazados, que nadie ve.
 
+### Volver a olvidar después de restaurar una copia (R21, RF-TAL-16)
+
+Una copia de la base devuelve lo que se borró y el acceso que se quitó después de
+tomarla. Lo deshace una lista que vive fuera de la base, con las huellas de
+`control.olvido` y `control.acceso_retirado`. La base ya tiene su parte; los
+flujos que guardan la lista afuera y que restauran llegan con la solicitud 5 de
+R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
+
+| Función | Qué hace |
+|---|---|
+| `empleo.lista_de_olvidados` | Lee la lista entera, para guardarla afuera |
+| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, avisos, direcciones, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
+| `empleo.olvidos_pendientes` | Dice, por tipo, cuántas faltan, cuántas perdió la lista y cuántas trae que la copia tendría que tener (una lista alterada). Con una pendiente, no se abre |
+| `identidad.cerrar_todas_las_sesiones` | La copia devuelve sesiones que ya se habían cerrado: cada persona vuelve a entrar. Las vencidas no se tocan, para no alargar el plazo de un perfil sin uso (RF-TAL-20) |
+| `identidad.cancelar_invitaciones_pendientes` | La copia devuelve pendientes que ya se aceptaron o cancelaron: el dueño vuelve a invitar. No manda correos |
+
+Quitar cada acceso tiene un solo lugar, su núcleo, que usan la puerta de siempre
+y volver a olvidar: `identidad.quitar_acceso_de`,
+`identidad.cerrar_lugar_del_equipo_de`, `empleo.retirar_postulacion_de`,
+`empleo.cancelar_entrevista_de`, `empleo.bloquear_negocio_de` y
+`empleo.retirar_aviso_de`. No revisan quién lo pide, y ningún rol que entra los
+ejecuta. Una tabla nueva de Talento con la cuenta de una persona se suma a
+`empleo.queda_algo_de`: lo exige `volver-a-olvidar.test.ts`.
+
+Lo que el equipo de Coddvisor le quitó a un negocio también se vuelve a quitar
+(decisiones 26 y 27 de R21, 29-dic-2026). Quién lo quitó se perdió con la copia, y
+la base no lo inventa:
+
+- **Un aviso retirado.** Queda retirado por el mismo camino que la puerta, sin
+  quién y con el motivo `retirado_al_restaurar`; el negocio lee que ya se había
+  retirado. Lo que en la copia esperaba al equipo queda rechazado. Uno que en la
+  copia era un borrador no se puede encontrar por su huella: va a la cola cuando el
+  negocio lo publica. `control.acceso_ya_retirado` dice si una fila tiene su entrada. Al
+  publicar solo cuenta una de después de que nació ese aviso: así, otro negocio que
+  use el id de uno ajeno no averigua si se retiró.
+- **Una dirección que dejó de darse por verificada.** `empleo.quitar_la_verificacion_de`
+  anexa otra marca que dice que no. No es el núcleo de la puerta: esa compara la
+  dirección que el equipo vio con la de hoy, y al restaurar nadie vio ninguna.
+
+Mientras se restaura, el secreto `TALENTO_CERRADO` de las funciones cierra `/api`:
+responde 503 y dice que Talento está cerrado por ahora. También cierra la función
+`trabajos`: lo que había en la cola espera a que se abra. Se lee en cada pedido
+(`aplicaciones/servidor/src/puerta.ts`), con cualquier valor cierra y se abre
+quitándolo.
+
 La cola de la base (el esquema `cola`, encima de pgmq) queda solo para
 `revisar_ruc` y `anonimizar_vencidos`, con argumentos que son solo
 identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
@@ -310,6 +361,11 @@ sin caché; un freno por IP en la memoria del servidor, sin guardarla). La
 persona reporta también desde su postulación:
 `POST /api/talento/mis-postulaciones/{id}/reportar`.
 
+Las listas de un país, sin sesión y con caché (R20 y R45):
+`GET /api/talento/publico/paises/{pais}/distritos`, `…/perfil` (las opciones del
+perfil y cuánto se puede elegir) y `…/requisitos`. Un país sin listas responde
+vacío.
+
 Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `GET /api/talento/mis-postulaciones`, `GET /api/talento/mis-postulaciones/{id}`,
 `POST /api/talento/mis-postulaciones/{id}/retirar` y
@@ -332,7 +388,7 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
-Quienes postulan, por etapa (R41, RF-TAL-49), son tres `GET` que no gastan
+Postulantes, por etapa (R41, RF-TAL-49), son tres `GET` que no gastan
 lecturas ni anotan vistas:
 
 - `GET /api/talento/negocio/avisos/{id}/postulaciones?por=etapa` trae siempre
@@ -630,10 +686,11 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
     última consulta del RUC.
   - **Cambiar un aviso lleva su versión.** Si otra persona lo cambió desde que
     se abrió, la base responde CV057 y la pantalla pide volver a abrirlo.
-  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'retirada'`).
+  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'cerrada_por_el_negocio'`).
     Cerrar y resolver toman el mismo candado del negocio; resolver un caso
     cuyo aviso ya no espera responde CV054
-    (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`).
+    (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`). El caso de un
+    aviso reportado no se retira al cerrar: ver «Cerrar no evita el retiro».
   - **La consulta del RUC se ordena por cuándo se hizo** (`consultado_en`).
     Una respuesta tardía y más vieja se guarda, pero no pausa nada.
     `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio, y
@@ -678,7 +735,7 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
   marcaba.)
 
-## Quienes postulan, por etapa (R41, 23-dic-2026)
+## Postulantes, por etapa (R41, 23-dic-2026)
 
 - **La etapa se calcula en un solo lugar**, `empleo.etapa_de_postulacion`, por
   cómo se lee hoy la postulación y su última entrevista: `nuevos`,
@@ -700,6 +757,13 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   tabla, con y sin entrevistas: una página, bajo 50 ms; todas las etapas con sus
   cantidades, de 160 a 280 ms. Casi todo es preguntar por cada una si el negocio
   la ve (`empleo.la_ve_el_negocio`). No se copió esa regla para ganar tiempo.
+- **La web no calcula etapas** (28-dic-2026): después de responder, o si la
+  ficha trae algo que pudo cambiarla, lee otra vez la lista
+  (`aplicaciones/talento/src/etapas.ts`). La pantalla baja en su archivo
+  (`rutas/pantalla-de-postulantes.tsx`), y la lista no queda en la memoria al salir, porque
+  trae nombres. Las respuestas son una sola pieza, `respuestas.tsx`, en la ficha
+  y en «Responder» de la tarjeta. Con un servidor sin etapas se ve la lista de
+  siempre.
 
 ## Las puertas, con dueño de su área (R10, 9-dic-2026)
 
@@ -712,22 +776,24 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce funciones
   que leen lo de la persona como negocio (`leer_postulaciones`,
   `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
   `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
-  `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
-  `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
-  reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
-  deja ver solo las filas de su negocio, que cada fila guarda en
+  `proponer_entrevista`, `cancelar_entrevista_de` (R21, el núcleo que usa
+  `cancelar_entrevista_del_negocio`),
+  `seguimiento_de_postulacion` y `retirar_aviso_de` (R21, el núcleo con que
+  `resolver_revision` retira el aviso reportado)) abren la puerta del negocio
+  (`nucleo.abrir_puerta`): la base les deja ver solo las filas de su negocio, que cada fila guarda en
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo siete abren la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
-  `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
-  `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
+  postulación. Solo nueve abren la puerta sin negocio
+  (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion_de`, el núcleo de
+  retirar, `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
+  `olvidar_persona_de`, `volver_a_olvidar` y `olvidos_pendientes`, que solo
+  cuentan (R21), `trabajo_anonimizar_vencidos`,
   `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8),
   `cifras_de_talento`, que solo suma (R13), y `operacion_de_persona_hecha`,
   que solo mira si un `op_id` es de un pedido ya olvidado (RF-TAL-16), la lista
@@ -748,8 +814,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
-  `olvidar_codigos_de` (R47), que son puertas de identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta`, desde el 24-dic-2026
+  `olvidar_codigos_de` (R47) y, para volver a olvidar (R21), `quitar_acceso_de`,
+  `cerrar_lugar_del_equipo_de` y `olvidar_local_de`, que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por
@@ -856,7 +923,7 @@ Plan: `../talento/rondas/r28-retirar-y-bloquear-cortan-el-acceso/`. Falta su
 T3 (lo que la base cuida del ciclo), que espera una decisión.
 
 - **El corte del retiro va por versión, no por hora.** Al retirar,
-  `resolver_revision` guarda en `control.revision_del_equipo` la versión que
+  `retirar_aviso_de` guarda en `control.revision_del_equipo` la versión que
   estaba a la vista (`numero_de_version_retirada`). Lo enviado a esa versión o
   a una anterior queda cerrado para el negocio para siempre, también lo que
   entraba en ese momento. Volver a publicar es otra versión: lo nuevo se lee.
@@ -890,6 +957,92 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
   del catálogo de la base toda función que la aplicación llama con un id, o
   que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó. A
   cada una la compara con quien se retiró y con quien bloqueó.
+
+## Cerrar no evita el retiro (R34, 28-dic-2026)
+
+Plan: `../talento/rondas/r34-cerrar-no-evita-el-retiro/`. La solicitud 1 trae
+la base y lo que lee el negocio; la 2, lo que el equipo lee del caso.
+
+- **Un aviso reportado se retira esté como esté.** Antes, `resolver_revision`
+  pedía que siguiera publicado o pausado: el negocio lo cerraba y conservaba la
+  copia de quienes lo reportaron. Ahora se retira igual si está a la vista,
+  pausado, vencido, cerrado, en corrección, esperando al equipo o no aprobado.
+  Un reporte solo existe si el aviso tuvo cara pública, y esa es la única
+  condición. Si además esperaba al equipo por otro caso, ese caso termina
+  rechazado, con el mismo motivo y su línea en `control.lectura_del_equipo`.
+- **Retirar termina el plazo para corregir.** Vacía `corregir_hasta` si todavía
+  no llegó. Uno que ya pasó se queda: borrarlo volvería a mostrar como enviado
+  lo que la persona ya leyó cerrado.
+- **Un reporte busca su caso en este orden.** El que está pendiente; si no hay,
+  el que retiró la versión que hoy tiene la cara pública; si no hay, el último
+  desestimado mientras siga valiendo (menos de `talento.dias_tras_desestimar`
+  días, la misma versión, sin un motivo más grave y, si reporta quien postuló a
+  otra versión, con esa también en el caso); y si no, uno nuevo.
+  Reportar lo que ya se retiró se suma a ese caso, aunque el motivo sea más
+  grave, y no vuelve a la cola. `anotar_reporte` lee la versión otra vez con el candado
+  tomado: mientras esperaba, el equipo pudo aprobar la vuelta del aviso. El
+  reporte anota la versión que estaba a la vista al llegar el pedido. Su cuenta se vacía a los
+  `talento.dias_de_reportes` de ese reporte, no del retiro que ya pasó.
+- **Lo que un retiro no puede dejar lo rechaza la tabla** (23514, o 23505 el
+  segundo retiro). Una versión se retira una sola vez
+  (`revision_del_equipo_un_retiro_por_version`). Un retiro no nace ni cambia si
+  el aviso todavía se muestra o se corrige, si la versión no es la de su cara
+  pública o si queda otro caso suyo pendiente; y mientras siga retirado no tiene
+  un reporte por decidir, ni nuevo ni reactivado (`empleo.retiro_sin_pendientes`).
+  Una versión retirada no vuelve a la vista ni recibe un plazo para corregir por
+  venir (`empleo.retirado_no_vuelve`).
+  Las dos miran siempre lo que cambia. La primera mira también lo que nace, solo
+  en sesiones normales, para que una copia de respaldo se pueda restaurar.
+- **Cuándo se cerró es un dato propio.** `empleo.aviso_publicado.cerrado_en`
+  está lleno si y solo si la cara pública está cerrada. Lo pone la base
+  (`empleo.poner_cuando_se_cerro`), no cambia mientras siga cerrada y se vacía al
+  volver a publicar. Desde ahí cuenta `anonimizar_vencidos` (RF-TAL-20). Antes
+  contaba desde el último cambio de la fila: retirar o cerrar otra vez alargaba
+  lo que se guarda.
+- **El orden de los candados al retirar.** El del negocio
+  (`empleo.publicaciones`), los casos, el aviso, su cara pública (`for no key
+  update`, como al cerrar), las postulaciones por id y sus entrevistas. La hora
+  se mira con las postulaciones ya trabadas: un plazo o una entrevista que se
+  cumplen mientras el retiro espera ya pasaron, y no se tocan. Cerrar,
+  publicar, reportar, proponer y aceptar piden el del negocio antes de trabar
+  esas filas. Los que toma la persona van todavía antes: el suyo (aceptar, y
+  reportar desde su postulación) y el del pedido de un reporte. Guardar
+  no lo pide: se encuentra con el retiro en la fila del aviso, y si llega
+  después responde CV057. `anonimizar_vencidos` no espera a nadie: salta lo que
+  está trabado y lo toma en la vuelta siguiente. Las carreras están en
+  `pruebas/carreras/cerrar-y-retirar-a-la-vez.test.ts`,
+  `resolver-y-cancelar-a-la-vez.test.ts` y
+  `anonimizar-y-retirar-a-la-vez.test.ts`.
+- **El equipo decide sobre lo que se reportó, no sobre lo que quedó.** Cada
+  reporte anota en `control.version_del_caso` la versión que estaba a la vista
+  y, si reporta quien postuló, la que aceptó, cuando es otra: desde Mis
+  postulaciones o desde la ficha, y también pasado el tope del día. El texto no
+  se copia: sale de `empleo.aviso_version`, que no se edita. `leer_caso`
+  entrega, solo en un caso de reporte, `textos` (cada texto distinto una vez,
+  los publicados primero, y si se lee igual que el de hoy) y `avisoHoy` (cómo
+  está el aviso, en una palabra). Dos textos son el mismo si se leen igual: no
+  cuentan los ids de las opciones, el local ni cómo se escribió el sueldo. El
+  puesto, las tareas y las opciones del caso siguen siendo los de hoy. También la
+  frase del negocio (RF-TAL-54): es de su ficha, no de una versión del aviso, y
+  si la quita, el caso ya no la trae.
+- **Nada de eso dice quién reportó.** La fila guarda solo el día, porque la hora
+  exacta se podría juntar con la de `control.reporte_contado_de_cuenta`, que
+  tiene la cuenta. No tiene clave hacia `empleo.aviso_version`, porque marcaría
+  una fila que el negocio lee. Tampoco dice cuántos reportes tuvo cada versión.
+  Si una sola persona aceptó una versión, el equipo sabe que reportó alguien que
+  postuló a ella, pero no quién: el caso nunca muestra postulaciones. Quien
+  administra la base sí podría saberlo en ese caso, juntando la fila con la
+  postulación mientras esta guarde su cuenta, aunque la del reporte ya se haya
+  vaciado.
+- **La pantalla del caso no promete de más.** Con el aviso fuera de la vista dice
+  que igual se puede retirar, y desestimar deja el aviso «como estaba». Cada
+  texto reportado dice «Así está hoy» o «El negocio ya cambió este texto», nunca
+  «después»: a veces lo cambió antes del reporte. El de hoy va aparte solo si no
+  es ninguno de ellos.
+- **El negocio que cierra tarde lee el hecho.** Cerrar un retirado responde 200
+  con `rechazado` y no toca nada. La pantalla dice que el equipo ya lo retiró.
+  Cerrar responde igual haya reporte o no: el negocio no se entera de que lo
+  reportaron.
 
 ## Lo que se decidió en R30 (enterarse a tiempo, 22-dic-2026)
 
@@ -1036,6 +1189,115 @@ solicitud: la frase y la barra de las publicaciones del mes.
   pantalla y no suma una visita.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
+
+## El perfil a toques
+
+Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
+
+- **Las listas son datos del país.** Las siembra `paquetes/paises/pe/semillas.ts`
+  en cada despliegue. Quitar una opción de ahí la deja inactiva: quien ya la tenía
+  la conserva y la lee en `retiradas`; nadie más la puede marcar.
+- **Los topes son políticas con fecha:** `talento.oficios_del_perfil`,
+  `talento.trabajos_anteriores_del_perfil`, `talento.distritos_del_perfil` y
+  `talento.dias_de_empezar_ya`. El de oficios empieza en 10, lo que acepta la web
+  de antes, y baja a 5 con la pantalla nueva. Quien ya tenía más que un tope guarda lo suyo y
+  puede quitar, no sumar (CV390; el detalle dice cuál y su máximo).
+- **Al guardar, lo que no llega no se toca** y lo vacío se quita. Así una página
+  abierta desde antes no borra lo que no conoce. Por eso los campos nuevos del
+  contrato son optativos y sin valor de fábrica.
+- **«Puedo empezar ya»** guarda desde cuándo se marcó y se apaga al leerlo
+  (`empleo.puede_empezar_ya`): quien lea esa columna aplica el plazo.
+- **La copia la arma `empleo.copia_del_perfil`,** y `empleo.postular` la llama.
+  Lo elegido entra solo si la versión del consentimiento que la persona aceptó lo
+  dice (`incluye_lo_elegido`), con el nombre de cada opción, y lo que no llenó no
+  entra. Una versión nueva que no lo diga deja de enviarlo.
+- **Con «Sin experiencia»** no viajan los trabajos anteriores ni lo que la persona
+  escribió antes de ellos. No se le borra: lo ve hasta que lo quite.
+- **La web manda solo la versión del texto que la persona leyó.** Si rige una que
+  esa página todavía no conoce, el aviso se ve igual y postular pide recargar.
+
+## Lo que se decidió en R46 (Mi negocio, 28-dic-2026)
+
+(RF-TAL-54, RF-TAL-06, RF-TAL-17. Plan: `../talento/rondas/r46-mi-negocio/`. La
+solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
+
+- **Dos clases de dato.** A qué se dedica, desde qué año y cuántas personas se
+  ven en cuanto se guardan: salen de listas y no pueden decir nada raro. El
+  nombre y la frase son texto libre: con un aviso ya aprobado, esperan a que
+  una persona del equipo los lea. Antes del primer aviso aprobado no esperan,
+  porque los lee quien revisa ese aviso.
+- **Un solo cambio en espera por negocio.** Vive en `control.cambio_de_ficha`,
+  que la aplicación no lee. Guardar otra vez cambia esa misma fila y sube su
+  versión: el equipo aprueba lo que leyó o recibe `CV401` y lo vuelve a leer.
+  Lo mismo hace el primer aviso, con una huella de la ficha.
+- **`nucleo.tenant.nombre` es siempre el nombre vigente.** Lo nuevo no se
+  escribe ahí hasta que vale. Lo cambia `identidad.cambiar_nombre_del_negocio`,
+  que solo llaman las puertas de empleo.
+- **La ficha se copia en cada aviso** (`empleo.aviso_publicado`), como el nombre
+  y la razón social: la página pública no lee nada del negocio. Guardar la pone
+  en los avisos a la vista y pausados; publicar y volver de la pausa la copian
+  otra vez; cerrar le quita la frase. No gasta una publicación ni mueve el
+  vencimiento.
+- **Esa copia sella como el sistema.** La cara pública se lee sin entrar, con
+  sus sellos: si la escribiera la cuenta de quien guarda, su número quedaría a
+  la vista de todos.
+- **Con RUC de una persona natural** el aviso no muestra el nombre ni la frase,
+  y la base no los deja guardar juntos: una frase sin nombre a la vista no
+  entra. La lista sí se muestra.
+- **«Otro» se guarda y no se muestra.** Lo dice la columna `es_publico` del
+  catálogo, no el código.
+- **Los errores de un campo** salen con `CV400` y dicen qué campo, por qué y, si
+  es por largo, el tope que rige.
+- **Cancelar pide la versión que se vio.** Si otra persona escribió otro nombre en
+  el mismo cambio, no se le borra: responde 409.
+- **De quién es el RUC lo dice su última consulta.** Si resulta ser de una persona,
+  ese día se van la frase y lo que esperaba, y sus avisos dejan de decir el nombre
+  al guardar. Lo que no se resolvió: un nombre cambiado como persona, si después su
+  RUC contara como de empresa. Hoy no puede pasar (el RUC no se corrige después de
+  enviar un aviso); lo revisa quien cambie los inicios de RUC del país.
+- **Sin ningún local, no hay ficha que guardar** (RF-TAL-16): quien borró su
+  dirección pidió que se olvide lo suyo, y nada vaciaría lo escrito después.
+- **Lo que se guarda y por cuánto.** Los cambios resueltos se vacían a los días
+  de `talento.dias_de_cambios_de_la_ficha` (180 de fábrica), en el trabajo que
+  anonimiza lo vencido. Al olvidar a la única persona de un negocio se vacía
+  también su ficha.
+- **La vista previa y el aviso son una sola pieza** (`quien-es-el-negocio.tsx`).
+  En el aviso sale solo si el negocio llenó algo; el nombre y la razón social
+  siguen, como siempre, en la portada.
+- **El formulario parte de lo que espera, no de lo que se ve.** Si no, guardar
+  solo el año con el nombre de hoy cancelaría el nombre nuevo.
+- **Si otra persona guardó antes,** lo escrito se queda y la pantalla muestra al
+  lado lo que hay hoy.
+- **Mi cuenta ya no repite los datos del negocio:** lleva una fila a Mi negocio.
+  «Corregir mi RUC» está ahí, y al terminar vuelve ahí. Con un negocio, el menú
+  de la cuenta tiene «Mi negocio»; no es una pestaña, porque en el celular no
+  cabe otra.
+- **Los textos de estas pantallas bajan con ellas** (`@coddvisor/textos/negocio`),
+  como los de publicar: quien busca trabajo no los descarga (RF-TAL-27).
+- **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
+  cambio. La regla está en la especificación de R26, que todavía no se construye.
+
+## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
+
+La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
+
+- **El menú de la cuenta lleva solo lo del lado de quien mira.** El negocio: Mi
+  negocio, Su equipo (si su papel lo deja), Mi cuenta y Salir. Quien busca
+  trabajo: Mi perfil, Mi cuenta y Salir. Se deshace lo de R12, que llevaba al
+  otro lado desde ahí.
+- **El lado es de la persona, no de la página.** Con un negocio se está de su
+  lado, también en Mi cuenta, la portada y un aviso público (`valeParaLosDos`,
+  `menu.ts`). Lo cambian «Buscar trabajo», Mi perfil y Mis postulaciones; lo
+  devuelve cualquier página del negocio.
+- **Lo elegido vive en la pestaña del navegador** (`lado-elegido.ts`), con
+  la cuenta y el negocio de quien eligió: si entra otra, o registra otro negocio,
+  no vale. No va al servidor, y se olvida al salir.
+- **El paso al otro lado es provisional:** una fila al final de Mi cuenta, solo
+  para quien tiene negocio. Se va con la ronda que haga una cuenta para cada
+  lado.
+- **El panel va después de la cabecera, no dentro,** para tomar los colores de la
+  página: claro en la clara y oscuro en la oscura.
+- **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
 
 ## Lo que no hace
 

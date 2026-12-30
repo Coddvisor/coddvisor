@@ -33,7 +33,7 @@
     "postgres": "3.4.11"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.15",
+    "@electric-sql/pglite": "0.5.17",
     "@types/node": "24.19.5",
     "typescript": "6.0.3"
   }

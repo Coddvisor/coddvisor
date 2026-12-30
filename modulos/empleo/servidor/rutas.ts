@@ -23,7 +23,7 @@ import {
   ResultadoDePublicar,
   VistaDelCierre,
 } from "../contratos/aviso.ts";
-import { ListaDeDistritos, PaisDeLosDistritos } from "../contratos/distrito.ts";
+import { ListaDeDistritos, PaisDeLaLista } from "../contratos/distrito.ts";
 import {
   Caso,
   CifrasDeTalento,
@@ -50,12 +50,18 @@ import {
   MensajeRecibido,
   MensajeRespondido,
 } from "../contratos/escribanos.ts";
+import type { NegocioDelAviso } from "../contratos/ficha-del-negocio.ts";
 import {
   CorreccionDelIdentificador,
   CorregirIdentificador,
   IdentificadorCorregido,
 } from "../contratos/identificador.ts";
-import type { ConsultasPorPais, RevisarIdentificadorTributario } from "../contratos/puertos.ts";
+import { ListaDeRequisitos, ListasDelPerfil, type Requisito } from "../contratos/perfil.ts";
+import type {
+  ConsultasPorPais,
+  EsDePersonaNatural,
+  RevisarIdentificadorTributario,
+} from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
@@ -72,6 +78,7 @@ import {
 } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
+import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 import { rutasDelLocal } from "./rutas-del-local.ts";
@@ -92,6 +99,8 @@ export interface DependenciasDeEmpleo {
   readonly consultas: ConsultasPorPais;
   /** La regla del identificador tributario de cada país, para corregirlo (R29). */
   readonly revisarIdentificador?: RevisarIdentificadorTributario;
+  /** Si un identificador es de una persona natural, con la regla de su país (R46). Sin ella, se trata como si lo fuera. */
+  readonly esDePersonaNatural?: EsDePersonaNatural;
   /** Cuántos segundos puede guardar el borde lo público. */
   readonly segundosEnElBorde?: number;
   /** El freno por IP de los reportes, con el tope que da el entorno del servidor. */
@@ -118,6 +127,8 @@ const LIMITE_MAXIMO = 50;
  * sobra.
  */
 export const MAXIMO_DE_DISTRITOS = 10_000;
+/** Lo mismo con los requisitos de un país: hoy son 32 en el Perú. */
+export const MAXIMO_DE_REQUISITOS = 1_000;
 
 /** Las palabras y el código de una dirección, como van tras /aviso/ (RF-TAL-31). */
 const direccionDe = (aviso: string) =>
@@ -157,9 +168,27 @@ const rutaCatalogos = createRoute({
 const rutaDistritos = createRoute({
   method: "get",
   path: "/api/talento/publico/paises/{pais}/distritos",
-  request: { params: PaisDeLosDistritos },
+  request: { params: PaisDeLaLista },
   responses: {
     200: json(ListaDeDistritos, "Los distritos activos del país; vacía si aún no tiene lista"),
+    400: problema("El país no son dos letras mayúsculas"),
+  },
+});
+const rutaListasDelPerfil = createRoute({
+  method: "get",
+  path: "/api/talento/publico/paises/{pais}/perfil",
+  request: { params: PaisDeLaLista },
+  responses: {
+    200: json(ListasDelPerfil, "Las opciones del perfil de ese país, y cuánto se puede elegir"),
+    400: problema("El país no son dos letras mayúsculas"),
+  },
+});
+const rutaRequisitos = createRoute({
+  method: "get",
+  path: "/api/talento/publico/paises/{pais}/requisitos",
+  request: { params: PaisDeLaLista },
+  responses: {
+    200: json(ListaDeRequisitos, "Los requisitos activos del país, con los oficios donde salen"),
     400: problema("El país no son dos letras mayúsculas"),
   },
 });
@@ -410,7 +439,9 @@ const rutaResolver = createRoute({
     200: json(Resuelto, "El caso resuelto"),
     400: problema("Motivo inválido, o no publicar un caso de cancelaciones"),
     404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
-    409: problema("Ya se resolvió de otro modo"),
+    409: problema(
+      "Ya se resolvió de otro modo, o el negocio cambió su nombre o su frase desde que se leyó",
+    ),
   },
 });
 
@@ -732,6 +763,22 @@ async function largosDelMensaje(tx: Transaccion): Promise<Escribanos["largos"]> 
 const NO_SE_VEN =
   /[\s\p{Cc}\p{Cf}\u115f\u1160\u2800\u3164\uffa0]|\p{Variation_Selector}|\u034f|\u17b4|\u17b5/gu;
 
+/** Lo que el negocio cuenta de sí mismo en su aviso (RF-TAL-54), o null si no llenó nada. */
+function negocioDelAviso(f: {
+  giro_codigo: string | null;
+  desde_anio: number | null;
+  tamano_codigo: string | null;
+  frase: string | null;
+}): NegocioDelAviso | null {
+  const negocio = {
+    giro: f.giro_codigo,
+    desdeAnio: f.desde_anio,
+    tamano: f.tamano_codigo,
+    frase: f.frase,
+  };
+  return Object.values(negocio).some((v) => v !== null) ? negocio : null;
+}
+
 /** Si un mensaje que la base rechazó es muy corto o muy largo, y cuánto pide la política; si no fue por eso, null. */
 function falloDelLargo(texto: string, pais: string, largos: Escribanos["largos"]): Fallo | null {
   const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
@@ -789,6 +836,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           asuntos: await leer("empleo.asunto_de_mensaje"),
           largos: await largosDelMensaje(tx),
         },
+        giros: await tx.consultar<{ codigo: string; clave: string; sePublica: boolean }>(
+          `select codigo, clave_de_texto as clave, es_publico as "sePublica"
+             from empleo.giro_del_negocio where estado = 'activo' order by orden, codigo`,
+        ),
+        tamanos: await leer("empleo.tamano_del_negocio"),
+        motivosDeLaFicha: await leer("empleo.motivo_de_la_ficha"),
         motivosDeRespuesta: await tx.consultar<{
           codigo: string;
           clave: string;
@@ -864,6 +917,41 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     );
   });
 
+  // Las listas del perfil y los requisitos de un país (RF-TAL-53 y RF-TAL-30):
+  // como los distritos, iguales para todos y sin sesión.
+  app.openapi(rutaListasDelPerfil, async (c) => {
+    const { pais } = c.req.valid("param");
+    const [f] = await d.base.enTransaccion((tx) =>
+      tx.consultar<{ listas: ListasDelPerfil }>("select empleo.listas_del_perfil($1) as listas", [
+        pais,
+      ]),
+    );
+    if (!f) throw new Error("empleo.listas_del_perfil no devolvió las listas");
+    return c.json(f.listas, 200, publico);
+  });
+
+  app.openapi(rutaRequisitos, async (c) => {
+    const { pais } = c.req.valid("param");
+    const requisitos = await d.base.enTransaccion((tx) =>
+      tx.consultar<Requisito>(
+        `select r.codigo, r.nombre, r.deja_fuera as "dejaFuera", r.grupos,
+                array(select o.oficio_codigo from empleo.requisito_de_oficio o
+                       where o.pais_codigo = r.pais_codigo and o.requisito_codigo = r.codigo
+                         and o.estado = 'activo' and not r.es_de_todo_oficio
+                       order by o.oficio_codigo collate "C") as oficios,
+                r.es_para_el_perfil and r.grupos && array['indispensable', 'suma'] as "vaEnElPerfil"
+           from empleo.requisito r
+          where r.pais_codigo = $1 and r.estado = 'activo'
+          order by r.orden, r.codigo collate "C"
+          limit $2`,
+        [pais, MAXIMO_DE_REQUISITOS + 1],
+      ),
+    );
+    if (requisitos.length > MAXIMO_DE_REQUISITOS)
+      throw new Error(`Los requisitos de ${pais} pasan del tope de ${MAXIMO_DE_REQUISITOS}`);
+    return c.json({ pais, requisitos }, 200, publico);
+  });
+
   app.openapi(rutaLista, async (c) => {
     const { cursor, limite = LIMITE_PUBLICO } = c.req.valid("query");
     const desde = cursor === undefined ? null : leerCursor(cursor);
@@ -928,6 +1016,10 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         nombre_publico: string | null;
         razon_social: string | null;
         tiene_ruc_activo_y_habido: boolean;
+        giro_codigo: string | null;
+        desde_anio: number | null;
+        tamano_codigo: string | null;
+        frase: string | null;
         numero_de_version: number;
         publicado_en: Date | string;
         vence_en: Date | string;
@@ -943,7 +1035,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         }[];
       }>(
         `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico, p.razon_social,
-                p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
+                p.giro_codigo, p.desde_anio, p.tamano_codigo, p.frase, p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
                     'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
@@ -965,6 +1057,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         nombrePublico: f.nombre_publico,
         razonSocial: f.razon_social,
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
+        negocio: negocioDelAviso(f),
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
         direccion: f.direccion,
@@ -1471,6 +1564,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         asunto: string;
         enviado_en: Date | string;
       }>("select * from empleo.mensajes_del_equipo($1)", [50]),
+      cambios: await tx.consultar<{
+        cambio_id: string;
+        cambia_nombre: boolean;
+        cambia_frase: boolean;
+        entro_en: Date | string;
+      }>("select * from empleo.cambios_de_ficha_del_equipo($1)", [50]),
     }));
     if ("fallo" in r) return respuesta(r.fallo) as never;
     return c.json(
@@ -1489,6 +1588,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           asunto: m.asunto,
           enviadoEn: new Date(m.enviado_en).toISOString(),
         })),
+        cambiosDeFicha: r.ok.cambios.map((x) => ({
+          id: x.cambio_id,
+          cambiaNombre: x.cambia_nombre,
+          cambiaFrase: x.cambia_frase,
+          entroEn: new Date(x.entro_en).toISOString(),
+        })),
       },
       200,
     );
@@ -1497,10 +1602,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.openapi(rutaCaso, async (c) => {
     const { id } = c.req.valid("param");
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ caso: Caso & { opciones: Caso["opciones"][number][] } }>(
-        "select empleo.leer_caso($1) as caso",
-        [id],
-      );
+      const [f] = await tx.consultar<{ caso: Caso }>("select empleo.leer_caso($1) as caso", [id]);
       if (!f?.caso) return null;
       // La base entrega el sueldo como se escribió («1300»): aquí sale con los
       // decimales de su moneda, como en las demás rutas.
@@ -1508,11 +1610,18 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         "select codigo, decimales from nucleo.moneda",
       );
       const decimalesDe = new Map(monedas.map((m) => [m.codigo, m.decimales]));
-      const opciones = f.caso.opciones.map((o) => {
-        const decimales = decimalesDe.get(o.moneda);
-        return decimales === undefined ? o : { ...o, sueldo: conDecimales(o.sueldo, decimales) };
-      });
-      return { ...f.caso, opciones };
+      const conSusDecimales = (opciones: Caso["opciones"]) =>
+        opciones.map((o) => {
+          const decimales = decimalesDe.get(o.moneda);
+          return decimales === undefined ? o : { ...o, sueldo: conDecimales(o.sueldo, decimales) };
+        });
+      return {
+        ...f.caso,
+        opciones: conSusDecimales(f.caso.opciones),
+        // Los textos que se reportaron, igual que el de hoy (R34).
+        textos:
+          f.caso.textos?.map((t) => ({ ...t, opciones: conSusDecimales(t.opciones) })) ?? null,
+      };
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
@@ -1552,8 +1661,13 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     const aprobar = pedido.decision === "aprobar";
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ situacion: Resuelto["situacion"] }>(
-        "select empleo.resolver_revision($1, $2, $3) as situacion",
-        [id, aprobar, pedido.decision === "rechazar" ? pedido.motivo : null],
+        "select empleo.resolver_revision($1, $2, $3, $4) as situacion",
+        [
+          id,
+          aprobar,
+          pedido.decision === "rechazar" ? pedido.motivo : null,
+          pedido.decision === "aprobar" ? (pedido.huellaDeLaFicha ?? null) : null,
+        ],
       );
       return f?.situacion ?? null;
     });
@@ -1710,6 +1824,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.route("/", rutasParaPublicar(d));
   app.route("/", rutasDeTerminos(d));
   app.route("/", rutasDelLocal(d));
+  app.route("/", rutasDeLaFicha(d));
   return app;
 }
 

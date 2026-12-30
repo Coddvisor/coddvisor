@@ -9,13 +9,14 @@
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
 // cuenta (o la acción, para quien no entró). Si con la letra grande sus nombres no caben («Mis
 // postulaciones»), la barra lo dice y la receta deja a la vista solo el de la marcada. A la derecha de la
-// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú.
-import { boton, marco, type PropsDePagina } from "@coddvisor/ui-recetas";
+// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú. El panel de ese
+// menú va justo después de la cabecera, no dentro: así es claro en la página clara (RF-TAL-59).
+import { boton, marco } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
-import { type ElementoDelMenu, Menu } from "./Menu.tsx";
+import { BotonDelMenu, type ElementoDelMenu, Menu, PanelDelMenu, useMenu } from "./Menu.tsx";
 import { EnlaceDeLaPagina, NavegacionDelCatalogo, type Navegar } from "./navegacion.tsx";
 import { Papeles } from "./Papeles.tsx";
 
@@ -81,6 +82,8 @@ export interface PropsDelMarco {
   readonly nombreDelMenu?: string | undefined;
   /** El menú del lado donde está la persona. */
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
+  /** Quién mira: si cambia, el mensaje pasajero que estaba a la vista se va. */
+  readonly mensajesDe?: string | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
   /**
@@ -91,10 +94,10 @@ export interface PropsDelMarco {
   /** La página ya se ve y todavía le falta lo que empuja el pie: no se muestra hasta saber dónde va, y no salta. */
   readonly pieEnCamino?: boolean | undefined;
   /**
-   * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
-   * mismo que ella; con cualquier otro, van a lo ancho.
+   * La firma y los enlaces del pie se abren en otra pestaña: para una página que guarda lo escrito solo en su
+   * memoria, donde salir en la misma lo borraría (el CV a toques, RF-TAL-29). Tampoco dicen de qué paso vienen.
    */
-  readonly ancho?: PropsDePagina["ancho"];
+  readonly salidasAparte?: boolean | undefined;
   /** Cambia de página sin volver a cargar la web; sin esto, los enlaces cargan la página entera. */
   readonly alNavegar?: Navegar | undefined;
   readonly children: ReactNode;
@@ -123,10 +126,12 @@ export function Marco({
   cuenta,
   porLlegar = 0,
   pieEnCamino = false,
-  ancho,
+  salidasAparte,
   alNavegar,
+  mensajesDe,
   children,
 }: PropsDelMarco) {
+  const deLaCuenta = useMenu({ separado: true });
   const conLogotipo = Boolean(logotipo && producto);
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
@@ -136,10 +141,11 @@ export function Marco({
   const ultimaMarcada = marcada === -1;
   const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
   const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
+  const salida = salidasAparte ? { target: "_blank", rel: "noreferrer" } : undefined;
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
-      <ProveedorDeMensajes>
-        <div data-ancho={ancho === "comun" ? ancho : undefined} className={s.raiz()}>
+      <ProveedorDeMensajes de={mensajesDe}>
+        <div data-marco="" className={s.raiz()}>
           <a href="#contenido" className={s.saltar()}>
             {textoSaltar}
           </a>
@@ -148,7 +154,12 @@ export function Marco({
               <p className={s.lineaPrivada()}>{lineaPrivada}</p>
             </div>
             <div className={s.cabeceraDentro()}>
-              <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
+              <EnlaceDeLaPagina
+                {...salida}
+                href={hrefInicio}
+                aria-label={nombre}
+                className={s.firma()}
+              >
                 {conLogotipo ? (
                   <img src={logotipo} {...medidasDelLogotipo} alt="" className={s.logotipo()} />
                 ) : null}
@@ -183,11 +194,10 @@ export function Marco({
                     </EnlaceDeLaPagina>
                   ) : null}
                   {cuenta ? (
-                    <Menu
+                    <BotonDelMenu
+                      control={deLaCuenta}
                       etiqueta={cuenta.etiqueta}
-                      titulo={cuenta.nombre}
                       boton={<Iniciales nombre={cuenta.nombre} />}
-                      grupos={cuenta.grupos}
                     />
                   ) : null}
                 </div>
@@ -197,13 +207,27 @@ export function Marco({
               <Papeles />
             </div>
           </header>
+          {cuenta ? (
+            <PanelDelMenu
+              control={deLaCuenta}
+              region={cuenta.etiqueta}
+              titulo={cuenta.nombre}
+              grupos={cuenta.grupos}
+            />
+          ) : null}
           <main id="contenido" tabIndex={-1} className={s.contenido()}>
             {children}
           </main>
           <footer data-tema="oscuro" className={s.pie()}>
             <div className={s.pieDentro()}>
               {enlacesDelPie.map((e) => (
-                <BotonEnlace key={e.href} href={e.href} intent="discreto" icono={e.icono}>
+                <BotonEnlace
+                  key={e.href}
+                  {...salida}
+                  href={e.href}
+                  intent="discreto"
+                  icono={e.icono}
+                >
                   {e.texto}
                 </BotonEnlace>
               ))}
@@ -213,6 +237,7 @@ export function Marco({
             <nav
               aria-label={nombreDelMenu}
               data-barra-de-abajo=""
+              data-cuatro={enLaBarra.length > 3 ? "" : undefined}
               data-nombres-largos={letras > LETRAS_QUE_CABEN ? "" : undefined}
               className={s.barra()}
             >

@@ -14,6 +14,7 @@ export interface Datos {
   readonly postulacion: string;
   readonly caso: string;
   readonly mensaje: string;
+  readonly cambioDeFicha: string;
 }
 
 /** Cada ruta con un parámetro (`$id`), y de qué cosa es lo que se pone en su lugar. */
@@ -28,6 +29,7 @@ export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
   "/mis-postulaciones/$id": (d) => d.postulacion,
   "/equipo/$id": (d) => d.caso,
   "/equipo/mensaje/$id": (d) => d.mensaje,
+  "/equipo/ficha/$id": (d) => d.cambioDeFicha,
 };
 
 interface Entrada {
@@ -53,9 +55,9 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
   "/cuenta": { quien: ["persona", "duena"] },
   "/abrir-negocio": { quien: ["persona"], portada: true },
-  // Con un aviso ya enviado, el RUC no se corrige y lleva a la cuenta. La página abierta la revisa
+  // Con un aviso ya enviado, el RUC no se corrige y lleva a Mi negocio. La página abierta la revisa
   // corregir-el-ruc.e2e.ts.
-  "/corregir-ruc": { quien: ["duena"], llevaA: "/cuenta" },
+  "/corregir-ruc": { quien: ["duena"], llevaA: "/negocio" },
   "/perfil": { quien: ["persona"] },
   "/mis-postulaciones": { quien: ["persona"] },
   "/mis-postulaciones/$id": { quien: ["persona"] },
@@ -64,12 +66,15 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/avisos/$id": { quien: ["duena"] },
   "/avisos/$id/postulaciones": { quien: ["duena"], portada: true },
   "/avisos/$id/postulaciones/$postulacion": { quien: ["duena"], portada: true },
+  "/postulantes": { quien: ["duena"], llevaA: "/avisos" },
   "/postulaciones/$id": { quien: ["duena"], llevaA: "/avisos/" },
+  "/negocio": { quien: ["duena"] },
   "/negocio/equipo": { quien: ["duena"] },
   "/equipo": { quien: ["equipo"] },
   "/equipo/cifras": { quien: ["equipo"] },
   "/equipo/$id": { quien: ["equipo"] },
   "/equipo/mensaje/$id": { quien: ["equipo"] },
+  "/equipo/ficha/$id": { quien: ["equipo"] },
 };
 
 /**

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dineroDesdeTexto, monedaDesdeCatalogo } from "@coddvisor/nucleo";
 import { assert, describe, it } from "vitest";
+import * as correo from "../correo.ts";
 import * as cv from "../cv.ts";
 import * as movil from "../movil.ts";
 import * as pruebas from "../pruebas.ts";
@@ -33,6 +34,11 @@ describe("EX-19: las tres entradas de textos", () => {
     assert.isTrue(web.existe("talento.fecha.hoy"));
     assert.strictEqual(web.texto("formato.dato.falta"), "—");
     assert.strictEqual(pruebas.texto("formato.dato.falta"), "—");
+  });
+
+  it("RF-TAL-27: los textos de los correos no bajan con la web", () => {
+    assert.isString(correo.texto("talento.correo_del_codigo.asunto"));
+    assert.isEmpty(Object.keys(web.todas()).filter((c) => c.includes("correo_del_codigo")));
   });
 
   it("EX-19: el importe de cada entrada usa su raya del catálogo cuando el dato falta", () => {
@@ -64,11 +70,14 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre siete puertas: la web, el CV, publicar un aviso, la app, la web del sistema, las pruebas y los documentos legales", () => {
+  it("FR-01: el paquete abre nueve puertas: la web, los correos, el CV, publicar un aviso, Mi negocio, la app, la web del sistema, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
+      // Los escribe el servidor: la web no los baja (RF-TAL-55).
+      "./correo": "./correo.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
+      "./negocio": "./negocio.ts",
       "./pruebas": "./pruebas.ts",
       "./publicar": "./publicar.ts",
       "./web": "./web.ts",
@@ -107,6 +116,13 @@ describe("EX-19: las tres entradas de textos", () => {
     assert.strictEqual(cv.texto("formato.dato.falta"), "—");
     assert.isEmpty(Object.keys(web.todas()).filter((c) => c.startsWith("talento.cv.")));
     assert.isTrue(pruebas.existe("talento.cv.pdf.celular"));
+  });
+
+  it("RF-TAL-19: el marco del CV dice lo mismo que el de Talento: el nombre, la línea de servicio privado y el libro", () => {
+    const delMarco = Object.entries(cv.todas()).filter(([c]) => c.startsWith("talento.cv.marco."));
+    assert.isAtLeast(delMarco.length, 6);
+    for (const [clave, frase] of delMarco)
+      assert.strictEqual(frase, web.texto(clave.replace("talento.cv.", "talento.")), clave);
   });
 
   it("EX-19: la entrada del CV no importa la de la web", () => {

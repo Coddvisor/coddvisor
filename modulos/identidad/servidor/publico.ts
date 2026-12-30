@@ -8,6 +8,7 @@ export type {
   OpcionesDeAutenticacion,
 } from "./autenticacion.ts";
 export { crearAutenticacion } from "./autenticacion.ts";
+export type { OpcionesDelCodigo } from "./entrar-con-codigo.ts";
 export { seRepite } from "./fallos-de-la-base.ts";
 export type { ReglasDeLaPestana, Ruta } from "./pestana.ts";
 export {
@@ -22,6 +23,7 @@ export { respuestaDeProblema } from "./problema.ts";
 export { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 export type { AlEntrarAlNegocio, DependenciasDeIdentidad } from "./rutas.ts";
 export { atenderLaEntrada, lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
+export { rutasDeLaEntrada } from "./rutas-de-la-entrada.ts";
 export type { DependenciasDeLaSesion, DependenciasDeNegocios } from "./rutas-de-la-sesion.ts";
 export {
   DIAS_DE_UN_BORRADOR,

@@ -38,9 +38,10 @@ import { raiz } from "./raiz.tsx";
 const DATOS = {
   lado: "persona",
   pestana: "avisos",
-  ancho: "comun",
+  ancho: "ancha",
   portada: true,
   sinEsperarLaCuenta: true,
+  valeParaLosDos: true,
 } as const;
 
 /** Los tres pasos de un negocio, junto al título en la computadora. */

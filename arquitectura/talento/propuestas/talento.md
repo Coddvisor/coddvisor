@@ -2124,6 +2124,9 @@ comunidad o al panel es la misma persona, con una sola cuenta
   ERP, lo elige y sigue.
 - **Una persona puede ser las dos cosas**: buscar trabajo y tener un negocio.
   Es una sola cuenta, y Talento le pregunta qué viene a hacer.
+  (Cambio del 28-dic-2026, decisión de FA: será una cuenta para cada lado. Rige
+  cuando se una su ronda; hasta entonces vale esto. Ver «Lo que se decidió el
+  28 de diciembre de 2026».)
 
 DECIDÍ: la misma cuenta, con una sesión propia de Talento: la cookie
 `__Host-coddvisor-talento`, que solo existe en su dirección y es `HttpOnly`,
@@ -2760,7 +2763,10 @@ Los casos: RF-TAL-16, RF-TAL-31 y RF-TAL-32.
    entrevistas canceladas y los bloqueos se anotan en la misma tabla, y
    restaurar cancela las invitaciones pendientes. Queda fuera, como pregunta
    a la fundadora, el aviso que el equipo retiró después de la copia, que no
-   quita datos ya dados.
+   quita datos ya dados. (Cambio del 29-dic-2026: sí los devolvía, porque el
+   negocio volvía a leer a quienes postularon. FA decidió sumarlo antes de
+   abrir: decisión 26 del plan. Ese día sumó también las direcciones que el
+   equipo deja de dar por verificadas: decisión 27.)
 
 ## Lo que se decidió el 22 de diciembre de 2026: cinco pantallas de primer nivel (R36)
 
@@ -2813,3 +2819,19 @@ FA pidió que Mi perfil siga la maqueta navegable y decidió:
    que lo quite.
 
 El plan: `../rondas/r45-mi-perfil-como-la-maqueta/`.
+
+## Lo que se decidió el 28 de diciembre de 2026: cada lado con lo suyo (R52)
+
+FA pidió separar lo que ve un negocio de lo que ve quien busca trabajo, como en la
+maqueta, y decidió:
+
+1. **Una cuenta para cada lado.** Cambia lo decidido en «Las cuentas»: una persona ya
+   no será las dos cosas con la misma cuenta. Quien tenga un negocio y además busque
+   trabajo usará otro correo. Se descartó dejar un paso permanente entre los dos lados.
+2. **En dos rondas.** R52 separa los menús. La siguiente separa las cuentas: qué pasa
+   con las que ya tienen las dos cosas, con quien busca trabajo y registra un negocio, y
+   con quien acepta una invitación. Hasta que se una, vale la regla de antes y Mi cuenta
+   lleva una fila provisional para pasar de un lado al otro.
+3. **Quien tiene un negocio ve primero su negocio.**
+
+El plan: `../rondas/r52-menu-separado/`.

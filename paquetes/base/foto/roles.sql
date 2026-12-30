@@ -10,6 +10,9 @@ create role coddvisor_autenticacion nologin inherit nobypassrls;
 -- rol coddvisor_libros
 create role coddvisor_libros nologin inherit nobypassrls;
 
+-- rol coddvisor_olvidos: Con este rol corre el flujo que exporta la lista de olvidados y vuelve a olvidar al restaurar una copia (RF-TAL-16): ejecuta sus cinco funciones y nada más. No entra, no se salta la seguridad por fila y no tiene permisos sobre ninguna tabla.
+create role coddvisor_olvidos nologin inherit nobypassrls;
+
 -- rol coddvisor_padron: Con este rol corre la carga del padrón: ejecuta las funciones de la carga y nada más. No entra, no se salta la seguridad por fila y no tiene permisos sobre ninguna tabla.
 create role coddvisor_padron nologin inherit nobypassrls;
 
@@ -35,6 +38,7 @@ create role coddvisor_trabajos nologin inherit nobypassrls;
 grant coddvisor_app to migrador with admin option;
 grant coddvisor_autenticacion to migrador with admin option;
 grant coddvisor_libros to migrador with admin option;
+grant coddvisor_olvidos to migrador with admin option;
 grant coddvisor_padron to migrador with admin option;
 grant coddvisor_puertas_configuracion to migrador with admin option;
 grant coddvisor_puertas_configuracion to migrador;

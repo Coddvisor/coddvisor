@@ -35,13 +35,18 @@ export type {
   EjecutarConParametros,
   MedioDeFabrica,
   Moneda,
+  Opcion,
   ParametroLegal,
+  Requisito,
 } from "./semillas.ts";
 export {
+  LISTAS_DEL_PERFIL,
   MEDIOS_DE_COBRO,
   MONEDAS,
   PAIS,
   PARAMETROS,
+  REQUISITOS,
+  sembrarPerfilPeru,
   sembrarPeru,
   ZONA_HORARIA,
 } from "./semillas.ts";

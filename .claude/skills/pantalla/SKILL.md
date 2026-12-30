@@ -44,6 +44,18 @@ nacieron en la maqueta del ERP, `prototipos/erp/`.)
 La ruta solo importa la pantalla. La pantalla usa el `dominio` y los contratos
 del módulo, nunca su base ni su servidor.
 
+En la web de Talento, toda pantalla que no se abre sin cuenta baja en su propio
+archivo, al abrirla (RF-TAL-27). La ruta (`src/rutas/<nombre>.tsx`) se queda con
+el camino, la búsqueda, lo que carga y su `staticData`. La pantalla va en
+`src/rutas/pantalla-de-<nombre>.tsx` y lee sus datos con `getRouteApi`. La ruta la
+pide con `lazyRouteComponent(siYaNoEsta(() => import(…)), "…")` y, si le arma
+algo alrededor (sus datos, su portada), con `conSuPantalla`
+(`src/archivo-aparte.ts`). Lo que usan las dos va en un archivo aparte en `src/`:
+si la ruta importa algo de su pantalla, la pantalla entera vuelve a la primera
+bajada. Las que se abren sin cuenta están en `RUTAS_SIN_CUENTA` (`src/menu.ts`), y
+`menu.test.ts` frena la ruta nueva que no sigue la regla. (Cambio del
+28-dic-2026, ronda R25.)
+
 ## Cómo se arma
 
 - **Formularios.** React Hook Form con el esquema Zod del contrato del módulo.
@@ -58,7 +70,7 @@ del módulo, nunca su base ni su servidor.
   con la primera columna fija, la del importe principal fija a la derecha y
   las demás corriendo de lado juntas. Nunca tarjetas en su lugar. La fecha va
   en su columna, no como título de un grupo; los importes, a la derecha, y el
-  total, al pie. La única excepción es «Quienes postulan», de Talento: en una
+  total, al pie. La única excepción es «Postulantes», de Talento: en una
   caja angosta es de filas que se tocan enteras (EX-29; cambio del
   23-dic-2026, ronda R36 de Talento). Siempre por cursor y con límite. El
   estado de la tabla (columnas, orden, filtros) se guarda como vista con
@@ -100,7 +112,8 @@ del módulo, nunca su base ni su servidor.
 
 1. Capturas a 375 píxeles en claro y en oscuro, y a 1280 en la web.
 2. axe sin faltas de nivel AA.
-3. El JavaScript de la pantalla de la oficina, alrededor de 300 KiB (EX-20).
+3. El JavaScript de la pantalla de la oficina, alrededor de 300 KiB (EX-20). En
+   Talento, la solicitud dice cuánto pesa la primera bajada y cuánto la pantalla.
 4. En la app, la tarea medida en un Android de gama baja y sin red si es la caja.
 5. La lista final de `design-taste-frontend`: cómo se ve y cómo se mueve.
 6. El subagente `revisor-de-pantallas` la revisa contra 04.

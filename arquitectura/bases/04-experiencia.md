@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Treinta y dos reglas
+## Treinta y tres reglas
 
 ### Cómo habla
 
@@ -145,8 +145,8 @@ fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
 con su columna, el puesto se partía a media palabra.)
 
-Una sola lista es distinta en el teléfono: «Quienes postulan», también de
-Talento. En la computadora es una tabla; en el teléfono, o donde su caja sea
+Una sola lista es distinta en el teléfono: «Postulantes», también de
+Talento (hasta el 28-dic-2026, «Quienes postulan»). En la computadora es una tabla; en el teléfono, o donde su caja sea
 angosta, cada postulación es una fila que se toca entera y dice los mismos
 datos que la tabla: cuándo llegó, en qué va, si ya se abrió y, si el aviso
 tiene más de una opción de pago, a cuál postuló. No es una lista de tarjetas:
@@ -154,7 +154,10 @@ las filas van de borde a borde, separadas por una línea. Una
 postulación no es un registro que el negocio anota y no lleva un importe que se
 compare fila con fila; al correr las columnas quedaría escondido justo lo que
 se busca, cuál falta abrir. (Cambio del 23-dic-2026, ronda R36 de Talento,
-aprobada por FA.)
+aprobada por FA.) En la computadora, además, el negocio puede ver esa lista en
+columnas, una por etapa, con una tarjeta por postulación: es la misma lista
+partida por lo que ya respondió, y la tabla sigue a un toque. (Cambio del
+28-dic-2026, ronda R41 de Talento, que FA aprobó el 23-dic-2026.)
 
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la
@@ -343,6 +346,24 @@ renumeran.)
 marcaba siempre «Más». La web del sistema lleva la cuenta como último lugar de
 la barra, como Talento, y lo que no tiene fila es casi siempre de la cuenta.
 La maqueta del ERP no tiene cuenta en la barra y conserva «Más».)
+
+**EX-33. La cabecera no se mueve al cambiar de pantalla.** El logotipo, el
+menú, el botón de la derecha y el pie están en el mismo lugar en todas las
+pantallas. Lo que cambia de ancho es el contenido: una lista ocupa la página
+entera, y un formulario corto o la tarjeta de entrar van al centro, más
+angostos. Una página con portada usa la página entera, para que su título
+empiece justo debajo del logotipo. La barra de desplazamiento está siempre,
+también en una pantalla que entra entera: donde ocupa lugar, si apareciera y
+desapareciera, correría la cabecera. No cuentan las
+pantallas sin menú, como la entrada del sistema y los documentos legales: su
+cabecera es otra.
+
+En Talento, desde 1240 px de pantalla, el logotipo saltaba 108 px al pasar de
+«Avisos» a «Para negocios»: cuatro pantallas tenían su propia cabecera, de
+1024 px. La ronda R36 las hizo así y anotó que se corregiría si molestaba. Se
+corrigió llevándolas al ancho de las demás, y la medida de 1024 px ya no
+existe. (Regla nueva del 28-dic-2026, pedida al revisar Talento publicado.
+Lleva el número 33 aunque vive aquí, porque los códigos no se renumeran.)
 
 **EX-23. El dinero dice cómo entró.** Donde se resumen las ventas de un turno
 o de un día, van por medio de cobro: uno por cada medio con que se cobró,
@@ -793,6 +814,13 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   la pieza de la base: el campo único, los calendarios que flotan y el
   calendario único del celular (EX-32). Que una pantalla nueva entre en estas
   revisiones lo ve el revisor.
+- Desde el 28-dic-2026, tres pruebas de Talento miden la cabecera y el pie
+  (EX-33). `marco-en-todas-las-rutas.e2e.ts` abre cada ruta con quien le toca
+  y falla si la firma, el final de la cabecera o el pie no están donde en la
+  primera. `portada.e2e.ts` hace el camino de Avisos a Para negocios y a
+  Entrar, a 375, 1280 y 1440 px. Una ruta nueva no se puede olvidar: si no
+  dice quién la ve, la frena `src/rutas-por-quien.test.ts`. Otra,
+  `barra-de-desplazamiento.e2e.ts`, lo mide con la barra a la vista.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

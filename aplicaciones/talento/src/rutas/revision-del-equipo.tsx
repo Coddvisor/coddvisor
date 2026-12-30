@@ -5,16 +5,19 @@
 // primeros avisos, en una tabla (EX-08), y cada caso, para aprobarlo o no
 // publicarlo con un motivo de la lista. Un caso de cancelaciones (RF-TAL-14)
 // dice cuántas y cuándo, y solo se marca como revisado. Un caso de reportes
-// (RF-TAL-17) dice cuántos por motivo y cuándo, nunca quién: se desestima, y
-// el aviso sigue a la vista, o se retira con un motivo de la lista. Quien no es
-// del equipo no ve nada.
+// (RF-TAL-17) muestra primero lo que se reportó, aunque el negocio lo haya
+// cambiado después, y dice cuántos por motivo y cuándo, nunca quién: se
+// desestima, y el aviso queda como está, o se retira con un motivo de la lista,
+// también si ya se cerró (R34). Quien no es del equipo no ve nada.
 // La misma cola trae los mensajes a Coddvisor (RF-TAL-47): se abre uno, se responde
 // por correo y se marca como respondido.
+// Y los negocios que cambiaron su nombre o su frase (RF-TAL-54): se lee lo de antes y lo nuevo, y se aprueba lo que se leyó.
 // En el primer aviso de una persona jurídica, el equipo ve la dirección del
 // local y la marca como revisada o le quita la marca: sin ella, la primera
 // entrevista del negocio es por llamada (decisión del 12-dic-2026).
 // Baja en su propio archivo: quien busca trabajo no la descarga (RF-TAL-27, EX-20). Sus rutas: equipo.tsx.
 import type {
+  CambioDeFichaResuelto,
   Caso,
   Catalogos,
   Cola,
@@ -23,18 +26,19 @@ import type {
   MensajeRespondido,
   MotivoDeEntrada,
   Resuelto,
+  TextoReportado,
 } from "@coddvisor/empleo/contratos";
 import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,
   AvisoFijo,
   Boton,
   BotonEnlace,
-  CampoDeTexto,
   Confirmacion,
+  ConIcono,
   Encabezado,
   Formulario,
   IconoEnviar,
@@ -44,13 +48,14 @@ import {
   ListaDeDatos,
   Parrafo,
   Pastilla,
+  Pila,
   Selector,
   Tabla,
   Tarjeta,
   Vacio,
 } from "@coddvisor/ui-web";
 import { getRouteApi, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { enOrden } from "../cola-en-orden.ts";
@@ -65,11 +70,11 @@ import {
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
-import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
-import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
+import { DarElCodigo, useAppDeCodigos } from "../piezas/app-de-codigos.tsx";
 
 const equipo = getRouteApi("/equipo");
 const casoDelEquipo = getRouteApi("/equipo/$id");
+const fichaDelEquipo = getRouteApi("/equipo/ficha/$id");
 const mensajeDelEquipo = getRouteApi("/equipo/mensaje/$id");
 
 /**
@@ -147,7 +152,8 @@ const RESUELTO: Readonly<Record<Exclude<Caso["situacion"], "pendiente">, string>
 const A_LA_VISTA: ReadonlySet<Caso["situacion"]> = new Set(["aprobada", "desestimada", "revisada"]);
 const tonoDe = (s: Caso["situacion"]) => (A_LA_VISTA.has(s) ? "correcto" : "aviso");
 
-// Lo que se dice al resolver, según cómo terminó el caso.
+// Lo que se dice al resolver, según cómo terminó el caso. Desestimar un aviso
+// que ya no está a la vista lo dice de otra manera.
 const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
   aprobada: "talento.equipo.resuelto_aprobado",
   rechazada: "talento.equipo.resuelto_rechazado",
@@ -160,8 +166,7 @@ function SegundoPaso({
   boton,
   direccion,
   pendiente,
-  ocupado,
-  alOcupar,
+  app,
   alPreparar,
   alTerminar,
   refDelTitulo,
@@ -170,51 +175,29 @@ function SegundoPaso({
   boton: string;
   direccion: string | null;
   pendiente: boolean;
-  ocupado: boolean;
-  alOcupar: (ocupado: boolean) => void;
+  app: ReturnType<typeof useAppDeCodigos>;
   alPreparar: () => void;
   alTerminar: () => Promise<void>;
   refDelTitulo: RefObject<HTMLHeadingElement | null>;
 }) {
   const [error, setError] = useState<string | null>(null);
-  async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
-    alOcupar(true);
-    // Sigue ocupado hasta que se ve la revisión: mientras tanto no se prepara otra app.
-    try {
-      const r = await pedir("/api/equipo/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
-      if (r.ok) return await alTerminar();
-      setError(r.estado === 400 ? texto("talento.equipo.codigo_no_vale") : texto(r.clave));
-    } finally {
-      alOcupar(false);
-    }
-  }
   return (
     <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")} refDelTitulo={refDelTitulo}>
-      {direccion ? (
-        <ClaveParaLaApp direccion={direccion} />
-      ) : (
-        <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
-      )}
-      {pendiente && (!direccion || error) ? (
+      <DarElCodigo
+        direccion={direccion}
         // La clave se muestra una sola vez: si recargó sin guardarla, sin esto no tenía salida. Con
         // la clave a la vista sale si un código falla: pudo preparar otra en otra pestaña.
-        <PrepararDeNuevo cargando={ocupado} alPreparar={alPreparar} />
-      ) : null}
-      <Formulario onSubmit={enviar}>
-        <CampoDeTexto
-          name="codigo"
-          etiqueta={texto("talento.equipo.codigo")}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={7}
-          error={error ?? undefined}
-        />
-        <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
-          {boton}
-        </Boton>
-      </Formulario>
+        alPrepararDeNuevo={pendiente && (!direccion || error) ? alPreparar : null}
+        ocupado={app.ocupado}
+        error={error}
+        boton={boton}
+        intent="principal"
+        // Sigue ocupado hasta que se ve la revisión: mientras tanto no se prepara otra app.
+        alDar={async (codigo) => {
+          const noVale = await app.dar(codigo, alTerminar);
+          if (noVale) setError(noVale);
+        }}
+      />
     </Tarjeta>
   );
 }
@@ -245,9 +228,7 @@ function ElPanel({
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(inicial);
   const [error, setError] = useState<string | null>(null);
-  // Uno solo para preparar la app y para dar el código: a la vez, un código de la clave anterior
-  // podría confirmar la nueva.
-  const [ocupado, setOcupado] = useState(false);
+  const app = useAppDeCodigos("/api/equipo/segundo-paso");
   // Al preparar, el botón que se tocó desaparece: sin esto, quien usa teclado volvería al principio.
   const [preparadas, setPreparadas] = useState(0);
   const tituloDelPaso = useRef<HTMLHeadingElement>(null);
@@ -258,12 +239,8 @@ function ElPanel({
   const deCifras = "deCifras" in estado && estado.deCifras;
 
   async function anotar() {
-    setOcupado(true);
     setError(null);
-    const r = await pedir<{ direccion: string }>("/api/equipo/segundo-paso/app", {
-      metodo: "POST",
-    });
-    setOcupado(false);
+    const r = await app.preparar();
     if (!r.ok) setError(texto(r.clave));
     // Con 409 la confirmó en otra pestaña: ya no se cambia, falta solo el código.
     if (!r.ok && r.estado !== 409) return;
@@ -299,7 +276,7 @@ function ElPanel({
       ) : null}
       {estado.paso === "anotar" ? (
         <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
-          <Boton intent="principal" ancho="completo" cargando={ocupado} onClick={anotar}>
+          <Boton intent="principal" ancho="completo" cargando={app.ocupado} onClick={anotar}>
             {texto("talento.equipo.anotar")}
           </Boton>
         </Tarjeta>
@@ -313,8 +290,7 @@ function ElPanel({
           )}
           direccion={estado.direccion}
           pendiente={estado.pendiente}
-          ocupado={ocupado}
-          alOcupar={setOcupado}
+          app={app}
           alPreparar={anotar}
           refDelTitulo={tituloDelPaso}
           alTerminar={async () => {
@@ -342,6 +318,14 @@ const nombreDelAsunto = (cat: Catalogos, codigo: string) =>
   cat.escribanos?.asuntos.some((a) => a.codigo === codigo)
     ? nombre(cat.escribanos.asuntos, codigo)
     : texto("talento.equipo.mensaje.nombre");
+
+const CAMBIO = {
+  nombre: "talento.equipo.ficha.cambia_nombre",
+  frase: "talento.equipo.ficha.cambia_frase",
+  los_dos: "talento.equipo.ficha.titulo",
+} as const;
+const queCambia = (c: { cambiaNombre: boolean; cambiaFrase: boolean }) =>
+  c.cambiaNombre && c.cambiaFrase ? "los_dos" : c.cambiaNombre ? "nombre" : "frase";
 
 /** Lo que espera: cada fila lleva a su caso o a su mensaje. */
 function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos }) {
@@ -376,34 +360,52 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
                 cuando: dia(f.cuando),
               },
             }
-          : {
-              id: f.caso.id,
-              // De un caso de reportes, cuántos son y el motivo más grave, a la vista sin abrirlo.
-              nota: f.caso.reportes ? (
-                <ListaDeDatos
-                  datos={[
-                    {
-                      etiqueta: texto("talento.equipo.reportes_cuantos"),
-                      valor: numero(f.caso.reportes),
-                    },
-                    {
-                      etiqueta: texto("talento.equipo.reportes_mas_grave"),
-                      valor: nombre(cat.motivosDeReporte, f.caso.motivoMasGrave ?? null),
-                    },
-                  ]}
-                />
-              ) : null,
-              celdas: {
-                aviso: (
-                  <EnlaceALaPagina to="/equipo/$id" params={{ id: f.caso.id }}>
-                    {f.caso.puesto}
-                  </EnlaceALaPagina>
-                ),
-                porque: <PorQueEntro motivo={f.caso.motivoDeEntrada} />,
-                distrito: f.caso.distrito ?? "",
-                cuando: dia(f.cuando),
+          : f.que === "ficha"
+            ? {
+                id: f.cambio.id,
+                celdas: {
+                  aviso: (
+                    <EnlaceALaPagina to="/equipo/ficha/$id" params={{ id: f.cambio.id }}>
+                      {texto(CAMBIO[queCambia(f.cambio)])}
+                    </EnlaceALaPagina>
+                  ),
+                  porque: (
+                    <Pastilla tono="espera" forma="texto">
+                      {texto("talento.equipo.ficha.por_que")}
+                    </Pastilla>
+                  ),
+                  distrito: null,
+                  cuando: dia(f.cuando),
+                },
+              }
+            : {
+                id: f.caso.id,
+                // De un caso de reportes, cuántos son y el motivo más grave, a la vista sin abrirlo.
+                nota: f.caso.reportes ? (
+                  <ListaDeDatos
+                    datos={[
+                      {
+                        etiqueta: texto("talento.equipo.reportes_cuantos"),
+                        valor: numero(f.caso.reportes),
+                      },
+                      {
+                        etiqueta: texto("talento.equipo.reportes_mas_grave"),
+                        valor: nombre(cat.motivosDeReporte, f.caso.motivoMasGrave ?? null),
+                      },
+                    ]}
+                  />
+                ) : null,
+                celdas: {
+                  aviso: (
+                    <EnlaceALaPagina to="/equipo/$id" params={{ id: f.caso.id }}>
+                      {f.caso.puesto}
+                    </EnlaceALaPagina>
+                  ),
+                  porque: <PorQueEntro motivo={f.caso.motivoDeEntrada} />,
+                  distrito: f.caso.distrito ?? "",
+                  cuando: dia(f.cuando),
+                },
               },
-            },
       )}
     />
   );
@@ -531,6 +533,141 @@ function UnMensaje({
 }
 
 /**
+ * No aprobar, con su motivo de una lista cerrada: ninguno viene puesto, y quien lo lee es el negocio, tal cual.
+ */
+function ConSuMotivo({
+  etiqueta,
+  motivos,
+  boton,
+  ocupado,
+  alElegir,
+}: {
+  readonly etiqueta: string;
+  readonly motivos: Catalogos["motivosDelEquipo"];
+  readonly boton: string;
+  readonly ocupado: boolean;
+  readonly alElegir: (motivo: string) => void;
+}) {
+  const [falta, setFalta] = useState(false);
+  return (
+    <Formulario
+      onSubmit={(e) => {
+        e.preventDefault();
+        const motivo = String(new FormData(e.currentTarget).get("motivo") ?? "");
+        setFalta(motivo === "");
+        if (motivo !== "") alElegir(motivo);
+      }}
+    >
+      <Selector
+        name="motivo"
+        etiqueta={etiqueta}
+        opciones={[
+          { valor: "", texto: texto("talento.equipo.motivo_sin_elegir") },
+          ...motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) })),
+        ]}
+        error={falta ? texto("talento.equipo.elija_motivo") : undefined}
+        onChange={() => setFalta(false)}
+      />
+      <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
+        {boton}
+      </Boton>
+    </Formulario>
+  );
+}
+
+/** Lo que cambió el negocio después de leído: el servidor no resolvió nada y la página se vuelve a leer. */
+const LO_LEIDO_CAMBIO = "talento.errores.lo_leido_cambio";
+
+/** El cambio de nombre o de frase de un negocio (RF-TAL-54): lo de antes y lo nuevo, con su RUC al lado. */
+export function UnCambioDeFicha() {
+  const { cambio: c, cat } = fichaDelEquipo.useLoaderData();
+  const router = useRouter();
+  const [resultado, setResultado] = useState<CambioDeFichaResuelto["situacion"] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  async function resolver(
+    que: { decision: "aprobar" } | { decision: "no_aprobar"; motivo: string },
+  ) {
+    setOcupado(true);
+    setError(null);
+    const r = await pedir<CambioDeFichaResuelto>(
+      `/api/equipo/talento/cambios-de-ficha/${c.id}/resolver`,
+      { metodo: "POST", cuerpo: { ...que, version: c.version } },
+    );
+    if (!r.ok && r.estado === 404) return void (await router.navigate({ to: "/equipo" }));
+    // Se queda ocupado hasta que está a la vista lo que se va a decidir.
+    if (!r.ok && r.clave === LO_LEIDO_CAMBIO) await router.invalidate({ sync: true });
+    setOcupado(false);
+    if (!r.ok) return setError(texto(r.clave));
+    // Sin volver a leerlo: ya no espera, y cada lectura queda anotada.
+    setResultado(r.datos.situacion);
+  }
+
+  const lado = (clave: string, hoy: string | null, nuevo: string | null) =>
+    nuevo === null ? null : (
+      <Tarjeta titulo={texto(clave)}>
+        <ListaDeDatos
+          datos={[
+            {
+              etiqueta: texto("talento.equipo.ficha.hoy"),
+              valor: hoy ?? texto("talento.equipo.ficha.sin_frase"),
+            },
+            { etiqueta: texto("talento.equipo.ficha.nuevo"), valor: nuevo },
+          ]}
+        />
+      </Tarjeta>
+    );
+  return (
+    <>
+      <Encabezado
+        titulo={texto(
+          CAMBIO[
+            queCambia({ cambiaNombre: c.nombreNuevo !== null, cambiaFrase: c.fraseNueva !== null })
+          ],
+        )}
+        bajada={texto("talento.equipo.ficha.mientras")}
+        volver={{ texto: texto("talento.equipo.volver"), href: "/equipo" }}
+      />
+      {lado("talento.equipo.ficha.nombre", c.nombre, c.nombreNuevo)}
+      {lado("talento.equipo.ficha.frase", c.frase, c.fraseNueva)}
+      {c.empresa ? <EmpresaDelCaso empresa={c.empresa} pendiente={false} /> : null}
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      <Anuncio conFoco={resultado !== null}>
+        {resultado ? (
+          <AvisoFijo tono={resultado === "aprobado" ? "correcto" : "aviso"}>
+            {texto(
+              resultado === "aprobado"
+                ? "talento.equipo.ficha.aprobado"
+                : "talento.equipo.ficha.no_aprobado",
+            )}
+          </AvisoFijo>
+        ) : null}
+      </Anuncio>
+      {resultado ? null : (
+        <>
+          <Boton
+            intent="principal"
+            ancho="completo"
+            cargando={ocupado}
+            onClick={() => void resolver({ decision: "aprobar" })}
+          >
+            {texto("talento.equipo.ficha.aprobar")}
+          </Boton>
+          <ConSuMotivo
+            etiqueta={texto("talento.equipo.ficha.motivo")}
+            motivos={cat.motivosDeLaFicha ?? []}
+            boton={texto("talento.equipo.ficha.no_aprobar")}
+            ocupado={ocupado}
+            alElegir={(motivo) => void resolver({ decision: "no_aprobar", motivo })}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * La empresa de un primer aviso: el nombre que escribió junto a su RUC y su
  * razón social, para compararlos (RF-TAL-06). Nada decide solo: decide quien lee.
  */
@@ -539,7 +676,8 @@ function EmpresaDelCaso({
   empresa,
   pendiente,
 }: {
-  readonly nombre: string;
+  /** El que escribió, para compararlo. Sin él si la página ya lo muestra arriba. */
+  readonly nombre?: string;
   /** Lo que falta hacer se dice solo mientras el caso espera. */
   readonly pendiente: boolean;
   readonly empresa: NonNullable<Caso["empresa"]>;
@@ -549,7 +687,9 @@ function EmpresaDelCaso({
     <Tarjeta titulo={texto("talento.equipo.empresa.titulo")}>
       <ListaDeDatos
         datos={[
-          { etiqueta: texto("talento.equipo.empresa.nombre"), valor: nombre },
+          ...(nombre === undefined
+            ? []
+            : [{ etiqueta: texto("talento.equipo.empresa.nombre"), valor: nombre }]),
           {
             etiqueta: texto("talento.equipo.empresa.ruc"),
             valor: empresa.identificadorTributario,
@@ -652,17 +792,102 @@ function DireccionDelLocal({
   );
 }
 
+type AvisoQueSeLee = Pick<Caso, "puesto" | "oficio" | "tareas" | "pideExperiencia" | "opciones">;
+
+/** Lo que se lee de un aviso: el de hoy y el que se reportó dicen lo mismo, en el mismo orden. */
+const datosDelAviso = (a: AvisoQueSeLee, cat: Catalogos) => [
+  { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, a.oficio) },
+  { etiqueta: texto("talento.publico.tareas"), valor: a.tareas },
+  {
+    etiqueta: texto("talento.publico.experiencia"),
+    valor: texto(
+      a.pideExperiencia ? "talento.editor.experiencia_si" : "talento.editor.experiencia_no",
+    ),
+  },
+  ...a.opciones.map((o) => ({
+    etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
+    valor: resumenDeOpcion(o),
+  })),
+];
+
+/** Un texto del aviso, con el puesto por título: el negocio también lo pudo cambiar. Lo que borró sale con su raya. */
+function TextoDelAviso({
+  aviso,
+  cat,
+  children,
+}: {
+  readonly aviso: AvisoQueSeLee;
+  readonly cat: Catalogos;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <ConIcono icono={<IconoMaletin />} titulo={aviso.puesto}>
+      {children}
+      <ListaDeDatos datos={datosDelAviso(aviso, cat)} />
+    </ConIcono>
+  );
+}
+
+const PAPELES = [
+  ["publicada", "talento.equipo.lo_reportado"],
+  ["aceptada", "talento.equipo.lo_aceptado"],
+] as const;
+
+/**
+ * Lo que se reportó (RF-TAL-17): los textos que estaban a la vista y, aparte, el que aceptó quien postuló, si es
+ * otro. Cada uno dice si así está hoy o si el negocio ya lo cambió. El de hoy va al final, solo si no es
+ * ninguno de ellos. Nada dice quién reportó.
+ */
+function LoQueSeReporto({
+  textos,
+  caso,
+  cat,
+}: {
+  readonly textos: readonly TextoReportado[];
+  readonly caso: Caso;
+  readonly cat: Catalogos;
+}) {
+  return (
+    <>
+      {PAPELES.map(([papel, titulo]) => {
+        const suyos = textos.filter((t) => t.papel === papel);
+        return suyos.length === 0 ? null : (
+          <Tarjeta key={papel} titulo={texto(titulo)}>
+            <Pila espacio="grande">
+              {suyos.map((t, i) => (
+                <TextoDelAviso key={i} aviso={t} cat={cat}>
+                  <Pastilla tono={t.igualAlDeHoy ? "espera" : "aviso"} forma="texto">
+                    {texto(
+                      t.igualAlDeHoy ? "talento.equipo.asi_esta_hoy" : "talento.equipo.ya_cambio",
+                    )}
+                  </Pastilla>
+                </TextoDelAviso>
+              ))}
+            </Pila>
+          </Tarjeta>
+        );
+      })}
+      {textos.some((t) => t.igualAlDeHoy) ? null : (
+        <Tarjeta titulo={texto("talento.equipo.asi_esta_hoy")}>
+          <TextoDelAviso aviso={caso} cat={cat} />
+        </Tarjeta>
+      )}
+    </>
+  );
+}
+
 export function CasoDelEquipo() {
   const { caso, cat } = casoDelEquipo.useLoaderData();
   const router = useRouter();
   const [resultado, setResultado] = useState<Resuelto["situacion"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  // Para no publicar o retirar se elige el motivo: el negocio lo lee tal cual, y ninguno viene puesto.
-  const [faltaMotivo, setFaltaMotivo] = useState(false);
   const tipo = conocido(caso.motivoDeEntrada);
   // Sin la razón social mirada, el servidor no aprueba: el botón no se ofrece y la tarjeta dice por qué.
   const esperaRazonSocial = caso.empresa?.miradaEn === null;
+  // Un reporte se decide también con el aviso cerrado: solo a la vista se promete que ahí sigue (RF-TAL-17).
+  const aLaVista = caso.avisoHoy === "a_la_vista";
+  const textos = caso.textos ?? [];
 
   async function resolver(
     cuerpo: { decision: "aprobar" } | { decision: "rechazar"; motivo: string },
@@ -670,15 +895,21 @@ export function CasoDelEquipo() {
     setOcupado(true);
     const r = await pedir<Resuelto>(`/api/equipo/talento/revisiones/${caso.id}/resolver`, {
       metodo: "POST",
-      cuerpo,
+      // Con la huella del nombre y la frase que se leyeron aquí: si el negocio los cambió, no se aprueba.
+      cuerpo:
+        cuerpo.decision === "aprobar" && caso.huellaDeLaFicha
+          ? { ...cuerpo, huellaDeLaFicha: caso.huellaDeLaFicha }
+          : cuerpo,
     });
+    // Primero se lee otra vez el caso. Al decidir, porque el negocio pudo cerrar el aviso mientras tanto, y el resultado
+    // dice cómo queda. Y si cambió su nombre o su frase, para que se lea lo nuevo antes de aprobar.
+    if (r.ok || r.clave === LO_LEIDO_CAMBIO) await router.invalidate({ sync: true });
     setOcupado(false);
     // Sin el segundo paso vigente, el caso responde que no existe (R13,
     // decisión 6): el panel vuelve a preguntar por el código.
     if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
     setResultado(r.datos.situacion);
-    await router.invalidate();
   }
 
   return (
@@ -704,23 +935,25 @@ export function CasoDelEquipo() {
             ...(caso.distrito
               ? [{ etiqueta: texto("talento.publico.distrito"), valor: caso.distrito }]
               : []),
-            { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
-            { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },
-            {
-              etiqueta: texto("talento.publico.experiencia"),
-              valor: texto(
-                caso.pideExperiencia
-                  ? "talento.editor.experiencia_si"
-                  : "talento.editor.experiencia_no",
-              ),
-            },
-            ...caso.opciones.map((o) => ({
-              etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
-              valor: resumenDeOpcion(o),
-            })),
+            // De un reporte, los textos van en sus tarjetas: primero el que se reportó.
+            ...(textos.length > 0 ? [] : datosDelAviso(caso, cat)),
+            // La frase es del negocio, no de una versión del aviso: va siempre aquí.
+            ...(caso.frase
+              ? [{ etiqueta: texto("talento.equipo.ficha.su_frase"), valor: caso.frase }]
+              : []),
           ].filter((d) => d.valor !== "")}
         />
+        {caso.avisoHoy && !aLaVista && caso.situacion === "pendiente" && !resultado ? (
+          <AvisoFijo>
+            {texto(
+              caso.avisoHoy === "cerrado"
+                ? "talento.equipo.aviso_cerrado"
+                : "talento.equipo.aviso_fuera_de_la_vista",
+            )}
+          </AvisoFijo>
+        ) : null}
       </Tarjeta>
+      {textos.length > 0 ? <LoQueSeReporto textos={textos} caso={caso} cat={cat} /> : null}
       {caso.cancelaciones ? (
         <Tarjeta titulo={texto("talento.equipo.motivo_de_entrada.cancelaciones")}>
           <ListaDeDatos
@@ -791,7 +1024,13 @@ export function CasoDelEquipo() {
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       <Anuncio>
         {resultado ? (
-          <AvisoFijo tono={tonoDe(resultado)}>{texto(RESULTADO[resultado])}</AvisoFijo>
+          <AvisoFijo tono={tonoDe(resultado)}>
+            {texto(
+              resultado === "desestimada" && !aLaVista
+                ? "talento.equipo.resuelto_desestimado_fuera"
+                : RESULTADO[resultado],
+            )}
+          </AvisoFijo>
         ) : null}
       </Anuncio>
       {resultado ? null : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
@@ -815,34 +1054,24 @@ export function CasoDelEquipo() {
               cargando={ocupado}
               onClick={() => resolver({ decision: "aprobar" })}
             >
-              {texto(tipo === "reporte" ? "talento.equipo.desestimar" : "talento.equipo.aprobar")}
+              {texto(
+                tipo !== "reporte"
+                  ? "talento.equipo.aprobar"
+                  : aLaVista
+                    ? "talento.equipo.desestimar"
+                    : "talento.equipo.solo_desestimar",
+              )}
             </Boton>
           )}
-          <Formulario
-            onSubmit={(e) => {
-              e.preventDefault();
-              const motivo = String(new FormData(e.currentTarget).get("motivo") ?? "");
-              setFaltaMotivo(motivo === "");
-              if (motivo === "") e.currentTarget.querySelector("select")?.focus();
-              else void resolver({ decision: "rechazar", motivo });
-            }}
-          >
-            <Selector
-              name="motivo"
-              etiqueta={texto(
-                tipo === "reporte" ? "talento.equipo.motivo_para_retirar" : "talento.equipo.motivo",
-              )}
-              opciones={[
-                { valor: "", texto: texto("talento.equipo.motivo_sin_elegir") },
-                ...cat.motivosDelEquipo.map((m) => ({ valor: m.codigo, texto: texto(m.clave) })),
-              ]}
-              error={faltaMotivo ? texto("talento.equipo.elija_motivo") : undefined}
-              onChange={() => setFaltaMotivo(false)}
-            />
-            <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
-              {texto(tipo === "reporte" ? "talento.equipo.retirar" : "talento.equipo.rechazar")}
-            </Boton>
-          </Formulario>
+          <ConSuMotivo
+            etiqueta={texto(
+              tipo === "reporte" ? "talento.equipo.motivo_para_retirar" : "talento.equipo.motivo",
+            )}
+            motivos={cat.motivosDelEquipo}
+            boton={texto(tipo === "reporte" ? "talento.equipo.retirar" : "talento.equipo.rechazar")}
+            ocupado={ocupado}
+            alElegir={(motivo) => void resolver({ decision: "rechazar", motivo })}
+          />
         </>
       ) : (
         <AvisoFijo tono={tonoDe(caso.situacion)}>{texto(RESUELTO[caso.situacion])}</AvisoFijo>

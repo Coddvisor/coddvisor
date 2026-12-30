@@ -33,6 +33,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.division_territorial FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.division_territorial FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla nucleo.empresa (clase negocio; seguridad por fila: forzada): La empresa del negocio, con su identificador tributario y su país. Cómo se valida el identificador lo dice el paquete del país, no el núcleo.
@@ -228,6 +229,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.tenant FOR EACH STATEMENT EX
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_nucleo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
 
 -- Abre la puerta firmada del negocio firmado en la transacción, firmada junto con ese contexto: mientras está abierta y siga firmado el mismo contexto, la puerta ve en las tablas de la persona solo las filas de ese negocio. Sin negocio firmado, CV098. Solo la abren las puertas definer de los módulos, que la cierran antes de devolver. La aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
@@ -255,7 +257,7 @@ end
 $function$
 ;
 
--- Abre la puerta firmada sin negocio: mientras está abierta, la puerta ve todas las filas de las tablas de la persona. Solo la abren las puertas de la lista APERTURAS_SIN_NEGOCIO del revisor (retirar, olvidar, anonimizar, el trabajo que revisa el RUC, las cifras del equipo, que solo suman, y la que reconoce el op_id de un pedido ya olvidado), que la cierran antes de devolver. No depende del contexto: vale aunque la puerta vuelva a firmar otro.
+-- Abre la puerta firmada sin negocio: mientras está abierta, la puerta ve todas las filas de las tablas de la persona. Solo la abren las puertas de la lista APERTURAS_SIN_NEGOCIO del revisor (retirar, olvidar, anonimizar, el trabajo que revisa el RUC, las cifras del equipo, que solo suman, la que reconoce el op_id de un pedido ya olvidado y, al restaurar una copia, volver a olvidar y la que dice qué falta), que la cierran antes de devolver. No depende del contexto: vale aunque la puerta vuelva a firmar otro.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION nucleo.abrir_puerta_sin_negocio(p_puerta text)
  RETURNS void

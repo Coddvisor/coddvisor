@@ -10,10 +10,13 @@ import { Boton } from "./Boton.tsx";
 import { ListaDeDatos, Tarjeta } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
 import {
+  IconoAjustes,
+  IconoBandeja,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
   IconoLibro,
+  IconoLista,
   IconoMaletin,
   IconoMas,
   IconoSalir,
@@ -82,21 +85,21 @@ export const ConContenido: StoryObj<typeof Marco> = {
 };
 
 /** Una página con portada: la cabecera y la portada son un solo bloque, con una sola franja, al pie. */
-const conPortada = (ancho: "comun" | "ancha") => (
-  <Marco {...BASE} ancho={ancho}>
-    <Encabezado
-      portada="baja"
-      volver={{ texto: "Volver a los trabajos", href: "#trabajos" }}
-      titulo="Ayudante de cocina"
-      bajada="Pollería El Buen Sabor"
-    />
-    <Pagina ancho={ancho}>
-      <Parrafo>Lo que dice la página, debajo de su portada.</Parrafo>
-    </Pagina>
-  </Marco>
-);
-export const ConPortada: StoryObj<typeof Marco> = { render: () => conPortada("comun") };
-export const ConPortadaAncha: StoryObj<typeof Marco> = { render: () => conPortada("ancha") };
+export const ConPortada: StoryObj<typeof Marco> = {
+  render: () => (
+    <Marco {...BASE}>
+      <Encabezado
+        portada="baja"
+        volver={{ texto: "Volver a los trabajos", href: "#trabajos" }}
+        titulo="Ayudante de cocina"
+        bajada="Pollería El Buen Sabor"
+      />
+      <Pagina ancho="ancha">
+        <Parrafo>Lo que dice la página, debajo de su portada.</Parrafo>
+      </Pagina>
+    </Marco>
+  ),
+};
 
 const NUNCA = new Promise<never>(() => {});
 
@@ -107,7 +110,7 @@ function PaginaQueLlevaAOtra() {
   return (
     <>
       <Encabezado portada="baja" titulo="Mi cuenta" bajada="La página de la que se sale." />
-      <Pagina ancho="comun">
+      <Pagina ancho="ancha">
         <Boton onClick={() => setSalio(true)}>Ir a otra página</Boton>
       </Pagina>
     </>
@@ -120,10 +123,10 @@ function PaginaQueLlevaAOtra() {
  */
 export const AlSalirDeUnaPortada: StoryObj<typeof Marco> = {
   render: () => (
-    <Marco {...BASE} ancho="comun">
+    <Marco {...BASE}>
       <Suspense
         fallback={
-          <Pagina ancho="comun">
+          <Pagina ancho="ancha">
             <Parrafo>Cargando</Parrafo>
           </Pagina>
         }
@@ -185,8 +188,10 @@ export const ElNegocio: StoryObj<typeof Marco> = {
   render: () => (
     <ConNavegacion
       pestanas={[
+        // Cuatro con la cuenta, lo más que lleva la barra: «Inicio» llega al producto con R51.
+        { texto: "Inicio", href: "#inicio-del-negocio", icono: <IconoLista /> },
         { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin />, marcada: true },
-        { texto: "Su equipo", href: "#equipo", icono: <IconoUsuarios /> },
+        { texto: "Postulantes", href: "#postulantes", icono: <IconoBandeja /> },
       ]}
       accion={{ texto: "Publicar", href: "#publicar", icono: <IconoMas /> }}
       cuenta={{
@@ -196,8 +201,9 @@ export const ElNegocio: StoryObj<typeof Marco> = {
         icono: <IconoUsuario />,
         grupos: [
           [
-            { texto: "Mi cuenta", href: "#cuenta" },
-            { texto: "Buscar trabajo", href: "#avisos-publicos", icono: <IconoBuscar /> },
+            { texto: "Mi negocio", href: "#negocio", icono: <IconoTienda /> },
+            { texto: "Su equipo", href: "#equipo", icono: <IconoUsuarios /> },
+            { texto: "Mi cuenta", href: "#cuenta", icono: <IconoAjustes /> },
           ],
           [salir],
         ],
