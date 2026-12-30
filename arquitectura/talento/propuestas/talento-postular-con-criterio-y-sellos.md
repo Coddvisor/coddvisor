@@ -588,7 +588,10 @@ después de abrir el detalle de la postulación (la tarjeta sola no basta).
 Quedan fuera, de un lado y del otro de la cuenta: el aviso automático al
 cerrar, la respuesta en lote, «Cerrado por unos días» y los ★ que pasen de
 `proporcion_maxima_reserva`. En el avance de su postulación, la persona ve «El
-negocio revisó su postulación».
+negocio revisó su postulación». (Cambio del 30-dic-2026, R58, para la cifra pública
+de cómo responde el negocio, RF-TAL-65: la que terminó con el aviso cerrado sin una
+respuesta cuenta como sin respuesta, decidido por FA. Este sello, si se construye,
+parte de esa cifra.)
 
 **Fila «Cumple con su gente»: los confirman las personas que trabajaron ahí.**
 Debajo lleva «Lo dice su gente».
