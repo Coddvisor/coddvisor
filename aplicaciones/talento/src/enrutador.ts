@@ -12,6 +12,7 @@ import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
 import { casoDelEquipo, equipo, fichaDelEquipo, mensajeDelEquipo } from "./rutas/equipo.tsx";
 import { esperarAntesDeQuitarLaAnterior, inicio, portadaDelInicio } from "./rutas/inicio.tsx";
+import { inicioDelNegocio } from "./rutas/inicio-del-negocio.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { miNegocio } from "./rutas/mi-negocio.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
@@ -37,6 +38,7 @@ export const router = createRouter({
     cuenta,
     abrirNegocio,
     corregirRuc,
+    inicioDelNegocio,
     avisos,
     nuevoAviso,
     editarAviso,
