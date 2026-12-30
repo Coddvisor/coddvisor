@@ -3883,3 +3883,42 @@ trae 20 filas por vez.
 - Dado que abre Novedades, entonces el cupo de lecturas no baja ni se anota una vista.
 
 (Escrito el 30-dic-2026 con R56, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-66 Cada pantalla se ve como la maqueta que manda
+
+Ola: 5
+
+**La regla.** Las pantallas de quien busca trabajo, de quien visita y lo común a todas
+se ven como su par en `prototipos/talento/`, en el celular y en la computadora, en claro
+y en oscuro. Lo que la maqueta dibuja y Talento todavía no hace no se muestra ni se
+promete. Si la maqueta choca con una regla de accesibilidad, privacidad, una ley o la
+marca, gana la regla. Nada de lo que una pantalla ya hacía se pierde.
+
+El Inicio le habla a quien busca trabajo. En la computadora, el aviso elegido se lee al
+lado de la lista; en el celular, tocar un aviso abre su página. El pie dice qué es
+Talento y lleva a «Para negocios», al libro de reclamaciones y a «Privacidad» solo si
+esa página está publicada.
+
+**De fábrica.** Nada: es igual para todos. Los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dada una persona sin cuenta, cuando abre el Inicio, entonces su título habla de
+  conseguir trabajo, y los pasos para un negocio están en «Para negocios».
+- Dada una persona que entró y tiene postulaciones, entonces la portada la saluda por su
+  nombre y muestra la más avanzada; sin postulaciones, muestra un ejemplo que dice que lo
+  es, sin cifras de ningún negocio.
+- Dada una computadora, cuando toca un aviso de la lista, entonces lo lee al lado sin
+  dejar la lista, y «Atrás» vuelve al anterior; en un celular, abre su página.
+- Dada la tarjeta de un aviso, entonces muestra primero el sueldo y no dice qué negocio es.
+- Dada la ficha de un trabajo, entonces va sobre fondo claro y sigue teniendo reportar, la
+  razón social, el plazo para postular y qué verá el negocio.
+- Dado que la página de privacidad no está publicada, entonces el pie no la ofrece; dado
+  que sí, la ofrece.
+- Dada una función que Talento no tiene (guardar, buscar, fotos, mapa), entonces ninguna
+  pantalla muestra su botón ni su hueco.
+- Dado un ancho de 320 a 1440 px o la letra al doble, entonces nada se sale ni se corta, y
+  todo lo que se toca mide 48 px de alto.
+- Dada cualquiera de estas pantallas, entonces el JavaScript no pasa el techo de RF-TAL-27.
+
+(Escrito el 29-dic-2026 con R59, desde la maqueta de `prototipos/talento/`.)
