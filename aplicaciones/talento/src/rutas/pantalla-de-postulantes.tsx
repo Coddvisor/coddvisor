@@ -12,7 +12,6 @@ import {
   AvisoDeError,
   AvisoFijo,
   Boton,
-  ConIniciales,
   Eleccion,
   esClicSimple,
   FilaDeBotones,
@@ -21,7 +20,6 @@ import {
   IconoCandado,
   IconoUsuario,
   LineaDeTiempo,
-  ListaDeDatos,
   ListaDeFilas,
   ListaYDetalle,
   Pagina,
@@ -59,7 +57,6 @@ import {
   useState,
 } from "react";
 import { quienMira } from "../al-volver.ts";
-import { nombre } from "../catalogos.ts";
 import type { Respuesta } from "../cliente.ts";
 import { ConversacionDeLaPostulacion } from "../conversacion.tsx";
 import { useCuentaQueMira } from "../cuenta-que-mira.ts";
@@ -80,9 +77,10 @@ import {
   nadiePostulo,
 } from "../etapas.ts";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
-import { dia, diasDesde, fecha, frase, lista, numero } from "../formato.ts";
+import { dia, diasDesde, fecha, frase, numero } from "../formato.ts";
 import { RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { LoQueCuenta, QuienEs } from "../piezas/ficha-de-la-persona.tsx";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import {
   type DeLaPortada,
@@ -912,11 +910,9 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
   return (
     <>
       {copia?.nombre ? (
-        <ConIniciales nombre={copia.nombre}>
-          <Titulo nivel={2}>{copia.nombre}</Titulo>
-          {copia.distrito ? <Parrafo tono="suave">{copia.distrito}</Parrafo> : null}
+        <QuienEs copia={copia} comoTitulo>
           <Parrafo tono="suave">{frase(TARJETA, p.enviadaEn)}</Parrafo>
-        </ConIniciales>
+        </QuienEs>
       ) : (
         <Titulo nivel={2}>{frase(TARJETA, p.enviadaEn)}</Titulo>
       )}
@@ -956,16 +952,7 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
       />
       <Tarjeta>
         {copia ? (
-          <ListaDeDatos
-            datos={[
-              {
-                etiqueta: texto("talento.copia.oficios"),
-                valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
-              },
-              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
-              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
-            ]}
-          />
+          <LoQueCuenta copia={copia} cat={cat} enviada />
         ) : (
           <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
         )}
