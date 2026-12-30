@@ -177,6 +177,8 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     // Mi cuenta, Abrir su negocio, la invitación y Entrar no son de ningún lado.
     for (const camino of ["/cuenta", "/abrir-negocio", "/corregir-ruc", "/invitacion", "/entrar"])
       expect(de(camino)).toMatchObject({ lado: "ninguno", pestana: null });
+    // Inicio es la primera fila del negocio (RF-TAL-58).
+    expect(de("/negocio/inicio")).toMatchObject({ lado: "negocio", pestana: "inicio" });
     // Publicar y cambiar un aviso son parte de Mis avisos.
     for (const camino of ["/avisos", "/avisos/nuevo", "/avisos/$id"])
       expect(de(camino)).toMatchObject({ lado: "negocio", pestana: "mis_avisos" });
@@ -296,17 +298,17 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(hrefs(menuDeLaRuta(ruta("ninguno"), persona))).toEqual(["/", "/mis-postulaciones"]);
   });
 
-  it("RF-TAL-19, EX-26: el negocio ve Mis avisos y, si su papel lo deja, Postulantes y «Publicar»", () => {
+  it("RF-TAL-19, EX-26: el negocio ve Inicio, Mis avisos y, si su papel lo deja, Postulantes y «Publicar»", () => {
     const d = menuDeLaRuta(ruta("negocio"), duena);
     expect(d.lado).toBe("negocio");
-    expect(hrefs(d)).toEqual(["/avisos", "/postulantes"]);
+    expect(hrefs(d)).toEqual(["/negocio/inicio", "/avisos", "/postulantes"]);
     expect(d.accion?.href).toBe("/avisos/nuevo");
     const e = menuDeLaRuta(ruta("negocio"), encargada);
-    expect(hrefs(e)).toEqual(["/avisos", "/postulantes"]);
+    expect(hrefs(e)).toEqual(["/negocio/inicio", "/avisos", "/postulantes"]);
     expect(e.accion).toBeNull();
     // Quien no revisa postulantes no ve la fila (RF-TAL-49).
     const soloPublica = menuDeLaRuta(ruta("negocio"), { ...encargada, revisaPostulantes: false });
-    expect(hrefs(soloPublica)).toEqual(["/avisos"]);
+    expect(hrefs(soloPublica)).toEqual(["/negocio/inicio", "/avisos"]);
   });
 
   it("RF-TAL-59: con negocio se ve el del negocio, también en lo que vale para los dos; quien pasó a buscar trabajo ve el otro", () => {
@@ -359,7 +361,7 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
   });
 
   it("RF-TAL-59, RF-TAL-19: el logo lleva al inicio del lado de quien mira", () => {
-    expect(menuDeLaRuta(ruta("ninguno"), duena).inicio).toBe("/avisos");
+    expect(menuDeLaRuta(ruta("ninguno"), duena).inicio).toBe("/negocio/inicio");
     expect(menuDeLaRuta(ruta("ninguno"), duena, true).inicio).toBe("/");
     for (const quien of [VISITA, persona, null])
       expect(menuDeLaRuta(ruta("ninguno"), quien).inicio).toBe("/");
@@ -428,7 +430,7 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     const m = menuDeLaRuta(ruta("equipo"), { ...duena, revisaAvisos: true });
     expect(filas(m)).toEqual([
       [MI_PERFIL, MI_CUENTA],
-      [buscar, ["talento.menu.ir_a_mi_negocio", "/avisos"]],
+      [buscar, ["talento.menu.ir_a_mi_negocio", "/negocio/inicio"]],
     ]);
     // La portada vale para los dos lados: la fila dice que pasa a buscar trabajo.
     expect(m.cuenta[1]?.map((f) => f.pasaA)).toEqual(["persona", undefined]);
@@ -464,9 +466,13 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     };
     for (const quien of [VISITA, persona, revisora])
       expect(m.pestanas.length + m.porLlegar).toBe(lugares(quien));
-    // En una página que vale para los dos lados, a la dueña tampoco le salta nada (Mis avisos y Postulantes, R52).
+    // En una página que vale para los dos lados, a quien publica y no revisa tampoco le salta nada. A quien revisa
+    // postulantes le llega una pestaña más: son cuatro con Inicio (R51), y guardar cuatro movería la de los demás.
     const deLosDos = { ...ruta("persona", "avisos"), valeParaLosDos: true } as const;
-    expect(m.pestanas.length + m.porLlegar).toBe(menuDeLaRuta(deLosDos, duena).pestanas.length + 1);
+    const delNegocio = (de: Quien) => menuDeLaRuta(deLosDos, de).pestanas.length + 1;
+    const soloPublica = { ...duena, revisaPostulantes: false };
+    expect(m.pestanas.length + m.porLlegar).toBe(delNegocio(soloPublica));
+    expect(m.pestanas.length + m.porLlegar + 1).toBe(delNegocio(duena));
     // Al saberse quién mira, ya no falta nada.
     for (const quien of [VISITA, persona, duena])
       expect(menuDeLaRuta(ruta("persona", "avisos"), quien).porLlegar).toBe(0);

@@ -687,8 +687,8 @@
         <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('entrar')}</span><div><b>Con su cuenta de Google</b><p class="chico">${esc(duena.nombre)}</p><p class="chico medio">${esc(duena.correo)}</p><p class="chico medio">No usa contraseña: menos cosas que olvidar y menos que le puedan robar. Su correo de Google se cambia en Google.</p></div></div></section>
         <section class="tarjeta bloque"><h2 id="su-negocio-titulo" tabindex="-1">Su negocio</h2>
           <div class="tarjeta-plana lista"><a class="fila-p" href="#mi-negocio"><div><b>Mi negocio</b><p class="chico medio">${esc(C.E.fichas[n.id].nombre)}</p></div>${ic('der')}</a></div>
-          <p class="chico medio">${sinLocales ? 'Su negocio no tiene locales. Sume un local para publicar avisos.' : 'Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».'}</p>
-          <div class="fila-botones">${sinLocales ? `<button class="btn btn-1" data-accion="sede-nueva">${ic('mas')}Sumar un local</button><a class="btn btn-2" href="#mis-avisos">Mis avisos</a>` : '<a class="btn btn-1" href="#mis-avisos">Mis avisos</a>'}</div></section>
+          <p class="chico medio">${sinLocales ? 'Su negocio no tiene locales. Sume un local para publicar avisos.' : 'Su negocio ya está registrado. En «Inicio» ve lo que hay por resolver.'}</p>
+          <div class="fila-botones">${sinLocales ? `<button class="btn btn-1" data-accion="sede-nueva">${ic('mas')}Sumar un local</button><a class="btn btn-2" href="#mis-avisos">Mis avisos</a>` : '<a class="btn btn-1" href="#panel">Ir a Inicio</a>'}</div></section>
         <section class="tarjeta bloque"><h2>Si busca trabajo</h2><p>Arme su perfil una vez y postule a los trabajos que le interesen.</p>
           <div class="fila-botones"><a class="btn btn-2" href="#perfil">${ic('usuario')}Mi perfil</a><a class="btn btn-2" href="#postulaciones">${ic('enviar')}Mis postulaciones</a></div></section>
         ${apariencia()}

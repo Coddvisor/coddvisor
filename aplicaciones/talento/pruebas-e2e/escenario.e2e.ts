@@ -2,6 +2,7 @@
 // siempre y comprueba que quedó todo: el aviso de 120 caracteres con varias opciones, una postulación en cada
 // situación, una entrevista aceptada y una conversación.
 import { texto } from "@coddvisor/textos";
+import { texto as delNegocio } from "@coddvisor/textos/negocio";
 import { expect, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, PUESTO_LARGO, sembrarEscenario, toca } from "./escenario.ts";
 
@@ -51,6 +52,23 @@ test("RF-TAL-12 y EX-08: el escenario deja el aviso largo, una postulación en c
     await otra.context().close();
   }
 
+  // RF-TAL-58: Inicio dice lo mismo que la base, con su próxima entrevista y su primer nombre.
+  const inicio = (clave: string, datos?: Record<string, string>) =>
+    delNegocio(`talento.inicio_del_negocio.${clave}`, datos);
+  const cifras = page.getByRole("list", { name: inicio("cifras") }).getByRole("listitem");
+  const cosas = page.getByRole("list", { name: inicio("por_resolver") }).getByRole("listitem");
+  await page.goto("/negocio/inicio");
+  await expect(cifras.nth(0)).toContainText(`${inicio("abiertos")}1`);
+  await expect(cifras.nth(1)).toContainText(`${inicio("nuevos")}1`);
+  const [primerNombre] = e.postulaciones.meInteresa.persona.name.split(" ");
+  await expect(cifras.nth(2)).toContainText(
+    new RegExp(`1La próxima: \\d{2}/\\d{2}/\\d{4}, 10:30, ${primerNombre}$`),
+  );
+  await expect(cosas).toHaveCount(2);
+  await expect(cosas.nth(0)).toContainText(inicio("esperan.una"));
+  await expect(cosas.nth(1)).toContainText(inicio("escribieron.una"));
+  await expect(page.getByRole("main")).toContainText(`4${inicio("postularon.varias")}`);
+
   // RF-TAL-51: el enlace que da Mis avisos abre ese aviso a quien no tiene cuenta.
   await page.goto("/avisos");
   const fila = page.getByRole("row").filter({ hasText: e.puesto });
@@ -81,4 +99,19 @@ test("RF-TAL-12 y EX-08: el escenario deja el aviso largo, una postulación en c
     fila.getByRole("link", { name: texto("talento.avisos.postularon", { n: "4" }) }),
   ).toBeVisible();
   await expect(espera).toHaveCount(0);
+
+  // RF-TAL-58: en Inicio ese renglón ya no está; queda quien le escribió.
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: inicio("titulo") })
+    .click();
+  await expect(cifras.nth(1)).toContainText(`${inicio("nuevos")}0`);
+  await expect(cosas).toHaveCount(1);
+  await expect(cosas).toContainText(inicio("escribieron.una"));
+
+  // El botón de «Su negocio», en Mi cuenta, también llega a Inicio (RF-TAL-58).
+  await page.goto("/cuenta");
+  await expect(
+    page.getByRole("link", { name: texto("talento.cuenta.ir_a_inicio"), exact: true }),
+  ).toHaveAttribute("href", "/negocio/inicio");
 });

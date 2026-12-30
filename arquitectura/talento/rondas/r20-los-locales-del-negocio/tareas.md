@@ -43,18 +43,21 @@ R8 T23, y T13 a R26 y a R8 T33. Cada tarea empieza por su prueba, que falla.
   Hecho cuando: pasa la prueba del servidor, que comprueba la cabecera de
   caché de esa lista y que el resto de las rutas del local no se guardan, y un
   país sin lista responde vacío. (hecha por FA, 2026-12-22)
-- [ ] T7 Elegir el distrito al registrar el negocio y al sumar un local; el
+- [ ] T7 (R60, 29-dic-2026: la pieza para elegir el distrito la hace R60; aquí queda usarla al registrar el negocio.)
+  Elegir el distrito al registrar el negocio y al sumar un local; el
   texto del primer local; «Complete este dato» se va al escribir.
   Necesita: T2, T3, T5, T6. Cumple: RF-TAL-02, RF-TAL-32.
   Hecho cuando: pasa la prueba de navegador del registro, también cuando la
   lista no carga.
-- [ ] T8 Nombre único entre los locales activos, en la segunda migración del
+- [ ] T8 **La hace R60** (29-dic-2026); aquí no se hace.
+  Nombre único entre los locales activos, en la segunda migración del
   núcleo. Necesita: T4. Cumple: RF-TAL-32.
   Hecho cuando: pasa la prueba de nombre repetido, también con espacios y
   mayúsculas, y la de un negocio con dos locales del mismo nombre y otro con
   tres, donde el más antiguo conserva el suyo y a los demás se les suma « (2)»
   y « (3)».
-- [ ] T9 Las puertas para listar y corregir un local. Necesita: T4.
+- [ ] T9 **La hace R60** (29-dic-2026); aquí no se hace.
+  Las puertas para listar y corregir un local. Necesita: T4.
   Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas de corregir, mismo pedido repetido, dos
   personas, local ajeno y encargado rechazado.
@@ -69,12 +72,14 @@ R8 T23, y T13 a R26 y a R8 T33. Cada tarea empieza por su prueba, que falla.
   Hecho cuando: pasan sus pruebas, incluidas las tres vueltas del aviso vencido
   o pausado en un local quitado (publicar, renovar, reanudar), y el aviso
   vencido no impide quitar.
-- [ ] T12 Vetos de citas: la cita en el local frena cambiar la dirección y
+- [ ] T12 (R60, 29-dic-2026: el veto al corregir lo hace R60; aquí queda el de quitar.)
+  Vetos de citas: la cita en el local frena cambiar la dirección y
   quitar, y no frena el nombre; la llamada no frena nada; no se cita en un
   local quitado. Antes: R8 T23 unida. Necesita: T10. Cumple: RF-TAL-32.
   Hecho cuando: pasan sus pruebas y las de la primera entrevista siguen sin
   cambios.
-- [ ] T13 Al corregir el distrito, pasa al aviso publicado y a las
+- [ ] T13 **La hace R60** (29-dic-2026), de otra forma: su decisión 5; aquí no se hace.
+  Al corregir el distrito, pasa al aviso publicado y a las
   postulaciones en curso, con el de antes. Parte del cuerpo de
   `empleo.mi_postulacion` que deje la última que se una, R26 o la T33 de R8, y
   conserva lo de las dos. El distrito de antes se guarda solo a quien aceptó
@@ -89,16 +94,19 @@ R8 T23, y T13 a R26 y a R8 T33. Cada tarea empieza por su prueba, que falla.
   Necesita: T9. Cumple: RF-TAL-32, RF-TAL-07, RF-TAL-31.
   Hecho cuando: pasan las pruebas de lo público con provincia, sin gastar
   publicación, y del antes y ahora, y las de R26 siguen pasando.
-- [ ] T14 Dos a la vez, en PostgreSQL: cita o publicación contra corregir y
+- [ ] T14 (R60, 29-dic-2026: las carreras de corregir las hace R60; aquí quedan las de quitar.)
+  Dos a la vez, en PostgreSQL: cita o publicación contra corregir y
   quitar; dos quitan los dos últimos. Necesita: T11, T12. Cumple: RF-TAL-32.
   Hecho cuando: las pruebas de carreras pasan.
-- [ ] T15 El uso de un local (citas en el local, sin las llamadas) y las rutas
+- [ ] T15 (R60, 29-dic-2026: listar y corregir los hace R60; aquí quedan quitar y reactivar.)
+  El uso de un local (citas en el local, sin las llamadas) y las rutas
   para listar, corregir, quitar y reactivar. Va después de T13: sin ella,
   quien ya postuló leería como aceptado el distrito corregido.
   Necesita: T10, T11, T12, T13.
   Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas del servidor con sus 403 y 404.
-- [ ] T16 La pantalla «Sus locales» y su fila en el menú; la pantalla de
+- [ ] T16 (Cambio del 29-dic-2026, R60, decidido por FA: no hay página aparte. Aquí queda quitar y reactivar dentro de Mi negocio.)
+  La pantalla «Sus locales» y su fila en el menú; la pantalla de
   integrantes y la de la cuenta quitan su lista y enlazan. Necesita: T1, T3,
   T7, T13, T15. Cumple: RF-TAL-32.
   Hecho cuando: la prueba de navegador suma, corrige, quita y reactiva, y cada
@@ -109,7 +117,8 @@ R8 T23, y T13 a R26 y a R8 T33. Cada tarea empieza por su prueba, que falla.
   Necesita: T3, T7, T15. Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas de navegador de dos locales sin marcar, uno
   solo y lo escrito que se conserva.
-- [ ] T18 Lo que lee quien postuló cuando cambió el distrito, y la marca de
+- [ ] T18 (R60, 29-dic-2026: lo que lee quien postuló lo hace R60; aquí queda la marca de local quitado.)
+  Lo que lee quien postuló cuando cambió el distrito, y la marca de
   local quitado. Antes: R12 S5 (#548) y R26 unidas. Necesita: T13, T16.
   Cumple: RF-TAL-32.
   Hecho cuando: la prueba de navegador lee el antes y el ahora.
