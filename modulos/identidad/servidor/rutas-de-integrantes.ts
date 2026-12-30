@@ -49,7 +49,7 @@ export interface DependenciasDeIntegrantes {
 }
 
 export interface Fallo {
-  readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 422 | 503;
+  readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 422 | 429 | 503;
   readonly clave: string;
   /** El dato que lleva la frase; nunca un dato de una persona ni el mensaje de la base. */
   readonly detalle?: readonly string[];
@@ -63,7 +63,7 @@ export class SinMembresia extends Error {
 }
 
 /** Un instante como lo escribe la base en el detalle de un error. */
-const INSTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+export const INSTANTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /** El fallo de un error de la base, o null si es del servidor (500). El mensaje de la base nunca sale. */
 export function falloDeIdentidad(e: unknown): Fallo | null {

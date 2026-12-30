@@ -376,4 +376,26 @@ describe("RNF-SEG-02: la función trabajos lee su entorno", () => {
     ).toThrow("TRABAJOS_NEGOCIOS_POR_REVISAR");
     expect(LOTES_DEL_TRABAJADOR.vueltasDeAnonimizar).toBe(1);
   });
+
+  it("RF-TAL-52: sin lo del correo de las invitaciones arranca igual; vacío es lo mismo que no estar", () => {
+    const minimo = { BASE_DE_DATOS_URL_TRABAJOS: url, TRABAJOS_SECRETO: secreto };
+    const vacio = leer({
+      ...minimo,
+      CORREO_DEL_EQUIPO_LLAVE: " ",
+      CORREO_DEL_EQUIPO_DIRECCION: "",
+      TALENTO_ORIGEN: "",
+      TALENTO_PAIS: "",
+    });
+    for (const e of [leer(minimo), vacio])
+      expect([
+        e.CORREO_DEL_EQUIPO_LLAVE,
+        e.CORREO_DEL_EQUIPO_DIRECCION,
+        e.TALENTO_ORIGEN,
+        e.TALENTO_PAIS,
+      ]).toEqual([undefined, undefined, undefined, undefined]);
+    // Uno mal escrito sí la detiene, y no dice su valor.
+    expect(() => leer({ ...minimo, TALENTO_ORIGEN: "http://malo.example.com" })).toThrow(
+      /^(?!.*malo).*TALENTO_ORIGEN/,
+    );
+  });
 });

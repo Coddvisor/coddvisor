@@ -40,6 +40,16 @@ describe("destinatarios", () => {
     assert.match(resend?.que_recibe ?? "", /Nunca su nombre/);
   });
 
+  // R44: las invitaciones al equipo de Coddvisor. También, antes del primer correo.
+  it("RNF-PRI-03: Resend dice que recibe las invitaciones al equipo, con el nombre de quien invita y de quien fue invitado", () => {
+    const resend = lista.destinatarios.find((d) => d.empresa === "Resend");
+    assert.match(resend?.para ?? "", /invitación al equipo de Coddvisor \(RF-TAL-52\)/);
+    assert.match(
+      resend?.que_recibe ?? "",
+      /De una invitación: el correo y el nombre de la persona invitada, el nombre de quien la invita/,
+    );
+  });
+
   it("RNF-PRI-03: cada destinatario dice para qué, qué recibe y en qué país", () => {
     for (const d of lista.destinatarios) {
       for (const campo of ["para", "que_recibe", "pais", "desde"] as const)
