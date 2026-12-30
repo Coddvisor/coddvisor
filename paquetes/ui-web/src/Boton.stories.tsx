@@ -1,11 +1,11 @@
 // Los botones: el principal (uno por vista), el secundario, el enlace, el discreto, ocupado
 // y apagado. Los textos de las historias son de muestra: las pantallas usan el catálogo.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Boton, BotonEnlace } from "./Boton.tsx";
 import { CampoDeTexto, Casilla } from "./Campos.tsx";
 import { Formulario } from "./Composicion.tsx";
-import { IconoEntrar, IconoSalir } from "./Iconos.tsx";
+import { IconoEntrar, IconoQuitar, IconoSalir } from "./Iconos.tsx";
 
 const meta: Meta<typeof Boton> = {
   title: "Botones/Boton",
@@ -28,6 +28,10 @@ export const Discreto: Historia = {
       <BotonEnlace intent="discreto" icono={<IconoEntrar />} href="#entrar">
         Entrar con otra cuenta
       </BotonEnlace>
+      <br />
+      <Boton intent="discreto" icono={<IconoQuitar />}>
+        Quitar
+      </Boton>
     </>
   ),
 };
@@ -40,6 +44,30 @@ export const ConIcono: Historia = {
 export const ConIconoOcupado: Historia = {
   args: { intent: "principal", ancho: "completo", icono: <IconoEntrar />, cargando: true },
 };
+
+/** La espera corre sola hasta cero, y ahí el botón se puede tocar. */
+function Esperando() {
+  const [faltan, setFaltan] = useState(3);
+  const [toques, setToques] = useState(0);
+  useEffect(() => {
+    if (faltan === 0) return;
+    const reloj = setTimeout(() => setFaltan((n) => n - 1), 1000);
+    return () => clearTimeout(reloj);
+  }, [faltan]);
+  return (
+    <>
+      <Boton
+        intent="enlace"
+        espera={faltan > 0 ? `Puede pedir otro en 0:0${faltan}` : undefined}
+        onClick={() => setToques((n) => n + 1)}
+      >
+        Enviarme otro código
+      </Boton>
+      <p>Toques: {toques}.</p>
+    </>
+  );
+}
+export const ConEspera: Historia = { render: () => <Esperando /> };
 
 /** Se queda trabajando: cuenta cuántas veces se envió o se marcó. */
 function Trabajando() {

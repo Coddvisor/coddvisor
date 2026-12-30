@@ -8,6 +8,10 @@ La base dice en qué etapa está cada postulación y cuántas hay; la web solo l
 dibuja, con el diseño aprobado. No hay tablas, ajustes ni dependencias nuevas,
 nada baja al teléfono y nada toca dinero.
 
+**Cambio del 30-dic-2026.** La pantalla se rehace como `prototipos/talento/`, por
+pedido de FA. Son las decisiones 9 a 12, que reemplazan a la 7, y las tareas T18
+a T25.
+
 ## Lo que se construye
 
 | Qué | Dónde | Cumple |
@@ -21,6 +25,16 @@ nada baja al teléfono y nada toca dinero.
 | Las columnas, la lista por etapa y «Responder» | `aplicaciones/talento/src/rutas/postulaciones.tsx` y sus piezas | RF-TAL-49, EX-04, EX-08 |
 | «Postulantes» en el menú y la página `/postulantes` | `aplicaciones/talento/src/menu.ts` y su ruta | RF-TAL-49, EX-22 |
 | La maqueta al día, los textos y la página del módulo | `prototipos/talento-rediseno/`, `talento.json`, `arquitectura/modulos/empleo.md` | RF-TAL-49, EX-22 |
+
+Lo que suma el cambio del 30-dic-2026:
+
+| Qué | Dónde | Cumple |
+|---|---|---|
+| `empleo.postulaciones_del_aviso` y `empleo.postulantes_por_etapa` devuelven además los toques posibles y, de lo ya abierto, el distrito y la experiencia de la copia | Una migración en `migraciones-talento-comunidad/` | RF-TAL-10, RF-TAL-12, RF-TAL-49 |
+| La fila de la lista suma `toques`, `distrito` y `experiencia`, optativos | `modulos/empleo/contratos/`, `modulos/empleo/servidor/` | RF-TAL-10, RF-TAL-49 |
+| `Tablero`: el color de cada columna, que sale de los tokens | `paquetes/ui-web`, `paquetes/ui-recetas`, `paquetes/tokens` | EX-08, EX-18 |
+| El encabezado del aviso, las tarjetas y las etapas del celular | `aplicaciones/talento/src/rutas/pantalla-de-postulantes.tsx` y sus piezas | RF-TAL-49, EX-22 |
+| La misma pantalla en la maqueta del rediseño, para que no haya dos | `prototipos/talento-rediseno/` | RF-TAL-49 |
 
 | Ruta | Devuelve |
 |---|---|
@@ -70,7 +84,8 @@ nada baja al teléfono y nada toca dinero.
      lista llena el selector.
    - Se descartó: elegir en la web con Mis avisos. R31 la parte en páginas, y el
      menú elegiría mal sin que nadie lo note.
-7. **«Responder» desde la tarjeta pregunta lo mismo que la ficha.**
+7. **«Responder» desde la tarjeta pregunta lo mismo que la ficha.** (Reemplazada
+   por la 9 el 30-dic-2026.)
    - Se decidió: al tocarlo se lee el seguimiento, que no gasta lecturas y trae la
      versión y la entrevista. Se usa la misma pieza de la ficha, con su pregunta
      si la respuesta cancela una entrevista.
@@ -82,6 +97,28 @@ nada baja al teléfono y nada toca dinero.
      aviso. Quien busca trabajo no la baja.
    - Se rompe si: aun así pasa el techo de peso (RF-TAL-27). El techo no sube: la
      web de esta ronda espera a R25.
+
+9. **Un botón por respuesta en la tarjeta, como el modelo.**
+   - Se decidió: el servidor dice en cada fila qué toques quedan, y la web dibuja
+     esos y ninguno más. Al tocar uno se lee el seguimiento, como hoy: si cambió,
+     lo dice. Pregunta solo si pide motivo o si cancela una entrevista.
+   - Se descartó: que la web sepa qué toques tiene cada etapa. Es una regla del
+     catálogo y cambiaría sin que ella se entere.
+   - Se rompe si: alguien toca sin querer. «Me interesa» y «Para la próxima» salen
+     al primer toque, igual que en la ficha; «Esta vez no» siempre pregunta.
+10. **El distrito y la experiencia salen con la regla del nombre.**
+    - Se decidió: los mismos dos candados. Solo de lo que el negocio ya abrió, y
+      fuera al retirarse, bloquear o pedir el olvido.
+    - Se rompe si: otra puerta los entrega. `salida-vista-anotada` suma los dos.
+11. **El encabezado claro es de esta pantalla.**
+    - Se decidió: no toca la portada de las demás. FA decide aparte si vale para
+      todo Talento.
+    - Cerrar el aviso usa la misma operación y la misma pregunta que Mis avisos.
+      Compartir es un enlace con el puesto y la dirección pública, sin datos de
+      nadie.
+12. **Contratados y las cifras tienen su lugar previsto, no un hueco.** Las columnas
+    salen de las etapas que manda el servidor: cuando R54 sume la suya, aparece en
+    su orden sin tocar la pantalla.
 
 ## Pruebas
 
@@ -100,6 +137,12 @@ nada baja al teléfono y nada toca dinero.
 | El orden dentro de la etapa y la suma total | Servidor, `nada-automatico.test.ts` |
 | A qué aviso lleva el menú, los empates y ninguno | Servidor, `postulantes-del-menu.test.ts` (nueva) |
 | El recorrido de Rosa, con teclado, a 375 y a 1280 px, y con un servidor viejo | Punta a punta, `postulantes-por-etapa.e2e.ts` (nueva) |
+
+| Cambio del 30-dic-2026: los toques de cada fila son los de la ficha, en cada situación | Base, `postulantes-por-etapa.test.ts` |
+| Sin abrir, sin distrito ni experiencia; retirada, bloqueada u olvidada, tampoco | Base, `leer-postulaciones.test.ts` |
+| Abre en columnas; responder con cada botón; «Esta vez no» pide motivo; sin abrir, solo «Abrir» | Punta a punta, `postulantes-por-etapa.e2e.ts` |
+| El título, compartir y cerrar, con el aviso publicado, cerrado y sin permiso | La misma |
+| Maqueta y pantalla lado a lado, a 1440 y a 375 px, en claro y en oscuro | `comparar`, con el visto bueno de FA |
 
 **Las que no se enterarían solas** y se amplían en la misma tarea: en el servidor,
 `postulaciones`, `nada-automatico` y `salida-aislamiento`; en la base,
@@ -121,6 +164,8 @@ nada baja al teléfono y nada toca dinero.
   esperan en 717 y 723.
 - **Seis columnas en una pantalla de 1024 px** pueden no caber: el tablero corre
   hacia el lado, y la página no.
+- **Botones chicos.** Los del modelo miden menos de lo que pide EX-18. Aquí se tocan
+  igual de fácil que los demás de Talento, aunque la tarjeta crezca un poco.
 - **Sin internet:** la pantalla dice que no pudo leer y ofrece reintentar. Una
   respuesta que no salió no mueve la tarjeta.
 

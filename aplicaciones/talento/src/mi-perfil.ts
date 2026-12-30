@@ -1,6 +1,6 @@
-// El perfil de quien busca trabajo (RF-TAL-08): leerlo, saber si le falta algo para postular y lo que quedó escrito sin
-// guardar. Lo usan la ruta de Mi perfil (rutas/perfil.tsx), su pantalla, que baja aparte (RF-TAL-27), postular y la
-// cuenta.
+// Leer Mi perfil y lo que se escribe en él sin guardar (RF-TAL-08). Va aparte de su pantalla, que baja sola
+// (rutas/pantalla-de-perfil.tsx): postular pregunta si el perfil está completo, y salir de la cuenta borra lo
+// escrito, sin descargar la pantalla.
 import type { MiPerfil, Perfil } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { redirect } from "@tanstack/react-router";
@@ -9,8 +9,9 @@ import { avisarSiQueda } from "./lo-escrito.ts";
 import type { Escrito, Guardado } from "./perfil-escrito.ts";
 import { conAviso } from "./regreso.ts";
 
-/** Lo que postular pide del perfil, por el nombre de su campo. */
+/** Lo que postular pide del perfil, por el nombre de su campo (RF-TAL-08). */
 export const PARA_POSTULAR = ["nombre", "fechaNacimiento", "distrito", "celular"] as const;
+export type ParaPostular = (typeof PARA_POSTULAR)[number];
 
 /** Si el perfil tiene lo que postular pide. */
 export const perfilCompleto = (p: Perfil | null): p is Perfil =>
@@ -28,41 +29,36 @@ export async function miPerfil(aviso?: string): Promise<Perfil | null> {
 /** De quién es la sesión ahora mismo: otra pestaña pudo cambiarla. */
 export const quienEntro = () => pedir<CuentaActual>("/api/cuenta", { sinCache: true });
 
-export const CAMPOS = [
-  "nombre",
-  "fechaNacimiento",
-  "distrito",
-  "celular",
-  "presentacion",
-  "experiencia",
-] as const;
-export type Formulado = Escrito<(typeof CAMPOS)[number]>;
-export type EnElServidor = Guardado<(typeof CAMPOS)[number]>;
-
 /** Lo que la persona escribió y todavía no guardó, con lo guardado sobre lo que escribía. */
-interface Borrador {
+export interface Borrador {
   readonly cuenta: string;
-  readonly escrito: Formulado;
-  readonly sobre: EnElServidor;
+  readonly escrito: Escrito;
+  readonly sobre: Guardado;
 }
 
 /** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
 let borrador: Borrador | null = null;
-
 avisarSiQueda(() => borrador !== null);
 
-export const elBorrador = (): Borrador | null => borrador;
+/** El de esa cuenta. En una computadora compartida puede haber ya uno de otra: ese no se lee ni se toca. */
+export const elBorrador = (cuenta: string): Borrador | null =>
+  borrador?.cuenta === cuenta ? borrador : null;
 
-export function guardarBorrador(nuevo: Borrador): void {
+export function guardarBorrador(nuevo: Borrador) {
   borrador = nuevo;
 }
 
-/** Al guardar, al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
-export function olvidarBorrador() {
-  borrador = null;
+/** Lo de esa cuenta ya se guardó: no queda. Lo que otra esté escribiendo, sí. */
+export function soltarBorrador(cuenta: string) {
+  if (borrador?.cuenta === cuenta) borrador = null;
 }
 
-/** Lo escrito es de quien lo escribió: si entró otra cuenta, no queda. */
-export function soloElBorradorDe(cuenta: string): void {
+/** Entró esa cuenta: lo que escribió otra no queda. */
+export function soloElBorradorDe(cuenta: string) {
   if (borrador?.cuenta !== cuenta) borrador = null;
+}
+
+/** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
+export function olvidarBorrador() {
+  borrador = null;
 }

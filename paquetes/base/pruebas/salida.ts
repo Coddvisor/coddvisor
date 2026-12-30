@@ -12,6 +12,7 @@ import {
   aceptar,
   avisoVisible,
   conAppQueVale,
+  consentimiento,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -38,6 +39,18 @@ import { elMedio, medioDeFabrica, medios, sembrar } from "./tesoreria.ts";
 /** Una cadena que no aparece en ningún otro dato de la base. */
 export const marca = (que: string) => `${que} ${crypto.randomUUID().slice(0, 8)}`;
 
+/**
+ * Un nombre cuya primera palabra ya reconoce a la persona: una puerta que entrega solo el primer nombre (Inicio,
+ * RF-TAL-58) se ve igual que una que lo entrega entero.
+ */
+const nombreConMarca = () =>
+  `Nombre${crypto.randomUUID().slice(0, 8)} Apellido${crypto.randomUUID().slice(0, 8)}`;
+
+/** La primera palabra de un nombre, como la recorta empleo.proxima_entrevista_del_negocio. */
+export const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
+/** Lo que sigue a la primera palabra: ninguna puerta lo entrega suelto. */
+export const apellido = (nombre: string) => nombre.split(" ").at(-1) ?? nombre;
+
 /** Un celular de nueve cifras que no se repite entre corridas. */
 const celularNuevo = () => `9${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
@@ -58,7 +71,7 @@ export async function postulante(db: PGlite): Promise<Postulante> {
   const p: Postulante = {
     cuenta,
     correo,
-    nombre: marca("Nombre"),
+    nombre: nombreConMarca(),
     presentacion: marca("Presentacion"),
     experiencia: marca("Experiencia"),
     celular: celularNuevo(),
@@ -80,6 +93,8 @@ export const marcasDe = (p: Postulante, ...mas: string[]) => [
   p.cuenta,
   p.correo,
   p.nombre,
+  primerNombre(p.nombre),
+  apellido(p.nombre),
   p.presentacion,
   p.experiencia,
   p.celular,
@@ -556,6 +571,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
     camino: {
       ids,
+      consentimiento: await consentimiento(db),
       textos: await textosDelCamino(db, a, {
         p_correo: `nueva-${crypto.randomUUID()}@example.com`,
         p_token_resumen: resumen(enlaceDeA.token),
@@ -802,6 +818,8 @@ export interface Camino {
   listas: Readonly<Record<string, readonly string[]>>;
   /** Los valores jsonb, por nombre del parámetro. */
   jsonb: Readonly<Record<string, string>>;
+  /** La versión del consentimiento que rige: con otra, nadie postula. */
+  consentimiento: number;
 }
 
 const esCursor = (nombre: string) => /despues|cursor/.test(nombre);
@@ -829,6 +847,7 @@ function valor(
   if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
   // Los minutos sin uso de la sesión: uno de la lista corta del rol del barrido (RF-NEG-13).
   if (f.funcion === "identidad.cambiar_tiempo_de_sesion" && nombre === "p_minutos") return 60;
+  if (nombre === "p_consentimiento") return c.consentimiento;
   // Desde qué año trabaja el negocio: uno que ya llegó (R46).
   if (nombre === "p_desde_anio") return 2014;
   if (["integer", "bigint", "smallint"].includes(tipo))

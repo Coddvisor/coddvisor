@@ -66,8 +66,14 @@ export async function negocioNuevo(
   return { negocio, cuenta, local };
 }
 
-/** Una membresía activa de otra cuenta en el negocio, con un rol de fábrica (sin local: en todo el negocio). */
-export async function integrante(db: PGlite, g: Negocio, rol: string): Promise<string> {
+/** Una membresía activa de otra cuenta en el negocio, con un rol de fábrica (sin local, en todo el negocio). */
+export async function integrante(
+  db: PGlite,
+  g: Negocio,
+  rol: string,
+  /** Solo en ese local; vacío, en todo el negocio. */
+  local: string | null = null,
+): Promise<string> {
   const cuenta = await cuentaDePrueba(db);
   const m = crypto.randomUUID();
   const principal = await columnaVigente(db, "identidad.membresia", "es_principal", "principal");
@@ -76,10 +82,22 @@ export async function integrante(db: PGlite, g: Negocio, rol: string): Promise<s
     [g.negocio, m, cuenta],
   );
   await db.query(
-    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, $3)",
-    [g.negocio, m, rol],
+    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id) values ($1, gen_random_uuid(), $2, $3, $4)",
+    [g.negocio, m, rol, local],
   );
   return cuenta;
+}
+
+/** Otro local activo del mismo negocio. */
+export async function otroLocal(db: PGlite, g: Negocio, zona = "UTC"): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.query(
+    `insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, zona_horaria)
+       select tenant_id, $2, empresa_id, 'Segundo local', 'Calle 2', 'Distrito 2', $4
+         from nucleo.establecimiento where tenant_id = $1 and id = $3`,
+    [g.negocio, id, g.local, zona],
+  );
+  return id;
 }
 
 async function enContexto<T>(db: PGlite, abrir: () => Promise<void>, fn: () => Promise<T>) {
@@ -686,14 +704,4 @@ export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
       -- El de los negocios de prueba (negocioNuevo): con la lista cargada, su código tiene que estar.
       union all select 'XA', 'XA-01', 'Distrito', 'Distrito, XA', '{}'::text[], 'Lista de prueba', '2026-01-01'::date;
   `);
-}
-
-/** Un texto de consentimiento que deja enviar lo elegido de las listas, y que rige desde ya. */
-export async function consentimientoConLoElegido(db: PGlite): Promise<number> {
-  const r = await db.query<{ n: number }>(
-    `insert into empleo.consentimiento_version (numero, clave_de_texto, vigente_desde, incluye_lo_elegido)
-       select max(numero) + 1, 'talento.consentimiento.v' || (max(numero) + 1), now(), true from empleo.consentimiento_version
-     returning numero as n`,
-  );
-  return r.rows[0]?.n as number;
 }

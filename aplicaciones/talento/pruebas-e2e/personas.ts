@@ -7,6 +7,22 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R47: entrar con el correo y un código (entrar-con-correo.e2e.ts). Cada caso, su correo: hay que esperar
+  // un minuto entre dos códigos al mismo.
+  codigoNace: { correo: "nace-con-un-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoDelAviso: { correo: "viene-de-un-aviso@example.com", nombre: "Rosa Quispe" },
+  codigoCambiaDeLado: { correo: "cambia-de-lado@example.com", nombre: "Rosa Quispe" },
+  codigoVuelve: { correo: "vuelve-a-su-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoSeEquivoca: { correo: "se-equivoca-de-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoPideOtro: { correo: "pide-otro-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoEnFacebook: { correo: "entra-desde-facebook@example.com", nombre: "Rosa Quispe" },
+  codigoInvitado: { correo: "invitado-con-codigo@example.com", nombre: "Ayudante de Prueba" },
+  codigoDuenaQueInvita: {
+    correo: "duena-que-invita-con-codigo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  codigoYGoogle: { correo: "con-codigo-y-con-google@example.com", nombre: "Rosa Quispe" },
+  codigoDelEquipo: { correo: "del-equipo-con-codigo@example.com", nombre: "Equipo de Prueba" },
   // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
   portadaSinEsperar: {
     correo: "persona-con-la-portada-demorada@example.com",
@@ -544,6 +560,37 @@ export const PERSONAS = {
     correo: "persona-retirada-de-las-cinco@example.com",
     nombre: "Persona Retirada",
   },
+  // R45: el recorrido de Carlos y Rosa con Mi perfil a toques (perfil-a-toques.e2e.ts).
+  carlos: { correo: "carlos-del-perfil@example.com", nombre: "Carlos Prueba" },
+  perfilDeAntes: { correo: "persona-con-perfil-de-antes@example.com", nombre: "Persona de Antes" },
+  perfilSinListas: { correo: "persona-sin-las-listas@example.com", nombre: "Persona de Prueba" },
+  perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
+  perfilConDistritos: { correo: "persona-con-distritos@example.com", nombre: "Persona de Prueba" },
+  perfilSinDistritos: { correo: "persona-sin-distritos@example.com", nombre: "Persona de Prueba" },
+  perfilConSieteOficios: {
+    correo: "persona-con-siete-oficios@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilTardio: { correo: "persona-con-guardado-tardio@example.com", nombre: "Persona de Prueba" },
+  perfilMientrasTanto: {
+    correo: "persona-mientras-tanto@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilQueSigue: {
+    correo: "persona-que-sigue-escribiendo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilAMedias: {
+    correo: "persona-con-trabajo-a-medias@example.com",
+    nombre: "Persona de Prueba",
+  },
+  duenaRosa: { correo: "rosa-de-la-panaderia@example.com", nombre: "Rosa Prueba" },
+  equipoRosa: { correo: "equipo-de-rosa@example.com", nombre: "Equipo de Prueba" },
+  enviadaRosa: { correo: "persona-enviada-de-rosa@example.com", nombre: "Persona Enviada" },
+  interesaRosa: { correo: "persona-interesa-de-rosa@example.com", nombre: "Persona Interesa" },
+  proximaRosa: { correo: "persona-proxima-de-rosa@example.com", nombre: "Persona Proxima" },
+  noSigueRosa: { correo: "persona-no-sigue-de-rosa@example.com", nombre: "Persona No Sigue" },
+  retiradaRosa: { correo: "persona-retirada-de-rosa@example.com", nombre: "Persona Retirada" },
   // R46, RF-TAL-54: Mi negocio, su vista en el aviso y el cambio que lee el equipo.
   duenaMiNegocio: { correo: "duena-de-mi-negocio@example.com", nombre: "Dueña de Prueba" },
   equipoMiNegocio: { correo: "equipo-de-mi-negocio@example.com", nombre: "Equipo de Prueba" },
@@ -587,5 +634,6 @@ export const PERSONAS = {
     correo: "ficha-cancela-con-algo-escrito@example.com",
     nombre: "Dueña de Prueba",
   },
+  duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
   fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;

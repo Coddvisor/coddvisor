@@ -339,7 +339,7 @@
         </section>
         ${a.preguntas.length ? `<section class="bloque"><h3>${a.preguntas.length === 1 ? 'Una pregunta' : `${a.preguntas.length === 2 ? 'Dos' : a.preguntas.length} preguntas`} del negocio</h3>
           ${a.preguntas.map((q, i) => `<div class="campo"><label for="rp${i}">${esc(q)}</label><textarea class="entrada" id="rp${i}" data-pregunta rows="2" placeholder="Una o dos líneas bastan"></textarea></div>`).join('')}</section>` : ''}
-        <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que, solo para este aviso, el negocio vea mi nombre, mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer y lo que cuento de mí.</span></label>
+        <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que, solo para este aviso, el negocio vea mi nombre, mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer, si tengo carné de sanidad o licencia de conducir, y lo que cuento de mí.</span></label>
           <p class="chico medio version-consentimiento">Consentimiento: versión ${D.legales.consentimiento} de su texto.${casilla ? '' : ` Términos ${D.legales.persona.de}: versión ${E.terminos.rigen.persona}.`}</p></div>
         ${casilla}
         <p class="chico medio">Tendrá ${abiertas + 1} de ${D.cupo} postulaciones abiertas. Cuando una se cierre, se libera un lugar.</p>`,
@@ -569,16 +569,18 @@
     const experiencia = p.anios && (sinExperiencia(p) ? p.anios : `Experiencia: ${p.anios.toLowerCase()}`);
     return `${!cabecera ? '' : `<div class="persona-f"><span class="avatar avatar-56">${esc(C.iniciales(p.nombre) || '')}</span><div class="doble"><b>${esc(p.nombre)}</b>${[p.distrito, p.estudios, experiencia].filter(Boolean).map((x) => `<span class="chico medio">${esc(x)}</span>`).join('')}</div></div>`}
       ${p.oficios.length ? `<div class="etiquetas" role="list" aria-label="Trabajos que busca">${p.oficios.map((o) => `<span class="etiqueta" role="listitem">${esc(nombreDelOficio(o))}</span>`).join('')}</div>` : ''}
-      <dl class="datos">${cabecera ? '' : dato('Estudios', p.estudios) + dato('Años de experiencia', p.anios)}${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede', juntos(p.horarios))}${dato('Jornada', juntos(p.jornadas))}${dato('Puede ir a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Sobre la persona', p.sobre)}</dl>`;
+      <dl class="datos">${cabecera ? '' : dato('Estudios', p.estudios) + dato('Años de experiencia', p.anios)}${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede trabajar', juntos(p.horarios))}${dato('Jornada que busca', juntos(p.jornadas))}${dato('Puede ir a trabajar a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Lo que cuenta de sí', p.sobre)}</dl>`;
   };
   // Siete partes. Lo que falta para postular va primero; con «Sin experiencia», los trabajos anteriores no faltan.
   function completitud(p) {
     const falta = [[p.nombre, 'su nombre'], [p.nacimiento, 'su fecha de nacimiento'], [p.distrito, 'su distrito'], [p.celular, 'su celular']].filter((x) => !x[0]).map((x) => x[1]);
     const items = [
-      [!falta.length, `para postular, ${falta.join(', ')}`], [p.oficios.length, 'qué trabajo busca'], [p.estudios, 'sus estudios'], [p.anios, 'sus años de experiencia'],
+      [!falta.length, ''], [p.oficios.length, 'qué trabajo busca'], [p.estudios, 'sus estudios'], [p.anios, 'sus años de experiencia'],
       [sinExperiencia(p) || C.textoTrabajos(p).length, 'dónde trabajó antes'], [p.horarios.length, 'cuándo puede trabajar'], [p.tiene.length, 'lo que sabe hacer'],
     ];
-    return { con: items.filter((i) => i[0]).length, de: items.length, falta: (items.find((i) => !i[0]) || [])[1] };
+    const que = (items.find((i) => !i[0]) || [])[1];
+    const sigue = falta.length ? `Para postular, complete ${C.yLista(falta)}.` : que ? `Ya puede postular. Lo que sigue: ${que}.` : 'Su perfil está completo.';
+    return { con: items.filter((i) => i[0]).length, de: items.length, sigue };
   }
   const opciones = (lista, v) => `<option value="">Elija</option>${lista.map((x) => { const [val, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}`;
   const todos = () => [...D.cv.oficios, D.cv.otro].map((o) => [o.v, o.t]);
@@ -600,8 +602,8 @@
   };
   const htmlDistritos = (p) => `${p.puedeIr.length ? `<div class="etiquetas">${p.puedeIr.map((d) => `<button type="button" class="ficha-t" data-accion="puede-ir-quitar" data-d="${esc(d)}" aria-label="Quitar ${esc(d)}">${esc(d)}${ic('x')}</button>`).join('')}</div>` : ''}
     ${p.puedeIr.length < D.perfil.distritos ? `<div class="campo"><label for="pf-ir">Sumar un distrito</label><input class="entrada" id="pf-ir" autocomplete="off" data-entrada="perfil-ir"><div class="lista-distritos" id="pf-ir-lista" aria-live="polite"></div></div>` : ''}<p class="ayuda" role="status">Eligió ${p.puedeIr.length} de ${D.perfil.distritos}.${p.puedeIr.length >= D.perfil.distritos ? ' Para cambiar, quite uno.' : ''}</p>`;
-  const htmlVista = (p, guardado) => `<h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda estos cambios.</p>'}`;
-  const htmlAvance = (p) => { const c = completitud(p); return `${C.barraMeta(c.con, c.de, 'Su perfil')}<p><b>Ya completó ${c.con} de ${c.de}.</b>${c.falta ? ` Lo que sigue: ${esc(c.falta)}.` : ''}</p>`; };
+  const htmlVista = (p, guardado) => `<h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda sus cambios. El negocio solo ve lo que usted guardó.</p>'}`;
+  const htmlAvance = (p) => { const c = completitud(p); return `<p>Ya completó ${c.con} de ${c.de}.</p>${C.barraMeta(c.con, c.de, 'Su perfil')}<p>${esc(c.sigue)}</p>`; };
   // Lo que se toca y todavía no se guarda: sigue ahí al salir y volver. Se suelta al guardar.
   let tocando = null;
   const elPerfil = () => (tocando ||= structuredClone(C.E.persona));
@@ -621,8 +623,8 @@
             <section class="tarjeta bloque"><h2>Sus datos</h2><div class="rejilla-2">
               <div class="campo"><label for="pf-nombre">Nombre y apellido</label><input class="entrada" id="pf-nombre" name="nombre" value="${esc(p.nombre)}" autocomplete="name"></div>
               <div class="campo"><label for="pf-dist">Distrito donde vive</label><input class="entrada" id="pf-dist" name="distrito" value="${esc(p.distrito)}" autocomplete="off" aria-describedby="pf-dist-a" data-entrada="perfil-distrito"><div class="lista-distritos" id="pf-dist-lista" aria-live="polite"></div><p class="ayuda" id="pf-dist-a">Escriba unas letras y elija el suyo.</p></div>
-              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span id="pf-cel-p">+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="tel" autocomplete="tel-national" aria-describedby="pf-cel-p pf-cel-a"></div><p class="ayuda" id="pf-cel-a">Solo lo ve un negocio con el que aceptó una entrevista.</p></div>
-              <div class="campo"><label for="pf-nac">Fecha de nacimiento</label><input class="entrada" id="pf-nac" name="nacimiento" type="date" value="${esc(p.nacimiento)}" autocomplete="bday" aria-describedby="pf-nac-a"><p class="ayuda" id="pf-nac-a">Ningún negocio la ve. Sirve para saber si ya puede postular.</p></div>
+              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span id="pf-cel-p">+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="tel" autocomplete="tel-national" aria-describedby="pf-cel-p pf-cel-a"></div><p class="ayuda" id="pf-cel-a">Solo lo ve un negocio con el que aceptó una entrevista, y usted sabe cuándo lo vio.</p></div>
+              <div class="campo"><label for="pf-nac">Fecha de nacimiento</label><input class="entrada" id="pf-nac" name="nacimiento" type="date" value="${esc(p.nacimiento)}" autocomplete="bday" aria-describedby="pf-nac-a"><p class="ayuda" id="pf-nac-a">Ningún negocio la ve. Solo sabe si usted tiene la edad para trabajar.</p></div>
             </div><dl class="datos"><div class="dato"><dt>Correo</dt><dd>${esc(p.correo)}<br><span class="chico medio">Es el de su cuenta. Ningún negocio lo ve.</span></dd></div></dl></section>
             <section class="tarjeta bloque"><h2>Qué trabajo busca</h2><div id="pf-oficios">${grupoDe('oficios', 'Los trabajos que busca', todos(), p.oficios, D.perfil.oficios)}</div>
               <div class="rejilla-2"><div class="campo"><label for="pf-est">Estudios</label><select class="entrada" id="pf-est" name="estudios">${opciones(D.cv.estudios, p.estudios)}</select></div>
@@ -631,7 +633,7 @@
             <section class="tarjeta bloque"><h2>Dónde trabajó antes</h2><p class="chico medio">Con uno o dos basta. No hace falta el nombre del negocio.</p><div class="bloque" id="pf-trabajos">${htmlTrabajos(p)}</div></section>
             <section class="tarjeta bloque"><h2>Cuándo y dónde puede trabajar</h2>
               ${grupoDe('horarios', 'Cuándo puede', D.cv.horarios, p.horarios)}${grupoDe('jornadas', 'Qué jornada busca', D.perfil.jornadas, p.jornadas)}
-              <fieldset class="opciones"><legend class="rotulo-campo">A qué distritos puede ir</legend><div class="bloque" id="pf-distritos">${htmlDistritos(p)}</div></fieldset>
+              <fieldset class="opciones"><legend class="rotulo-campo">Distritos a los que puede ir</legend><div class="bloque" id="pf-distritos">${htmlDistritos(p)}</div></fieldset>
               <div><label class="casilla"><input type="checkbox" name="yaPuede"${p.yaPuede ? ' checked' : ''}><span>Puedo empezar ya<br><span class="chico medio">Se apaga solo a los ${D.perfil.diasDeEmpezarYa} días.</span></span></label></div>
             </section>
             <section class="tarjeta bloque"><h2>Lo que sabe hacer</h2><p class="chico medio">Marque lo que ya sabe hacer o ya tiene. Cambia según los trabajos que busca.</p><div class="bloque" id="pf-sabe">${htmlSabe(p)}</div></section>
@@ -775,22 +777,61 @@
   };
 
   // ---------- Entrar ----------
+  // Con Google o con el correo y un código (R47), en tres pasos: el correo, el código y, la primera vez, el nombre.
+  // Los errores y la espera se prueban en ../talento-entrar-con-correo/. Aquí cualquier código de 6 números entra.
+  const entrada = { tipo: 'persona', correo: '' };
+  const campoDeEntrada = (id, etiqueta, atributos, ayuda = '') => `<div class="campo"><label for="${id}">${etiqueta}</label><input class="entrada" id="${id}" data-entrada="entrar-escribe" ${atributos}>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ''}</div>`;
+  const PASOS_DE_ENTRAR = {
+    codigo: () => ({
+      titulo: 'Revise su correo', corto: 'Entrar',
+      html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
+        <div><h1>Revise su correo</h1><p class="medio">Enviamos un código de 6 números a <strong>${esc(entrada.correo || 'carlos@example.com')}</strong>.</p></div>
+        <form class="bloque" data-enviar="entrar-codigo" novalidate>
+          <div class="campo"><label for="en-codigo">Su código</label>
+            <div class="codigo-e">${'<span aria-hidden="true"></span>'.repeat(6)}<input id="en-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-entrada="entrar-codigo" aria-describedby="en-codigo-ayuda"></div>
+            <p class="ayuda" id="en-codigo-ayuda">Vale 10 minutos. Si no lo ve, mire en «Spam» o «No deseado».</p></div>
+          <button class="btn btn-1 btn-ancho" type="submit">Entrar</button>
+        </form>
+        <div class="entrar-otro"><span class="medio">Puede pedir otro en 0:42</span><a class="enlace" href="#${entrada.tipo === 'negocio' ? 'entrar-negocio' : 'entrar'}">Usar otro correo</a></div>
+      </div></div>`,
+    }),
+    nombre: () => ({
+      titulo: '¿Cómo se llama?', corto: 'Entrar',
+      html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
+        <div><h1>¿Cómo se llama?</h1><p class="medio">Así cada quien sabe con quién trata. Se lo preguntamos una sola vez.</p></div>
+        <form class="bloque" data-enviar="entrar-nombre" novalidate>
+          ${campoDeEntrada('en-nombre', 'Nombre y apellido', 'autocomplete="name" autocapitalize="words" maxlength="120"')}
+          <button class="btn btn-1 btn-ancho" type="submit">Seguir</button>
+        </form>
+      </div></div>`,
+    }),
+  };
   C.V.entrar = (param) => {
+    if (PASOS_DE_ENTRAR[param]) return PASOS_DE_ENTRAR[param]();
     const tipo = param === 'negocio' ? 'negocio' : 'persona';
+    entrada.tipo = tipo;
     return {
       titulo: 'Entrar', corto: 'Entrar',
       html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
-        <div>${C.lema(tipo)}<h1>Entre a Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique hasta 3 avisos al mes sin pagar nada y conozca a quienes postulan.' : 'Postule con un toque, guarde avisos y vea en qué va cada postulación.'}</p></div>
+        <div>${C.lema(tipo)}<h1>Entre a Coddvisor Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique sus avisos de trabajo y conozca a quienes postulan.' : 'Postular no le cuesta nada. Vea en qué va cada postulación.'}</p></div>
         ${C.pildoras('quien', [{ v: 'persona', t: 'Busco trabajo' }, { v: 'negocio', t: 'Busco gente' }], tipo, { leyenda: '¿Qué busca?', cambio: 'entrar-tipo' })}
         <div><p class="chico medio">Antes de entrar, lea cómo usamos sus datos.</p>${C.discreto('candado', 'Aviso de privacidad', { href: D.enlaces.privacidad, datos: 'target="_blank" rel="noopener"' })}</div>
-        <form class="bloque" data-enviar="entrar" data-tipo="${tipo}">
-          <div class="campo"><label for="en-cel">Su celular</label><div class="prefijo"><span>+51</span><input id="en-cel" class="entrada" inputmode="numeric" autocomplete="tel-national" value="${tipo === 'negocio' ? '912 345 678' : '987 654 321'}"></div><p class="ayuda">Le enviamos un código de 6 números. No necesita contraseña.</p></div>
-          <button class="btn btn-1 btn-ancho" type="submit">Entrar con mi celular</button>
+        <button class="btn btn-3 btn-ancho" data-accion="entrar-google" data-tipo="${tipo}">${ic('google')}Continuar con Google</button>
+        <div class="o-sep"><span>o con su correo</span></div>
+        <form class="bloque" data-enviar="entrar" novalidate>
+          ${campoDeEntrada('en-correo', 'Su correo', `type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(entrada.correo)}"`, 'Le llega un código de 6 números. No necesita contraseña.')}
+          <button class="btn btn-1 btn-ancho" type="submit">Enviarme el código</button>
         </form>
-        <div class="o-sep"><span>o</span></div>
-        <button class="btn btn-3 btn-ancho" data-accion="entrar-google" data-tipo="${tipo}">${ic('google')}Seguir con Google</button>
       </div></div>`,
     };
+  };
+  /** Lo que falta en un paso de la entrada se dice debajo de su campo, y el foco va a él. */
+  const faltaEnLaEntrada = (campo, texto) => {
+    const caja = campo.closest('.campo');
+    caja.querySelector('.error-campo')?.remove();
+    campo.setAttribute('aria-invalid', 'true');
+    caja.insertAdjacentHTML('beforeend', `<p class="error-campo" role="alert">${ic('alerta', 'ic-16')}${texto}</p>`);
+    campo.focus();
   };
 
   // ---------- Acciones ----------
@@ -982,6 +1023,14 @@
   });
   const listaDe = (letras, accion) => { const h = C.buscarDistritos(letras); return !letras ? '' : h.length ? h.map((d) => `<button type="button" class="btn btn-3 btn-ancho" data-accion="${accion}" data-d="${esc(d.nombre)}, ${esc(d.provincia)}">${esc(d.nombre)}, ${esc(d.provincia)}</button>`).join('') : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>'; };
   Object.assign(C.ENTRADAS, {
+    // Al escribir se va el error.
+    'entrar-escribe': (el) => { el.removeAttribute('aria-invalid'); el.closest('.campo').querySelector('.error-campo')?.remove(); },
+    // Un solo campo con sus casillas dibujadas detrás: se pega entero. Al sexto número entra solo.
+    'entrar-codigo': (el) => {
+      el.value = el.value.replace(/\D/g, '').slice(0, 6);
+      el.parentElement.querySelectorAll('span').forEach((s, i) => { s.textContent = el.value[i] ?? ''; });
+      if (el.value.length === 6) C.ENVIOS['entrar-codigo']();
+    },
     perfil: (form, e) => { if (e.target.matches('input:not([type="checkbox"]), textarea')) C.CAMBIOS.perfil(form, e); },
     'perfil-distrito': (el) => { elPerfil().distrito = el.value; pintar('pf-dist-lista', listaDe(el.value.trim(), 'perfil-distrito-elegir')); verLado(); },
     'perfil-ir': (el) => pintar('pf-ir-lista', listaDe(el.value.trim(), 'puede-ir-elegir')),
@@ -1034,7 +1083,23 @@
       C.E.alertas.push({ que, donde: fd.get('donde'), cada: fd.get('cada'), canal: ['En la página', ...fd.getAll('canal')].join(' y ').replace('En la página y ', 'En la página, ') });
       C.cerrar(); C.render(); C.toast('Búsqueda guardada. Le avisamos cuando salga algo.');
     },
-    entrar: (f) => entrarComo(f.dataset.tipo),
+    entrar: () => {
+      const campo = document.getElementById('en-correo');
+      entrada.correo = campo.value.trim();
+      if (!entrada.correo) return faltaEnLaEntrada(campo, 'Escriba su correo para enviarle el código.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entrada.correo)) return faltaEnLaEntrada(campo, 'Revise el correo: va sin espacios, comas ni tildes. Debe verse así: nombre@gmail.com.');
+      C.ir('entrar-codigo');
+    },
+    'entrar-codigo': () => {
+      const campo = document.getElementById('en-codigo');
+      if (campo.value.length < 6) return faltaEnLaEntrada(campo, 'El código tiene 6 números. Escríbalos todos.');
+      C.ir('entrar-nombre');
+    },
+    'entrar-nombre': () => {
+      const campo = document.getElementById('en-nombre');
+      if (!campo.value.trim()) return faltaEnLaEntrada(campo, 'Escriba su nombre para seguir.');
+      entrarComo(entrada.tipo);
+    },
   });
 
   // ---------- Notas de cada pantalla ----------
@@ -1090,8 +1155,7 @@
     },
     entrar: {
       mejora: ['Una sola pantalla para los dos lados: «Busco trabajo» o «Busco gente».'],
-      nuevo: ['Entrar con el celular, sin contraseña.', 'Si iba a postular, vuelve al aviso con el panel abierto.'],
-      decidir: ['¿El código llega por SMS o por WhatsApp?'],
+      nuevo: ['Entrar con Google o con el correo y un código de 6 números, sin contraseña (R47). Antes esta maqueta proponía el celular.', 'La primera vez que alguien entra con su correo, dice su nombre.', 'Si iba a postular, vuelve al aviso con el panel abierto.'],
     },
   });
 })();

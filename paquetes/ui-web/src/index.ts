@@ -17,6 +17,7 @@ export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
 export { Boton, BotonEnlace, Enlace, EnlaceEnFrase, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export { CampoConSugerencias, type Sugerencia } from "./CampoConSugerencias.tsx";
+export { CampoDeCodigo, type PropsDelCampoDeCodigo } from "./CampoDeCodigo.tsx";
 export {
   AreaDeTexto,
   CampoDeTexto,
@@ -93,6 +94,7 @@ export {
   IconoMensaje,
   IconoOpciones,
   IconoPin,
+  IconoQuitar,
   IconoReloj,
   IconoSalir,
   IconoTienda,
@@ -160,6 +162,7 @@ export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { type PestanaDeLaLista, Pestanas, type PropsDePestanas } from "./Pestanas.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
+export { Separador } from "./Separador.tsx";
 export {
   CeldaConDetalle,
   type ColumnaDeTabla,
@@ -174,6 +177,7 @@ export {
   Parrafo,
   type ParteDeLaCifra,
   type PropsDeLaCifra,
+  Resaltado,
   Titulo,
 } from "./Texto.tsx";
 export { TextoLegal } from "./TextoLegal.tsx";
