@@ -3,7 +3,7 @@
 import type { FichaDelNegocio, FichaPublica } from "@coddvisor/empleo/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos/pruebas";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import {
   alServidor,
   api,
@@ -101,7 +101,18 @@ async function guardarPorLaRuta(page: Page, cambios: Partial<FichaDelNegocio>) {
 const campo = (page: Page, clave: string) => page.getByLabel(texto(clave), { exact: true });
 const tarjeta = (page: Page, clave: string) =>
   page.getByRole("region", { name: texto(clave), exact: true });
+/** «Quién es el negocio», en el aviso. */
 const quienEs = (page: Page) => tarjeta(page, "talento.negocio.quien_es");
+/** La misma pieza en Mi negocio, bajo «Así ven su negocio quienes postulan» o «Así lo verán si el equipo lo aprueba». */
+const vistaPrevia = (page: Page) =>
+  tarjeta(page, "talento.negocio.vista").or(tarjeta(page, "talento.negocio.vista_espera"));
+/** Lo que dice la pieza, sin el título de su tarjeta. */
+const loQueDice = (pieza: Locator) =>
+  pieza.evaluate((e) => {
+    const copia = e.cloneNode(true) as HTMLElement;
+    copia.querySelector("h2")?.remove();
+    return copia.textContent;
+  });
 const guardar = (page: Page) =>
   page.getByRole("button", { name: texto("talento.negocio.guardar") }).click();
 async function abrirMiNegocio(page: Page) {
@@ -152,11 +163,11 @@ test("RF-TAL-54, RF-TAL-06: de punta a punta: cambia el nombre y elige Ferreter�
   await campo(page, "talento.negocio.frase").fill(FRASE);
   const datos = ["Ferretería", texto("talento.negocio.desde", { anio: "2014" }), "1 a 3 personas"];
   for (const t of ["Ferretería El Tornillo", FRASE, ...datos])
-    await expect(quienEs(page)).toContainText(t);
+    await expect(vistaPrevia(page)).toContainText(t);
   await expect(campo(page, "talento.negocio.frase")).toHaveAccessibleDescription(
     new RegExp(texto("talento.negocio.letras_quedan.varias", { n: String(160 - FRASE.length) })),
   );
-  const previa = await quienEs(page).textContent();
+  const previa = await loQueDice(vistaPrevia(page));
   await guardar(page);
   await expect(page.getByText(texto("talento.negocio.guardado_espera"))).toBeVisible();
 
@@ -189,13 +200,13 @@ test("RF-TAL-54, RF-TAL-06: de punta a punta: cambia el nombre y elige Ferreter�
   // Se ve en el aviso, y dice lo mismo que la vista previa, letra por letra.
   visita = await abrirElAviso(browser, aviso);
   await expect(quienEs(visita)).toContainText("Ferretería El Tornillo");
-  expect(await quienEs(visita).textContent()).toBe(previa);
+  expect(await loQueDice(quienEs(visita))).toBe(previa);
   await revisar(visita, "El aviso con quién es el negocio");
   await visita.context().close();
 
   await abrirMiNegocio(page);
   await expect(espera).toHaveCount(0);
-  expect(await quienEs(page).textContent()).toBe(previa);
+  expect(await loQueDice(vistaPrevia(page))).toBe(previa);
 
   // Uno más, que se cancela: vuelve lo que se ve.
   await campo(page, "talento.negocio.nombre").fill("Otro nombre");
@@ -297,10 +308,10 @@ test("RF-TAL-54, RF-TAL-04: con RUC de persona no hay nombre ni frase, ni en la 
   await expect(quienEs(visita)).toContainText(texto("talento.publico.negocio_persona"));
   await expect(quienEs(visita)).toContainText("Bodega o minimarket");
   await expect(visita.getByRole("main")).not.toContainText("Rosa Quispe");
-  const enElAviso = await quienEs(visita).textContent();
+  const enElAviso = await loQueDice(quienEs(visita));
   await visita.context().close();
   await abrirMiNegocio(page);
-  expect(await quienEs(page).textContent()).toBe(enElAviso);
+  expect(await loQueDice(vistaPrevia(page))).toBe(enElAviso);
   await revisar(page, "Mi negocio, con RUC de una persona");
 });
 
@@ -403,10 +414,14 @@ test("RF-TAL-02, EX-22: se llama igual en el menú, en el título y en Mi cuenta
     .getByRole("row")
     .filter({ hasText: texto("talento.negocio.ve.direccion") })
     .getByRole("cell");
-  // En el teléfono cada respuesta lleva delante a quién le toca.
+  // También en el teléfono es una tabla, con sus títulos a la vista (como la maqueta).
+  for (const clave of ["dato", "quien_mira", "quien_acepto"])
+    await expect(
+      page.getByRole("columnheader", { name: texto(`talento.negocio.ve.${clave}`), exact: true }),
+    ).toBeVisible();
   await expect(direccion).toHaveText([
-    new RegExp(`${texto("talento.negocio.ve.quien_mira")}.*${texto("talento.negocio.ve.no")}$`),
-    new RegExp(`${texto("talento.negocio.ve.quien_acepto")}.*${texto("talento.negocio.ve.si")}$`),
+    texto("talento.negocio.ve.no"),
+    texto("talento.negocio.ve.si"),
   ]);
   // Con la letra al doble, nada se sale de lado y las respuestas se siguen viendo (EX-18).
   await page.evaluate(() => {
@@ -448,7 +463,7 @@ test("RF-TAL-02, EX-22: se llama igual en el menú, en el título y en Mi cuenta
     await con({ ruc: { ...datos.ruc, situacion } });
     await expect(elRuc, situacion).toContainText(texto(que));
     await expect(elRuc, situacion).toContainText(texto(hacer));
-    await expect(quienEs(page), situacion).not.toContainText(texto("talento.publico.insignia"));
+    await expect(vistaPrevia(page), situacion).not.toContainText(texto("talento.publico.insignia"));
   }
 
   // El encargado la ve sin cómo cambiarla, y el número de una persona no le llega.
@@ -500,7 +515,7 @@ test("RF-TAL-54, EX-18: Mi negocio y el aviso con 120 letras de nombre y 160 de 
       expect(mide, `${donde}, a ${width} px`).toBeLessThanOrEqual(width);
     }
   };
-  await expect(quienEs(page)).toContainText(frase);
+  await expect(vistaPrevia(page)).toContainText(frase);
   await nadaSeSale("Mi negocio");
   const id = crypto.randomUUID();
   await page.route(`**/api/talento/publico/avisos/${id}`, (r) =>
@@ -527,4 +542,59 @@ test("RF-TAL-54, EX-18: Mi negocio y el aviso con 120 letras de nombre y 160 de 
   await page.goto(`/aviso/${id}`);
   await expect(quienEs(page)).toContainText(frase);
   await nadaSeSale("el aviso");
+});
+
+test("RF-TAL-54, EX-08: como la maqueta: los campos de dos en dos, la ficha a su lado y «Guardar cambios» al final", async ({
+  page,
+}) => {
+  await conNegocio(page, PERSONAS.duenaComoLaMaqueta, "Panadería Trigo Dorado");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await abrirMiNegocio(page);
+  const caja = async (l: Locator) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error("no se ve");
+    return { ...b, fin: b.y + b.height };
+  };
+  const main = page.getByRole("main");
+  // Sin nada llenado, la vista previa dice cómo llenarla, y no inventa nada.
+  await expect(main).toContainText(texto("talento.negocio.vista_por_llenar"));
+  await expect(vistaPrevia(page)).toContainText("Comas");
+  await campo(page, "talento.negocio.giro").selectOption("panaderia");
+  await campo(page, "talento.negocio.desde_anio").fill("2006");
+  await campo(page, "talento.negocio.tamano").selectOption("de_cuatro_a_diez");
+  await expect(main).not.toContainText(texto("talento.negocio.vista_por_llenar"));
+  const etiquetas = vistaPrevia(page).getByRole("list", {
+    name: texto("talento.negocio.mas_datos"),
+  });
+  await expect(etiquetas.getByRole("listitem")).toHaveText([
+    texto("talento.negocio.desde", { anio: "2006" }),
+    "4 a 10 personas",
+  ]);
+
+  const [nombre, giro, anio, tamano] = await Promise.all(
+    ["nombre", "giro", "desde_anio", "tamano"].map((c) =>
+      caja(campo(page, `talento.negocio.${c}`)),
+    ),
+  );
+  if (!nombre || !giro || !anio || !tamano) throw new Error("faltan campos");
+  expect(Math.abs(giro.y - nombre.y)).toBeLessThan(4);
+  expect(giro.x).toBeGreaterThan(nombre.x + nombre.width);
+  expect(Math.abs(tamano.y - anio.y)).toBeLessThan(4);
+  // La ficha y «Qué ve cada persona», al lado; la ficha empieza con el título de la página.
+  const previa = await caja(vistaPrevia(page));
+  const ve = await caja(tarjeta(page, "talento.negocio.ve.titulo"));
+  expect(previa.x).toBeGreaterThan(giro.x + giro.width);
+  expect(previa.y).toBeLessThan((await caja(page.getByRole("heading", { level: 1 }))).fin);
+  expect(ve.x).toBe(previa.x);
+  const boton = page.getByRole("button", { name: texto("talento.negocio.guardar") });
+  const ruc = tarjeta(page, "talento.negocio.ruc.titulo");
+  expect((await caja(boton)).y).toBeGreaterThan((await caja(ruc)).fin);
+
+  // En el teléfono, de uno en uno, y la ficha después de guardar.
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect((await caja(campo(page, "talento.negocio.giro"))).y).toBeGreaterThan(
+    (await caja(campo(page, "talento.negocio.nombre"))).fin,
+  );
+  expect((await caja(vistaPrevia(page))).y).toBeGreaterThan((await caja(boton)).fin);
+  await revisar(page, "Mi negocio, como la maqueta");
 });
