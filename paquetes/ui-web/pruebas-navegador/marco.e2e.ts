@@ -326,3 +326,34 @@ test("EX-18: el mensaje pasajero queda sobre la barra de abajo en el teléfono, 
     }
   }
 });
+
+test("RF-TAL-63, EX-18, EX-26: la campana dice su nombre entero, mide 48, y en Novedades la marca es solo suya", async ({
+  page,
+}) => {
+  for (const ancho of [{ width: 320, height: 700 }, { width: 360, height: 740 }, ...ANCHOS]) {
+    await page.setViewportSize(ancho);
+    for (const modo of ["claro", "oscuro"]) {
+      const donde = `a ${ancho.width}, en ${modo}`;
+      await abrir(page, TITULO, "ConCampana", { modo });
+      const campana = page
+        .getByRole("banner")
+        .getByRole("link", { name: "Novedades, más de 9 pendientes", exact: true });
+      await expect(campana, donde).toHaveText("9+");
+      expect(await bajos(page), donde).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        donde,
+      ).toBeLessThanOrEqual(ancho.width);
+      await sinFaltasDeAxe(page, donde);
+      await campana.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Fue a #novedades"), donde).toBeVisible();
+
+      await abrir(page, TITULO, "EnNovedades", { modo });
+      const marcadas = page.locator('[aria-current="page"]:visible');
+      await expect(marcadas, donde).toHaveCount(1);
+      await expect(marcadas, donde).toHaveAccessibleName("Novedades");
+      await sinFaltasDeAxe(page, `en Novedades, ${donde}`);
+    }
+  }
+});

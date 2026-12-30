@@ -1406,6 +1406,36 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
 
+## Lo que se decidió en R56 (la campana y Novedades, 30-dic-2026)
+
+La cumple RF-TAL-63. El plan: `../talento/rondas/r56-novedades/`. Por ahora es solo
+de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
+
+- **Nada se guarda como aviso.** Lo que cambió sale de lo que ya está guardado, al
+  leer (`empleo.mis_noticias`), y lo que falta hacer también (`empleo.mis_pendientes`).
+  Un aviso que se vuelve a publicar deja de decir que terminó.
+- **Una fila por postulación:** la última respuesta. «Le interesa» se calla si después
+  le propusieron una entrevista, y la que cancela una respuesta no sale aparte.
+- **Se guarda hasta qué novedad vio** (`empleo.novedades_vistas`), no a qué hora entró:
+  una fila por cuenta como persona y una por negocio. Es de la persona, y olvidarla la
+  vacía. La fecha viaja con sus microsegundos: cortada, la última saldría siempre «sin
+  leer».
+- **Los lados se separan por cómo se abre.** Con un negocio abierto, las puertas de la
+  persona responden CV058.
+- **La página no espera el número** (`numero-de-novedades.ts`). Se pide al saber quién
+  mira, al volver y al guardar algo que lo cambia, y se cuenta hasta 10. Con 300
+  postulaciones de una persona, un millón de pasos y 200 000 mensajes tarda unos 20 ms
+  en PGlite; antes de preguntar las reglas solo por lo que se muestra, 220.
+- **Un negocio bloqueado no dice nada,** tampoco lo que ya le había respondido. Y la
+  entrevista que el negocio cancela después de su hora, para proponer otra, no es noticia.
+- **Los pedidos dicen de qué cuenta son:** si en otra pestaña entró otra, el servidor
+  responde que no coincide y la campana no muestra el número de ella.
+- **Un límite a sabiendas:** con una sola fecha de lo visto, un mensaje de una
+  conversación silenciada puede salir ya leído si después la persona deja de silenciarla.
+- **Dos reglas en un solo lugar:** cuándo se puede responder una entrevista
+  (`empleo.entrevista_se_puede_responder`) y cuándo se avisa de un mensaje
+  (`empleo.la_persona_conversa`). Las usan Mis postulaciones y Novedades.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de

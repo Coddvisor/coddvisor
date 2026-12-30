@@ -80,6 +80,7 @@ export {
   IconoBasura,
   IconoBillete,
   IconoBuscar,
+  IconoCampana,
   IconoCandado,
   IconoCasa,
   IconoCopiar,
@@ -115,6 +116,7 @@ export {
 export {
   type FilaDeAcceso,
   type FilaDeLista,
+  type FilaDeNoticia,
   ListaDeFilas,
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
@@ -139,6 +141,7 @@ export {
 } from "./ListaYDetalle.tsx";
 export {
   type AccionDelMarco,
+  type CampanaDelMarco,
   type CuentaDelMarco,
   type EnlaceDelPie,
   Marco,
