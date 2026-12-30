@@ -1302,6 +1302,12 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
   varios cada aviso dice el suyo. En el aviso el distrito sale también bajo la
   portada: se repite a propósito, para que la ficha diga lo mismo que la vista
   previa, letra por letra.
+- **«Uno de sus avisos, en la lista»** (FA, 30-dic-2026): al final de lo que va al
+  lado, el último aviso a la vista, con la tarjeta de la lista pública. Sale de
+  `GET /api/talento/avisos`, así que cada quien ve lo de sus locales y el vendedor
+  no ve el bloque. Es una muestra sin enlace, para no perder lo escrito sin
+  guardar, y ninguna muestra dice ya «Ver el aviso», tampoco la de publicar:
+  parecía un enlace.
 
 ## El Inicio del negocio (R51, 28-dic-2026)
 

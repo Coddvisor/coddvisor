@@ -154,13 +154,13 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
 
 ## Solicitud 3: uno de sus avisos, en la lista
 
-- [ ] T27 «Uno de sus avisos, en la lista», al final de lo que va al lado: el último
+- [x] T27 «Uno de sus avisos, en la lista», al final de lo que va al lado: el último
   aviso a la vista, con la tarjeta de la lista, como muestra. Necesita: T22.
   Cumple: RF-TAL-54, RF-TAL-07, RF-TAL-18, EX-08.
   Hecho cuando: pasan las pruebas de navegador «sale igual que en la lista, sin
   enlace y sin el nombre del negocio», «un borrador o un pausado más nuevo no lo
   reemplaza», «sin ninguno a la vista, el bloque no está», «el vendedor no ve el
-  bloque» y «si la lista no llega, la página abre igual».
+  bloque» y «si la lista no llega, la página abre igual». (hecha por FA, 2026-12-30)
 - [ ] T28 El visto bueno de FA a la pantalla, al lado de la maqueta, y lo decidido
   en `arquitectura/modulos/empleo.md`. Necesita: T27. Cumple: EX-08, EX-10, EX-18.
   Hecho cuando: `revisor-de-pantallas` no deja hallazgos abiertos a 375 px y en

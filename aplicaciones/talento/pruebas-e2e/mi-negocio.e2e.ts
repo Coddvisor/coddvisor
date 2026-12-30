@@ -11,6 +11,7 @@ import {
   entrarComoEquipo,
   otraPagina,
   perfilDe,
+  segundoPaso,
 } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
@@ -619,10 +620,11 @@ test("RF-TAL-54, EX-08: como la maqueta: los campos de dos en dos, la ficha a su
   await revisar(page, "Mi negocio, como la maqueta");
 });
 
-test("RF-TAL-54, RF-TAL-07: uno de sus avisos sale igual que en la lista, sin enlace ni el nombre del negocio, y solo si está a la vista", async ({
+test("RF-TAL-54, RF-TAL-07, RF-TAL-18: uno de sus avisos sale igual que en la lista, sin enlace ni el nombre del negocio, solo si está a la vista y no para el vendedor", async ({
   page,
   browser,
 }) => {
+  test.setTimeout(120_000);
   const NOMBRE = "Panadería La Espiga Nueva";
   const PUESTO = "Ayudante de la panadería La Espiga";
   await conNegocio(page, PERSONAS.duenaConAvisoALaVista, NOMBRE);
@@ -699,6 +701,29 @@ test("RF-TAL-54, RF-TAL-07: uno de sus avisos sale igual que en la lista, sin en
     );
   });
   expect(renglones, "el sueldo, en un solo renglón").toBe(true);
+
+  // Su vendedor abre la página y no ve el bloque: Talento no le muestra ningún aviso (RF-TAL-18).
+  const duena = perfilDe(PERSONAS.duenaConAvisoALaVista);
+  await alServidor("/__prueba/plan", { correo: duena.email, plan: "varias_sedes" });
+  await segundoPaso(page, "/api/cuenta");
+  await alServidor("/__prueba/app-que-vale", { correo: duena.email });
+  const suVendedor = perfilDe(PERSONAS.vendedorConAvisoALaVista);
+  const invitacion = await api<{ enlace: string }>(page, "/api/negocio/invitaciones", "POST", {
+    opId: crypto.randomUUID(),
+    correo: suVendedor.email,
+    rol: "vendedor",
+    localId: datos.locales[0]?.id ?? null,
+  });
+  expect(invitacion.estado, JSON.stringify(invitacion.datos)).toBe(201);
+  const vendedor = await otraPagina(browser);
+  await entrarComo(vendedor, suVendedor);
+  const aceptada = await api(vendedor, "/api/invitaciones/aceptar", "POST", {
+    codigo: invitacion.datos.enlace.split("#")[1],
+  });
+  expect(aceptada.estado, JSON.stringify(aceptada.datos)).toBe(200);
+  await abrirMiNegocio(vendedor);
+  await expect(tarjeta(vendedor, "talento.negocio.ve.titulo")).toBeVisible();
+  await expect(tarjeta(vendedor, "talento.negocio.uno_de_sus_avisos")).toHaveCount(0);
 
   // Si sus avisos no llegan, la página abre igual, sin el bloque.
   await page.route("**/api/talento/avisos?**", (r) => r.fulfill({ status: 500, json: {} }));
