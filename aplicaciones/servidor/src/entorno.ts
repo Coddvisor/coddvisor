@@ -12,7 +12,7 @@ import {
 const secreto = z.string().min(32);
 
 /** Un origen: https, sin ruta. */
-const esOrigen = (v: string) => {
+export const esOrigen = (v: string) => {
   try {
     const u = new URL(v);
     return u.protocol === "https:" && u.origin === v;
@@ -21,10 +21,29 @@ const esOrigen = (v: string) => {
   }
 };
 
+const vacioEsNada = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 /** Un texto que puede faltar. Vacío es lo mismo que no estar. */
-const opcional = z.preprocess(
-  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-  z.string().optional(),
+const opcional = z.preprocess(vacioEsNada, z.string().optional());
+
+/**
+ * Lo que leen las dos funciones de Talento, la que atiende y la de los trabajos (en
+ * Supabase los secretos son de todo el proyecto): la llave de Resend de las invitaciones
+ * al equipo y la dirección de donde salen (RF-TAL-52). Las dos son opcionales: sin una,
+ * ese correo está apagado y se invita con el enlace a la vista. No son las de los
+ * códigos para entrar: cada correo tiene su propia cuenta y su propio subdominio.
+ */
+export const LO_DEL_CORREO_DEL_EQUIPO = {
+  CORREO_DEL_EQUIPO_LLAVE: opcional,
+  CORREO_DEL_EQUIPO_DIRECCION: opcional,
+} as const;
+
+/** El país donde opera Talento, en ISO 3166-1 de dos letras. Puede faltar. */
+export const PAIS_DE_TALENTO = z.preprocess(
+  vacioEsNada,
+  z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
 );
 
 const Esquema = z.object({
@@ -58,6 +77,7 @@ const Esquema = z.object({
    */
   CORREO_DE_CODIGOS_LLAVE: opcional,
   CORREO_DE_CODIGOS_REMITENTE: opcional,
+  ...LO_DEL_CORREO_DEL_EQUIPO,
   /**
    * El freno técnico de los reportes de avisos sin cuenta: cuántos por IP y
    * por hora, contados en la memoria del proceso. La IP nunca se guarda.
@@ -71,13 +91,7 @@ const Esquema = z.object({
    * visitas, cuya zona dice el día y la hora del contador (RF-TAL-24). Sin él,
    * las visitas no se cuentan y la web se ve igual.
    */
-  TALENTO_PAIS: z.preprocess(
-    (v) => (v === "" || v === undefined ? undefined : v),
-    z
-      .string()
-      .regex(/^[A-Z]{2}$/)
-      .optional(),
-  ),
+  TALENTO_PAIS: PAIS_DE_TALENTO,
   /**
    * El freno técnico de las visitas: cuántas por IP y por hora se cuentan,
    * en la memoria del proceso. La IP nunca se guarda (RF-TAL-24).

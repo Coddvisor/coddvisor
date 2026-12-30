@@ -13,6 +13,7 @@
   "talento.correo_del_codigo.pie_dinero": "Coddvisor Talento nunca le pide dinero ni le escribe primero por WhatsApp.",
   "talento.correo_del_codigo.pie_lema": "Coddvisor Talento, trabajo cerca de su casa.",
   "talento.correo_del_codigo.pie_privado": "Servicio privado de Coddvisor. No es del Estado.",
+  "talento.correo_de_la_invitacion.remitente": "Coddvisor Talento",
   "talento.correo_de_la_invitacion.asunto": "{invita} le invita al equipo de Coddvisor",
   "talento.correo_de_la_invitacion.adelanto": "Entre con su cuenta de Google. Vale hasta el {fecha} a las {hora}.",
   "talento.correo_de_la_invitacion.rotulo": "Invitación al equipo",

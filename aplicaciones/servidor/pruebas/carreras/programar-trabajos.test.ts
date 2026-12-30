@@ -1,8 +1,8 @@
 // El reloj de los trabajos (R9, T16; plan de R9, decisiones 4 y 12), en la
 // imagen de Supabase: el guion de plataforma prende pg_cron y pg_net, guarda
-// en Vault la dirección y el secreto de la función trabajos y deja cuatro
-// tareas con su hora: encolar los dos trabajos que la declaran
-// (trabajosDeEmpleo().cada), despertar la función cada 5 minutos solo si hay
+// en Vault la dirección y el secreto de la función trabajos y deja seis
+// tareas con su hora: encolar los cuatro trabajos que la declaran
+// (trabajosDeTalento), despertar la función cada 5 minutos solo si hay
 // pendientes, y limpiar cada semana el registro del reloj. Corre con el
 // «postgres» de Supabase, que no es superusuario. Repetido, no duplica nada.
 //
@@ -15,7 +15,7 @@ import type postgres from "postgres";
 import { Network, type StartedNetwork, TestContainers } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { programarTrabajos, TAREAS_DEL_RELOJ } from "../../src/programar-trabajos.ts";
-import { ENCABEZADO_DE_TRABAJOS, programadosDeEmpleo } from "../../src/trabajos.ts";
+import { ENCABEZADO_DE_TRABAJOS, programadosDeTalento } from "../../src/trabajos.ts";
 import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase, conectar } from "./supabase.ts";
 
@@ -57,7 +57,7 @@ const programar = (secreto = SECRETO) =>
     funcion: funcionUrl,
     secreto,
     region: REGION,
-    programados: programadosDeEmpleo(),
+    programados: programadosDeTalento(),
   });
 
 const tareas = () =>
@@ -91,13 +91,15 @@ async function esperarPedidos(cuantos: number, ms = 10_000) {
 }
 
 describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
-  it("RF-TAL-04, RF-TAL-20: deja cuatro tareas con su hora, y repetido no duplica nada", async () => {
+  it("RF-TAL-04, RF-TAL-20, RF-TAL-52: deja seis tareas con su hora, y repetido no duplica nada", async () => {
     await programar();
     await programar(`${SECRETO}-otro`);
     await programar();
     expect(await tareas()).toEqual([
       { jobname: TAREAS_DEL_RELOJ.anonimizar_vencidos, schedule: "30 * * * *" },
+      { jobname: TAREAS_DEL_RELOJ.cuidar_el_equipo, schedule: "45 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.despertar, schedule: "*/5 * * * *" },
+      { jobname: TAREAS_DEL_RELOJ.enviar_correos, schedule: "* * * * *" },
       { jobname: TAREAS_DEL_RELOJ.limpiar, schedule: expect.stringMatching(/^\d+ \d+ \* \* \d$/) },
       { jobname: TAREAS_DEL_RELOJ.planear_revision_de_ruc, schedule: "0 * * * *" },
     ]);

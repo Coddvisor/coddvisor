@@ -5,9 +5,13 @@
 import { crearCorreo } from "@coddvisor/correo";
 import { correoFalso } from "@coddvisor/correo/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { enlaceAlEquipo, mandarLosCorreosDelEquipo } from "@coddvisor/identidad/servidor";
+import {
+  enlaceAlEquipo,
+  mandarLosCorreosDelEquipo,
+  trabajosDeIdentidad,
+} from "@coddvisor/identidad/servidor";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cartaDeLaInvitacion } from "../src/correo-de-la-invitacion.ts";
+import { cartaDeLaInvitacion, correoDelEquipo } from "../src/correo-de-la-invitacion.ts";
 import { LOGO_DEL_CORREO } from "../src/correo-del-codigo.ts";
 import { ORIGEN } from "./apoyo.ts";
 import {
@@ -242,5 +246,114 @@ describe("RF-TAL-52: mandar los correos de la bandeja", () => {
     } finally {
       avisa.mockRestore();
     }
+  });
+});
+
+describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () => {
+  const trabajos = (
+    correo: Parameters<typeof mandar>[0] | null,
+    encolados: string[] = [],
+    lote?: number,
+  ) =>
+    trabajosDeIdentidad({
+      base: baseDeTrabajos(e),
+      correos: correo && {
+        correo,
+        pais: "PE",
+        origen: ORIGEN,
+        carta: (i) => cartaDeLaInvitacion({ origen: ORIGEN, pais: "PE", ...i }),
+      },
+      cola: {
+        encolar: async (nombre) => void encolados.push(nombre),
+      },
+      ...(lote ? { lote } : {}),
+    });
+  const correr = async (lista: ReturnType<typeof trabajos>, nombre: string) =>
+    lista.find((t) => t.nombre === nombre)?.manejar({}, crypto.randomUUID());
+
+  it("RF-TAL-52: son dos, cada uno con su hora y uno a la vez", () => {
+    expect(
+      trabajos(correoFalso()).map(({ nombre, cada, claveFija, unoPorClave }) => ({
+        nombre,
+        cada,
+        claveFija,
+        unoPorClave,
+      })),
+    ).toEqual([
+      {
+        nombre: "enviar_correos",
+        cada: "* * * * *",
+        claveFija: "enviar_correos",
+        unoPorClave: true,
+      },
+      {
+        nombre: "cuidar_el_equipo",
+        cada: "45 * * * *",
+        claveFija: "cuidar_el_equipo",
+        unoPorClave: true,
+      },
+    ]);
+  });
+
+  it("RF-TAL-52: enviar_correos manda los que esperan, y lo que dice al terminar no nombra a nadie", async () => {
+    const correo = correoFalso();
+    const { correo: suyo } = await invitar();
+    const dijo = await correr(trabajos(correo), "enviar_correos");
+    expect(correo.enviados.map((c) => c.para)).toEqual([suyo]);
+    expect(dijo).toBe("1 enviados, 0 esperan, 0 fallidos");
+  });
+
+  it("RF-TAL-52: sin la llave, o sin saber dónde se acepta, el trabajo no se cae: lo que espera sigue esperando", async () => {
+    const { id } = await invitar();
+    expect(await correr(trabajos(correoDelEquipo({})), "enviar_correos")).toBe(
+      "0 enviados, 1 esperan, 0 fallidos",
+    );
+    expect(await comoVa(id)).toMatchObject({ situacion: "pendiente", intentos: 1 });
+    await pasaElTiempo();
+    expect(await correr(trabajos(null), "enviar_correos")).toBe("sin_configurar");
+    expect(await comoVa(id)).toMatchObject({ situacion: "pendiente", intentos: 1 });
+  });
+
+  it("RF-TAL-52, RNF-PRI-06: cuidar_el_equipo vacía la que venció, y vuelve a pasar mientras quede algo", async () => {
+    const uno = await invitar();
+    const dos = await invitar();
+    await e.dueno(
+      "update control.invitacion_al_equipo set vence_en = now() - interval '1 minute' where id = any($1)",
+      [[uno.id, dos.id]],
+    );
+    const encolados: string[] = [];
+    const lista = trabajos(null, encolados, 1);
+    await correr(lista, "cuidar_el_equipo");
+    expect(encolados).toEqual(["cuidar_el_equipo"]);
+    await correr(lista, "cuidar_el_equipo");
+    const quedan = () =>
+      e.dueno<{ n: number }>(
+        "select count(*)::int as n from control.invitacion_al_equipo where id = any($1) and (correo is not null or situacion <> 'vencida')",
+        [[uno.id, dos.id]],
+      );
+    expect((await quedan())[0]?.n).toBe(0);
+    encolados.length = 0;
+    await correr(lista, "cuidar_el_equipo");
+    expect(encolados).toEqual([]);
+  });
+});
+
+describe("RF-TAL-52: de quién llega el correo", () => {
+  it("RF-TAL-52: con la llave y su dirección está encendido; si falta una, o la dirección está mal escrita, apagado", () => {
+    const llave = "re_de_prueba";
+    expect(
+      correoDelEquipo({
+        CORREO_DEL_EQUIPO_LLAVE: llave,
+        CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com",
+      }).encendido,
+    ).toBe(true);
+    for (const mal of [
+      {},
+      { CORREO_DEL_EQUIPO_LLAVE: llave },
+      { CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com" },
+      { CORREO_DEL_EQUIPO_LLAVE: llave, CORREO_DEL_EQUIPO_DIRECCION: "Equipo <equipo@x.com>" },
+      { CORREO_DEL_EQUIPO_LLAVE: llave, CORREO_DEL_EQUIPO_DIRECCION: "sin-arroba" },
+    ])
+      expect(correoDelEquipo(mal).encendido, JSON.stringify(mal)).toBe(false);
   });
 });

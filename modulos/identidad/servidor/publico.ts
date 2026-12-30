@@ -40,4 +40,6 @@ export {
 export type { DependenciasDeModulos } from "./rutas-de-modulos.ts";
 export { rutasDeModulos } from "./rutas-de-modulos.ts";
 export { codigoDelPaso, deBase32, pasoDe } from "./segundo-paso.ts";
+export type { DependenciasDeTrabajosDeIdentidad, TrabajoDeIdentidad } from "./trabajos.ts";
+export { trabajosDeIdentidad } from "./trabajos.ts";
 export { lectorConSuNegocio } from "./unico-negocio.ts";

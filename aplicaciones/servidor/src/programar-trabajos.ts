@@ -5,8 +5,8 @@
 //
 // - Prende pg_cron y pg_net.
 // - Guarda en Vault la dirección de la función trabajos y su secreto.
-// - Deja cuatro tareas con su hora: encolar cada trabajo que la declara
-//   (trabajosDeEmpleo().cada, con su clave, para no apilarse); despertar la
+// - Deja seis tareas con su hora: encolar cada trabajo que la declara
+//   (programadosDeTalento, con su clave, para no apilarse); despertar la
 //   función cada 5 minutos, solo si hay pendientes, con su secreto y la
 //   región; y limpiar cada semana el registro del reloj.
 //
@@ -15,11 +15,13 @@
 import type postgres from "postgres";
 import { z } from "zod";
 import { abrirConexion, type Entorno } from "./conexion-de-talento.ts";
-import { ENCABEZADO_DE_TRABAJOS, type Programado, programadosDeEmpleo } from "./trabajos.ts";
+import { ENCABEZADO_DE_TRABAJOS, type Programado, programadosDeTalento } from "./trabajos.ts";
 
 /** El nombre de cada tarea del reloj en pg_cron. */
 export const TAREAS_DEL_RELOJ = {
   anonimizar_vencidos: "trabajos_anonimizar_vencidos",
+  cuidar_el_equipo: "trabajos_cuidar_el_equipo",
+  enviar_correos: "trabajos_enviar_correos",
   planear_revision_de_ruc: "trabajos_planear_revision_de_ruc",
   despertar: "trabajos_despertar",
   limpiar: "trabajos_limpiar_registro",
@@ -136,7 +138,7 @@ export async function correrElReloj(entorno: Entorno, certificado?: string): Pro
       funcion: r.data.TRABAJOS_FUNCION_URL,
       secreto: r.data.TRABAJOS_SECRETO,
       region: r.data.TRABAJOS_REGION,
-      programados: programadosDeEmpleo(),
+      programados: programadosDeTalento(),
     });
   } finally {
     await sql.end();

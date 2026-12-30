@@ -101,9 +101,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   un botón, y si Resend vuelve sale una vez. (hecha por FA, 2026-12-30)
 - [x] T25 Ordenar: el tipo de un trabajo deja de ser solo de `empleo`. Cumple:
   RF-TAL-52. Hecho cuando: `trabajos.test.ts` pasa sin cambiar lo que comprueba. (hecha por FA, 2026-12-30)
-- [ ] T26 Los trabajos `enviar_correos` y `cuidar_el_equipo`. Necesita: T24, T25.
+- [x] T26 Los trabajos `enviar_correos` y `cuidar_el_equipo`. Necesita: T24, T25.
   Cumple: RF-TAL-52. Hecho cuando: sin la llave no se cae la función y queda
-  anotado.
+  anotado. (hecha por FA, 2026-12-30)
 - [ ] T27 El reloj: encolar solo si hay correos, y despertar cada minuto (hoy, cada
   cinco: `DESPERTAR_CADA`). Necesita: T26.
   Cumple: RF-TAL-52. Hecho cuando: el ensayo cuenta 6 tareas (hoy 4) y repetirlo

@@ -2,7 +2,7 @@
 // el trabajador corre sobre la cola de la base (el esquema cola, encima de
 // pgmq) por corridas, cuando el reloj de la base despierta la función
 // trabajos (src/edge/trabajar.ts, programar-trabajos.ts). Lo que hace cada
-// trabajo lo define cada módulo (hoy, empleo) y vive en funciones SQL. Hasta
+// trabajo lo define cada módulo (empleo e identidad) y vive en funciones SQL. Hasta
 // el 14-dic-2026 lo hacía pg-boss, en un proceso propio (decisión D10 de R5).
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -15,11 +15,22 @@ import {
   SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
-import { CAMINO_DE_BUSQUEDA, resumenDelFallo } from "@coddvisor/identidad/servidor";
+import {
+  CAMINO_DE_BUSQUEDA,
+  type DependenciasDeTrabajosDeIdentidad,
+  resumenDelFallo,
+  trabajosDeIdentidad,
+} from "@coddvisor/identidad/servidor";
 import type { ColaDeTrabajos, DefinicionDeTrabajo } from "@coddvisor/nucleo";
 import postgres from "postgres";
 import { z } from "zod";
 import { consultasPorPais } from "./consultas.ts";
+import {
+  cartaDeLaInvitacion,
+  correoDelEquipo,
+  type EntornoDelCorreoDelEquipo,
+} from "./correo-de-la-invitacion.ts";
+import { esOrigen, LO_DEL_CORREO_DEL_EQUIPO, PAIS_DE_TALENTO } from "./entorno.ts";
 
 const entero = (porDefecto: number, max: number) =>
   z.preprocess(
@@ -81,6 +92,14 @@ const EsquemaDelMotor = z.object({
     .regex(/^[!-~]+$/),
   TRABAJOS_NEGOCIOS_POR_REVISAR: entero(LOTES_POR_DEFECTO.negociosPorRevisar, 1000),
   TRABAJOS_ANONIMIZAR_POR_VUELTA: entero(LOTES_POR_DEFECTO.anonimizarPorVuelta, 1000),
+  // Lo que pide el correo de las invitaciones al equipo (RF-TAL-52). Todo es opcional:
+  // sin algo no sale ninguno, y los demás trabajos corren igual.
+  ...LO_DEL_CORREO_DEL_EQUIPO,
+  TALENTO_ORIGEN: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.string().refine(esOrigen).optional(),
+  ),
+  TALENTO_PAIS: PAIS_DE_TALENTO,
 });
 
 export type EntornoDeTrabajosEnElMotor = z.infer<typeof EsquemaDelMotor>;
@@ -130,6 +149,8 @@ export interface OpcionesDelTrabajador {
   /** Si falta, las de verdad (consultas.ts), con la conexión de los trabajos. */
   readonly consultas?: ConsultasPorPais;
   readonly lotes?: LotesDeTrabajos;
+  /** Por dónde salen las invitaciones al equipo y qué dicen (correosDelEquipo). Si falta, no sale ninguna. */
+  readonly correos?: DependenciasDeTrabajosDeIdentidad["correos"];
   /** Segundos antes del primer reintento; se dobla en cada uno. Las pruebas lo bajan a 0. */
   readonly esperaEntreReintentos?: number;
   readonly segundosPorCorrida?: number;
@@ -153,11 +174,43 @@ export function programadosDe(definiciones: readonly DefinicionDeTrabajo[]): Pro
     .sort((a, b) => (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
 }
 
+/** Todos los trabajos de Talento: los de cada módulo, sobre la misma base y la misma cola. */
+function trabajosDeTalento(d: {
+  readonly base: BaseDeEmpleo;
+  readonly consultas: ConsultasPorPais;
+  readonly cola: ColaDeTrabajos;
+  readonly lotes?: LotesDeTrabajos;
+  readonly correos: DependenciasDeTrabajosDeIdentidad["correos"];
+}): DefinicionDeTrabajo[] {
+  const { base, cola } = d;
+  return [
+    ...trabajosDeEmpleo({ base, consultas: d.consultas, cola, lotes: d.lotes }),
+    ...trabajosDeIdentidad({ base, correos: d.correos, cola }),
+  ];
+}
+
+/** Por dónde sale el correo de una invitación al equipo y qué dice, con lo del entorno (RF-TAL-52). */
+export function correosDelEquipo(
+  e: EntornoDelCorreoDelEquipo & {
+    readonly TALENTO_ORIGEN?: string | undefined;
+    readonly TALENTO_PAIS?: string | undefined;
+  },
+): DependenciasDeTrabajosDeIdentidad["correos"] {
+  const { TALENTO_ORIGEN: origen, TALENTO_PAIS: pais } = e;
+  if (origen === undefined || pais === undefined) return null;
+  return {
+    correo: correoDelEquipo(e),
+    origen,
+    pais,
+    carta: (i) => cartaDeLaInvitacion({ ...i, origen, pais }),
+  };
+}
+
 /**
- * Los programados de empleo, sin base ni consultas: solo se leen sus horas y
+ * Los que llevan hora, sin base ni consultas: solo se leen sus horas y
  * sus claves, nunca se corre un trabajo.
  */
-export function programadosDeEmpleo(): Programado[] {
+export function programadosDeTalento(): Programado[] {
   const sinUsar = new Proxy(
     {},
     {
@@ -167,7 +220,12 @@ export function programadosDeEmpleo(): Programado[] {
     },
   );
   return programadosDe(
-    trabajosDeEmpleo({ base: sinUsar as never, consultas: {}, cola: sinUsar as never }),
+    trabajosDeTalento({
+      base: sinUsar as never,
+      consultas: {},
+      cola: sinUsar as never,
+      correos: null,
+    }),
   );
 }
 
@@ -230,11 +288,12 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
   };
 
   const base = baseDeTrabajos(sql);
-  const definiciones: readonly DefinicionDeTrabajo[] = trabajosDeEmpleo({
+  const definiciones = trabajosDeTalento({
     base,
     consultas: o.consultas ?? consultasPorPais(base),
     cola,
     lotes: o.lotes ?? LOTES_DEL_TRABAJADOR,
+    correos: o.correos ?? null,
   });
   for (const d of definiciones)
     if ((d.segundosMaximos ?? 0) >= VISIBILIDAD_EN_SEGUNDOS) {
