@@ -1650,7 +1650,7 @@
     else if (a.estado !== 'activo') caja = '<div class="aviso-s">' + ic('reloj') + '<span>' + h(VT.yaNoRecibeLargo) + '</span></div>';
     else if (mia) caja = '';
     // Quien trabaja en un negocio lo toca y lee que use otro correo (R53). En el aviso de su negocio no sale.
-    else if (s.papel === 'empresa') postular = !(s.empresa && s.empresa.id === a.empresaId) && !enPausa(s);
+    else if (s.papel === 'empresa') postular = !(s.empresa && s.empresa.id === a.empresaId);
     else if (inv && inv.estado === 'enviada') {
       caja = '<div class="aviso-s ok">' + ic('chat') + '<div><p><b>' + h(rellenar(VT.invito, { negocio: e.nombre })) + '</b></p>' + (inv.mensaje ? '<p>«' + h(inv.mensaje) + '»</p>' : '') +
         '<p>' + h(VT.invitoNota) + '</p><div><button class="enlace" type="button" data-accion="no-invitacion" data-aviso="' + a.id + '">' + h(VT.ahoraNo) + '</button></div></div></div>';
@@ -1702,7 +1702,7 @@
     var s = sesion();
     if (papel !== pedia) ir(papel === 'postulante' ? '/empresa/datos' : volver || '/empresa');
     else if (papel === 'postulante') ir(s.postulante ? (volver || '/mis-postulaciones') : '/perfil' + (volver ? '?volver=' + encodeURIComponent(volver) : ''));
-    else ir(s.empresa ? '/empresa' : '/empresa/datos');
+    else ir(enPausa(s) ? '/configuracion' : s.empresa ? '/empresa' : '/empresa/datos');
   }
   function cuentaNueva(metodo, nombre, contacto) {
     var existente = E().cuentas.filter(function (c) { return c.contacto === contacto; })[0];
@@ -2088,7 +2088,7 @@
   function vistaPerfil(consulta) {
     var s = sesion();
     if (s.papel === 'empresa' && s.cuenta && A.trabajaEnUnNegocio(s.cuenta.id)) return s.postulante ? perfilSoloLeer(s) :
-      paginaOtroCorreo({ titulo: VLA.perfilTitulo, texto: rellenar(VLA.perfil, { negocio: negocioDe(s).nombre }), vuelve: VLA.perfilVuelve, papel: 'postulante', volver: '/perfil', no: '/configuracion' }, s);
+      paginaOtroCorreo({ titulo: VLA.perfilTitulo, texto: rellenar(A.esDuena(s.cuenta.id) ? VLA.perfil : VLA.perfilTrabaja, { negocio: negocioDe(s).nombre }), vuelve: VLA.perfilVuelve, papel: 'postulante', volver: '/perfil', no: '/configuracion' }, s);
     if (s.papel !== 'postulante') { ir('/entrar/postulante'); return ''; }
     var p = s.postulante || { nombre: s.cuenta.nombre, distrito: '', oficios: [], experiencia: '', estudios: '', disponibilidad: [], celular: '', cv: null };
     var nuevo = !s.postulante, cv = cvVigente(s.postulante);
@@ -2160,11 +2160,11 @@
     var a = A.aviso(id), s = sesion();
     if (!a) return '<p>Ese aviso no existe.</p>';
     var volver = encodeURIComponent('/postular/' + id);
-    if (s.papel === 'empresa' && (enPausa(s) || (s.empresa && s.empresa.id === a.empresaId))) { ir('/aviso/' + id); return ''; }
-    if (s.papel === 'empresa' && s.empresa) {
+    if (s.papel === 'empresa' && s.empresa && s.empresa.id === a.empresaId) { ir('/aviso/' + id); return ''; }
+    if (s.papel === 'empresa' && A.trabajaEnUnNegocio(s.cuenta.id)) {
       var cerrar = '<button class="btn btn-3" type="button" data-accion="cerrar-postular" data-aviso="' + a.id + '">' + h(VLA.ahoraNo) + '</button>';
       return { sinMarco: true, montar: montarVitrina, html: paginaDelAviso(a, s, panelV(a, rutaAnterior === '/postular/' + id,
-        '<h3>' + h(VLA.postularTitulo) + '</h3><p>' + h(rellenar(VLA.postular, { negocio: s.empresa.nombre })) + '</p>' +
+        '<h3>' + h(VLA.postularTitulo) + '</h3><p>' + h(rellenar(A.esDuena(s.cuenta.id) ? VLA.postular : VLA.postularTrabaja, { negocio: negocioDe(s).nombre })) + '</p>' +
         '<p class="medio">' + h(VLA.postularVuelve) + '</p><p class="chico suave">' + h(rellenar(VLA.esteCorreo, { correo: s.cuenta.contacto })) + '</p>',
         cerrar + botonOtroCorreo('postulante', '/postular/' + id))) };
     }
@@ -2586,8 +2586,8 @@
     var tarjeta = function (titulo, cuerpo, extra) { return '<section class="tarjeta bloque"' + (extra || '') + '><h2>' + h(titulo) + '</h2>' + cuerpo + '</section>'; };
     var elegida = aparienciaElegida();
     var avisamos = tarjeta(VCU.avisamos, '<form data-form="canal" class="bloque" novalidate>' +
-      estadoV('ok', 'check', h(VCU.enLaPagina)) +
-      '<label class="casilla"><input type="checkbox" name="correo"' + (canal.activo ? ' checked' : '') + '><span>' + h(VCU.porCorreo) + '</span></label>' +
+      (enPausa(s) ? '' : estadoV('ok', 'check', h(VCU.enLaPagina))) +
+      '<label class="casilla"><input type="checkbox" name="correo"' + (canal.activo ? ' checked' : '') + '><span>' + h(enPausa(s) ? VCU.soloPorCorreo : VCU.porCorreo) + '</span></label>' +
       '<div class="campo"><label for="ecorr">' + h(VCU.correo) + '</label><input class="entrada" id="ecorr" name="direccion" type="email" autocomplete="email" placeholder="usted@correo.com" value="' + h(correoInicial) + '" aria-describedby="ecorr-ayuda">' +
       '<p class="ayuda" id="ecorr-ayuda">' + h(persona ? VCU.correoAyuda : VCU.correoAyudaNegocio) + '</p></div>' +
       '<p class="chico medio">' + h(CO.cuando) + '</p>' +
@@ -2612,7 +2612,9 @@
     var final = persona
       ? tarjeta(VCU.datos, '<p class="chico medio">' + h(VCU.datosTexto) + '</p><form data-form="eliminar-cuenta" class="bloque" novalidate><div class="campo"><label for="ce-txt">' + h(VCU.confirmar) + '</label><input class="entrada" id="ce-txt" name="confirmo" type="text" autocomplete="off"></div>' +
         '<div class="error-campo" data-error hidden></div><div><button class="enlace enlace-peligro" type="submit">' + h(VCU.eliminar) + '</button></div></form>')
-      : A.trabajoDeCuenta(c.id) ? '' : tarjeta(VCU.negocio, '<p class="chico medio">' + rellenar(h(VCU.negocioTexto), { enlace: '<a class="enlace" href="#/empresa/datos">' + h(VCU.miNegocio) + '</a>' }) + '</p>');
+      : A.trabajoDeCuenta(c.id) ? (!s.postulante ? '' : tarjeta(VLA.datosTitulo, '<p class="chico medio">' + h(rellenar(VLA.datosTexto, { negocio: negocioDe(s).nombre })) + '</p><form data-form="olvidar-lo-mio" class="bloque" novalidate><div class="campo"><label for="ol-txt">' + h(VCU.confirmar) + '</label><input class="entrada" id="ol-txt" name="confirmo" type="text" autocomplete="off"></div>' +
+        '<div class="error-campo" data-error hidden></div><div><button class="enlace enlace-peligro" type="submit">' + h(VLA.datosBorrar) + '</button></div></form>'))
+      : tarjeta(VCU.negocio, '<p class="chico medio">' + rellenar(h(VCU.negocioTexto), { enlace: '<a class="enlace" href="#/empresa/datos">' + h(VCU.miNegocio) + '</a>' }) + '</p>');
     var html = '<div class="vitrina"><div class="pagina pagina-angosta"><div class="enc"><div><h1>' + h(VCU.titulo) + '</h1><p class="enc__bajada">' + h(VCU.bajada) + '</p></div></div>' +
       (persona ? '' : dondeTrabaja(s) + loDelOtroLado(s)) + avisamos + entra + escribanos + apariencia + pais + legal + final + '</div></div>';
     return { sinMarco: true, html: html, montar: montarVitrina };
@@ -2637,6 +2639,7 @@
     var s = sesion(), inv = s.cuenta && s.cuenta.invitacion;
     if (!inv) return vistaNoExiste();
     var e = A.empresa(inv.empresaId), q = A.alAceptar(s.cuenta.id, e.id), pasa = [];
+    if (E().hoy > inv.vence) return { sinMarco: true, montar: montarVitrina, html: '<div class="vitrina"><div class="pagina pagina-entrar"><section class="tarjeta bloque"><h1>' + h(VLA.invitacion) + '</h1>' + cajaV('', 'reloj', '<p>' + h(VLA.vencida) + '</p>') + '</section></div></div>' };
     pasa.push(['usuario', rellenar(VLA.pasaCuenta, { negocio: e.nombre })]);
     if (q.otras.length) pasa.push(['enviar', q.otras.length === 1 ? VLA.retiraUna : rellenar(VLA.retiraVarias, { n: q.otras.length })]);
     if (q.entrevistas) pasa.push(['calendario', q.entrevistas === 1 ? VLA.cancelaUna : rellenar(VLA.cancelaVarias, { n: q.entrevistas })]);
@@ -2662,7 +2665,7 @@
     }
     var dia = A.leerQueSeBorra(s.cuenta.id), leer = '<div><a class="enlace" href="#/perfil">' + h(VLA.leerPerfil) + '</a></div>';
     if (dia) html += cajaV('', 'reloj', '<p><b>' + h(rellenar(VLA.seBorra, { fecha: fechaCompleta(dia) })) + '</b></p><p>' + h(VLA.seBorraPorque) + '</p><p>' + h(VLA.seBorraNo) + '</p>') + leer;
-    else html += '<p class="chico medio">' + h(duena ? VLA.perfilDespues : VLA.perfilGuardado) + '</p>' + leer;
+    else html += '<p class="chico medio">' + h(duena ? VLA.perfilDespues : curso.length ? VLA.perfilGuardadoEnCurso : VLA.perfilGuardado) + '</p>' + leer;
     return tarjetaV(VLA.busqueda, html);
   }
   function dondeTrabaja(s) {
@@ -2687,12 +2690,19 @@
       var t = D.tiemposDeTrabajo.filter(function (y) { return y.clave === x.tiempo; })[0];
       return [oficio(x.oficio).nombre, x.negocio, t ? t.texto : ''].filter(Boolean).join(', ');
     }).join('. ');
+    // Todo lo que guardó, porque es lo que va a copiar.
+    var sabe = (p.habilidades || []).map(function (k) { var x = D.habilidades.filter(function (y) { return y.clave === k; })[0]; return x ? x.texto : ''; }).filter(Boolean).join(', ');
+    var archivos = (p.cv ? [p.cv] : []).concat((p.documentos || []).filter(function (d) { return d.nombre; }));
     return { sinMarco: true, montar: montarVitrina, html: '<div class="vitrina"><div class="pagina pagina-angosta"><div class="enc"><a class="volver" href="#/configuracion">' + ic('izq', 'ic-16') + h(VLA.volverCuenta) + '</a>' +
       '<div><h1>' + h(VPF.titulo) + '</h1><p class="enc__bajada">' + h(VLA.perfilSoloLeer) + '</p></div></div>' +
       (dia ? cajaV('', 'reloj', '<p><b>' + h(rellenar(VLA.seBorra, { fecha: fechaCompleta(dia) })) + '</b> ' + h(VLA.seBorraNo) + '</p>') : '') +
       tarjetaV(VPF.datos, datosV([[VPF.nombre, p.nombre], [VPF.distrito, p.distrito], [VPF.celular, celularBonito(p.celular)], [VPF.correo, p.correo || s.cuenta.contacto]])) +
-      tarjetaV(VPF.busca, datosV([[VT.datoBusca, p.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')], [VPF.estudios, p.estudios ? estudiosTexto(p.estudios) : ''], [VPF.experiencia, p.experiencia ? experiencia(p.experiencia) : ''], [VT.datoPuede, p.disponibilidad.join(', ')]])) +
-      (trabajos ? tarjetaV(VPF.trabajos, '<p>' + h(trabajos) + '.</p>') : '') + '</div></div>' };
+      tarjetaV(VPF.busca, datosV([[VT.datoBusca, p.oficios.map(function (o) { return oficio(o).nombre; }).join(', ')], [VPF.estudios, p.estudios ? estudiosTexto(p.estudios) : ''], [VPF.experiencia, p.experiencia ? experiencia(p.experiencia) : ''], [VLA.otroTrabajo, (p.oficiosSugeridos || []).join(', ')]])) +
+      (trabajos ? tarjetaV(VPF.trabajos, '<p>' + h(trabajos) + '.</p>') : '') +
+      tarjetaV(VPF.cuando, datosV([[VPF.cuandoPuede, p.disponibilidad.join(', ')], [VPF.horario, (p.jornadaBusca || []).join(', ')], [VPF.lugares, (p.distritosPosibles || []).join(', ')]])) +
+      (sabe ? tarjetaV(VPF.sabe, '<p>' + h(sabe) + '.</p>') : '') +
+      (archivos.length ? tarjetaV(VLA.archivos, archivos.map(tarjetaArchivo).join('')) : '') +
+      (p.sueldoAnterior ? tarjetaV(VPF.sueldo, '<p>' + h(simboloMoneda() + ' ' + numero.format(p.sueldoAnterior)) + '</p>') : '') + '</div></div>' };
   }
 
   // ---------- Una postulación, vista por quien postuló ----------
@@ -3378,6 +3388,8 @@
 
   function vistaDatosEmpresa() {
     var s = sesion();
+    // En pausa sigue siendo del equipo: no registra otro negocio con esta cuenta, y no ve ninguno (R53).
+    if (enPausa(s)) { ir('/configuracion'); return ''; }
     // Quien ya tiene su perfil registra su negocio con otro correo: lo lee antes de llenar nada (R53).
     if (s.papel === 'postulante' && s.postulante) return paginaOtroCorreo({ titulo: VLA.registrarTitulo, texto: VLA.registrar, vuelve: VLA.registrarVuelve, papel: 'empresa', volver: '', no: '/',
       nota: rellenar(h(VLA.registrarMismo), { enlace: '<a class="enlace" href="#/configuracion">' + h(VCU.titulo) + '</a>' }) }, s);
@@ -4828,7 +4840,7 @@
     },
     'dejar-negocio': function () {
       var e = negocioDe(sesion());
-      dialogoV({ titulo: rellenar(VLA.dejarTitulo, { negocio: e.nombre }), cuerpo: [VLA.dejarAhora, VLA.dejarVuelve, VLA.dejarOtraVez].map(function (x) { return '<p>' + h(x) + '</p>'; }).join(''),
+      dialogoV({ titulo: rellenar(VLA.dejarTitulo, { negocio: e.nombre }), cuerpo: [enPausa(sesion()) ? VLA.dejarEnPausa : VLA.dejarAhora, VLA.dejarVuelve, VLA.dejarOtraVez].map(function (x) { return '<p>' + h(x) + '</p>'; }).join(''),
         pie: '<button class="btn btn-3" type="button" data-accion="cerrar-dialogo">' + h(VLA.dejarNo) + '</button><button class="btn btn-2" type="button" data-accion="dejar-negocio-si">' + h(VLA.dejarSi) + '</button>' });
     },
     'dejar-negocio-si': function () {
@@ -5567,6 +5579,12 @@
       if (f.confirmo.value.trim().toUpperCase() !== 'ELIMINAR') return error(f, 'Escriba la palabra ELIMINAR para confirmar.');
       A.cambiar(function () { A.eliminarCuentaDePersona(s.cuenta.id); });
       ir('/'); flotante('Su cuenta se eliminó. Gracias por haber usado Talento.');
+    },
+    'olvidar-lo-mio': function (f) {
+      var s = sesion();
+      if (f.confirmo.value.trim().toUpperCase() !== 'ELIMINAR') return error(f, 'Escriba la palabra ELIMINAR para confirmar.');
+      A.cambiar(function () { A.olvidarLoDePersona(s.cuenta.id); });
+      render(); flotante(VLA.datosListo);
     },
     'google-otra': function (f) {
       cerrarDialogo();

@@ -1141,6 +1141,8 @@
   // Retirar no castiga: el cupo vuelve al instante, salvo «Ya no me interesa».
   function retirarPostulacion(p, motivoClave) {
     var m = C.motivosDeRetiro.filter(function (x) { return x.clave === motivoClave; })[0] || C.motivosDeRetiro[C.motivosDeRetiro.length - 1];
+    // Retirar cancela también la entrevista que todavía no ocurre (RF-TAL-09).
+    if (citaVigente(p)) cancelarCita(p, 'persona');
     p.retiro = { motivo: m.clave, fecha: estado.hoy, cupoVuelve: estado.hoy + m.diasCupo };
     moverEtapa(p, 'retirada', null);
     if (m.reporte) estado.reportes.push({ id: nuevoId('r'), avisoId: p.avisoId, motivo: m.texto, fecha: estado.hoy, cuentaId: estado.sesion.cuentaId, privado: true });
@@ -2052,6 +2054,7 @@
     });
     aplicarReglasDePrimerDia();
     aplicarReglasDeValoracion();
+    borrarPerfilesVencidos();
     romperCompromisos();
     vencerMiGente();
     vencerDescartes();
@@ -2221,6 +2224,15 @@
     if (!c.seBorraEl) { c.seBorraEl = estado.hoy + D.parametros.diasParaBorrarElPerfil; guardar(); }
     return c.seBorraEl;
   }
+  // Llegó el día: el perfil se vacía, y lo que envió en sus postulaciones queda.
+  function borrarPerfilesVencidos() {
+    estado.cuentas.forEach(function (c) {
+      if (!c.seBorraEl) return;
+      var per = postulanteDeCuenta(c.id);
+      if (!per || !esDuena(c.id) || enCursoDe(per.id).length) { c.seBorraEl = null; return; }
+      if (c.seBorraEl <= estado.hoy) { vaciarPersona(per); c.seBorraEl = null; }
+    });
+  }
   // Los casos de la franja de prueba: arma los datos de cada uno y dice qué pantalla se abre.
   function sembrarLado(clave) {
     estado = sembrar();
@@ -2229,6 +2241,8 @@
     estado.sesion = comoCarlos ? { papel: 'postulante', cuentaId: 'c-post' } : { papel: 'empresa', cuentaId: 'c-emp' };
     function conEntrevista(p) {
       p.entrevista = Object.assign(JSON.parse(JSON.stringify(postulacion('q2').entrevista)), { situacion: 'propuesta', dia: dosDias });
+      // Todavía no eligió su hora: la del ejemplo es de otra persona.
+      ['hora', 'aceptada', 'ajuste', 'ajusteRespuesta'].forEach(function (k) { delete p.entrevista[k]; });
       p.etapa = 'entrevista'; p.vista = p.vista || h - 1;
     }
     var ver = '/configuracion';
@@ -2247,7 +2261,7 @@
     if (clave === 'en-curso' || clave === 'se-borra') {
       // Rosa buscaba trabajo con la misma cuenta de su panadería, de antes de la regla.
       var carlos = postulante('p-demo');
-      estado.postulantes.push(Object.assign(JSON.parse(JSON.stringify(carlos)), { id: 'p-rosa', cuentaId: 'c-emp', nombre: 'Rosa Huamán', celular: '912345678', cv: null, documentos: [] }));
+      estado.postulantes.push(Object.assign(JSON.parse(JSON.stringify(carlos)), { id: 'p-rosa', cuentaId: 'c-emp', nombre: 'Rosa Huamán', celular: '912345678', cv: Object.assign({}, carlos.cv, { nombre: 'CV-Rosa-Huaman.pdf' }), documentos: [] }));
       if (clave === 'en-curso') {
         // La segunda, a otro negocio que tampoco es el suyo.
         var otra = enCursoDe('p-demo').filter(function (p) { return p.id !== 'q9' && aviso(p.avisoId).empresaId !== 'e1' && aviso(p.avisoId).estado === 'activo'; })[0];
@@ -2478,14 +2492,22 @@
   // quedan sin nombre (ver N-18: lo personal no vive donde no se puede editar).
   function eliminarCuentaDePersona(cuentaId) {
     var p = postulanteDeCuenta(cuentaId);
-    if (p) {
-      // La persona queda como «Cuenta eliminada»: las empresas conservan la postulación, sin ningún dato suyo.
-      ['correo', 'celular', 'cv', 'documentos', 'experiencias', 'habilidades', 'jornadaBusca', 'distritosPosibles', 'guardados'].forEach(function (k) { delete p[k]; });
-      p.nombre = 'Cuenta eliminada'; p.cuentaId = null; p.distrito = ''; p.oficios = []; p.experiencia = ''; p.estudios = ''; p.disponibilidad = []; p.whatsapp = false; p.eliminada = true;
-      estado.alertas = estado.alertas.filter(function (x) { return x.postulanteId !== p.id; });
-    }
+    if (p) vaciarPersona(p);
     estado.cuentas = estado.cuentas.filter(function (c) { return c.id !== cuentaId; });
     if (estado.sesion && estado.sesion.cuentaId === cuentaId) estado.sesion = { papel: null, cuentaId: null };
+  }
+  function vaciarPersona(p) {
+    // La persona queda como «Cuenta eliminada»: las empresas conservan la postulación, sin ningún dato suyo.
+    ['correo', 'celular', 'cv', 'documentos', 'experiencias', 'habilidades', 'jornadaBusca', 'distritosPosibles', 'guardados'].forEach(function (k) { delete p[k]; });
+    p.nombre = 'Cuenta eliminada'; p.cuentaId = null; p.distrito = ''; p.oficios = []; p.experiencia = ''; p.estudios = ''; p.disponibilidad = []; p.whatsapp = false; p.eliminada = true;
+    estado.alertas = estado.alertas.filter(function (x) { return x.postulanteId !== p.id; });
+  }
+  // «Olvidar mis datos» de quien trabaja en un negocio: se borra lo suyo de buscar trabajo y la cuenta sigue (RF-TAL-16).
+  function olvidarLoDePersona(cuentaId) {
+    var p = postulanteDeCuenta(cuentaId);
+    if (!p) return;
+    enCursoDe(p.id).forEach(function (x) { retirarPostulacion(x, null); });
+    vaciarPersona(p);
   }
 
   // ---------- Su próximo paso, con pruebas (arquitectura/talento/propuestas/talento-su-proximo-paso.md) ----------
@@ -2720,7 +2742,7 @@
     ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
     motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
     derecho: derecho, planDeLaEmpresa: planDeLaEmpresa, registrarPago: registrarPago, pagosDe: pagosDe, confirmarPago: confirmarPago,
-    trabajoDeCuenta: trabajoDeCuenta, esDuena: esDuena, trabajaEnUnNegocio: trabajaEnUnNegocio, enCursoDe: enCursoDe, alAceptar: alAceptar, aceptarTrabajo: aceptarTrabajo, dejarTrabajo: dejarTrabajo, leerQueSeBorra: leerQueSeBorra, sembrarLado: sembrarLado,
+    trabajoDeCuenta: trabajoDeCuenta, esDuena: esDuena, trabajaEnUnNegocio: trabajaEnUnNegocio, enCursoDe: enCursoDe, alAceptar: alAceptar, aceptarTrabajo: aceptarTrabajo, dejarTrabajo: dejarTrabajo, leerQueSeBorra: leerQueSeBorra, olvidarLoDePersona: olvidarLoDePersona, sembrarLado: sembrarLado,
     equipoDe: equipoDe, cupoDeEquipo: cupoDeEquipo, invitarAlEquipo: invitarAlEquipo, quitarDelEquipo: quitarDelEquipo, registrarVista: registrarVista, cifrasDelAviso: cifrasDelAviso,
     oficiosTodos: oficiosTodos, oficioPorClave: oficioPorClave, areaDe: areaDe, buscarCargos: buscarCargos, masPedidos: masPedidos, cargosSinPlantillaPropia: cargosSinPlantillaPropia, avisosPorCargo: avisosPorCargo, agregarCargoPropio: agregarCargoPropio,
     guardadosDe: guardadosDe, estaGuardado: estaGuardado, alternarGuardado: alternarGuardado, busquedasRecientes: busquedasRecientes, registrarBusqueda: registrarBusqueda,
