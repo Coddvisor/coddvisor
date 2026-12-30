@@ -65,6 +65,13 @@ const tareas = () =>
     "select jobname, schedule from cron.job order by jobname",
   );
 
+/**
+ * Las tareas quedan programadas, pero pg_cron ya no las corre: dos son de cada minuto, y si el
+ * minuto cambiaba en medio de una prueba, la misma tarea corría dos veces.
+ */
+const apagarElReloj = () =>
+  postgresDeSupabase.unsafe("select cron.alter_job(jobid, active := false) from cron.job");
+
 /** Corre el comando de una tarea como lo correría pg_cron: con su usuario. */
 async function correrTarea(nombre: string) {
   const [t] = await b.dueno.unsafe<{ command: string; username: string }[]>(
@@ -110,6 +117,7 @@ describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
       { name: "trabajos_funcion", n: 1 },
       { name: "trabajos_secreto", n: 1 },
     ]);
+    await apagarElReloj();
   });
 
   it("RF-TAL-04: la tarea de un trabajo lo encola con su clave: dos veces seguidas dejan uno", async () => {
