@@ -124,16 +124,19 @@ export function Tarjeta({
 export function Apartado({
   titulo: tituloVisible,
   nivel = 2,
+  conLinea,
   children,
 }: {
   readonly titulo: ReactNode;
   readonly nivel?: 2 | 3;
+  /** Sin la línea de arriba, para bloques que ya traen su propia caja. De fábrica la lleva. */
+  readonly conLinea?: boolean;
   readonly children: ReactNode;
 }) {
   const id = useId();
   const Nivel = `h${nivel}` as const;
   return (
-    <section aria-labelledby={id} className={apartado()}>
+    <section aria-labelledby={id} className={apartado({ conLinea })}>
       <Nivel id={id} className={titulo({ nivel })}>
         {tituloVisible}
       </Nivel>
