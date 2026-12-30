@@ -882,6 +882,7 @@
   "talento.negocio.titulo": "Mi negocio",
   "talento.negocio.quien_es": "Quién es el negocio",
   "talento.negocio.desde": "Desde {anio}",
+  "talento.negocio.mas_datos": "Más sobre el negocio",
   "talento.negocio.sin_nombre": "El nombre de su negocio",
   "talento.sin_acceso.titulo": "Ya no tiene acceso a este negocio",
   "talento.sin_acceso.elegir_otro": "Ir a su cuenta",
