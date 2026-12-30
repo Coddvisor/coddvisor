@@ -4,15 +4,28 @@
 // recibió la invitación. Un tipo de cambio o un rol nuevo llega sin cambiar el contrato:
 // por eso no son listas cerradas.
 import { z } from "@hono/zod-openapi";
-import { FORMA_DEL_CODIGO_DE_INVITACION, LARGO_DEL_CORREO } from "./valores.ts";
+import {
+  correoCompleto,
+  FORMA_DEL_CODIGO_DE_INVITACION,
+  LARGO_DEL_CORREO,
+  LARGO_DEL_NOMBRE,
+} from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z][a-z_]*$/);
 /** El código de la app: seis cifras. Uno nuevo, que no sirvió para entrar. */
 const CodigoDeLaApp = z.string().regex(/^\d{6}$/);
 /** Qué envío de la invitación se vio: si después cambió, no se toca. */
 const Envio = z.number().int().min(1);
-/** El nombre con que se muestra a una persona. La base lo limpia y lo revisa otra vez. */
-const Nombre = z.string().trim().min(1).max(200);
+/**
+ * El nombre con que se muestra a una persona, sin los signos de una dirección: sale en el
+ * correo de la invitación. La base lo limpia y lo revisa otra vez.
+ */
+const Nombre = z
+  .string()
+  .trim()
+  .min(1)
+  .max(LARGO_DEL_NOMBRE)
+  .regex(/^[^/\\:@<>]*$/);
 
 export const PaginaDelEquipo = z.object({
   cursor: z.string().max(200).optional(),
@@ -29,11 +42,20 @@ export const PersonaDelEquipo = z
     correo: z.string(),
     rol: Codigo,
     tieneAcceso: z.boolean(),
+    /** Desde cuándo tiene ese lugar: cambia con su rol. */
     desde: z.string(),
-    /** Desde cuándo no tiene acceso. Vacío si lo tiene. */
+    /** Hasta cuándo lo tuvo. Vacío si sigue abierto, también con la cuenta suspendida. */
     hasta: z.string().nullable(),
+    /** Desde cuándo está en el equipo, aunque su rol haya cambiado. */
+    enElEquipoDesde: z.string(),
+    /** Quién la invitó. Vacío si no entró por una invitación, o pasados los años de retención. */
+    invito: z.string().nullable(),
+    /** Falso si su cuenta está suspendida: no tiene acceso, y devolvérselo no sirve. */
+    cuentaActiva: z.boolean(),
     /** Del piso del equipo: no se cambia ni se quita desde el panel. */
     esDelPiso: z.boolean(),
+    /** Salió siendo del piso: tampoco se le devuelve el acceso ni se la invita desde el panel. */
+    eraDelPiso: z.boolean(),
     /** Es quien mira: no se cambia el rol ni se quita a sí misma. */
     esUnoMismo: z.boolean(),
     ultimaVez: z.string().nullable(),
@@ -47,6 +69,15 @@ export const PersonasDelEquipo = z
     cursor: z.string().nullable(),
     /** Los roles que hoy se pueden dar, en su orden, con la clave de su nombre. */
     rolesQueSeDan: z.array(z.object({ codigo: Codigo, clave: z.string() })),
+    /** Los números que dice la pantalla: son datos de la base. */
+    numeros: z.object({
+      /** Cuántos días vale una invitación. */
+      diasDeLaInvitacion: z.number().int(),
+      /** Cuántas salen por día, contando las que se envían otra vez. */
+      invitacionesPorDia: z.number().int(),
+      /** Cuántos años se nombra a quien salió y a quien hizo cada cambio. */
+      anosConNombre: z.number().int(),
+    }),
   })
   .openapi("PersonasDelEquipo");
 export type PersonasDelEquipo = z.infer<typeof PersonasDelEquipo>;
@@ -108,7 +139,12 @@ export type HistorialDelEquipo = z.infer<typeof HistorialDelEquipo>;
 export const InvitarAlEquipo = z
   .object({
     opId: z.uuid(),
-    correo: z.string().trim().min(1).max(LARGO_DEL_CORREO),
+    /** Una sola dirección completa: con un signo de más, nadie podría aceptarla. */
+    correo: z
+      .string()
+      .trim()
+      .max(LARGO_DEL_CORREO)
+      .refine((v) => correoCompleto(v) !== null),
     nombre: Nombre,
     rol: Codigo,
     codigo: CodigoDeLaApp,
@@ -143,7 +179,10 @@ export type InvitacionAlEquipoHecha = z.infer<typeof InvitacionAlEquipoHecha>;
 export const CambiarNombreDelEquipo = z
   .object({ opId: z.uuid(), nombreId: z.uuid().nullable(), nombre: Nombre })
   .openapi("CambiarNombreDelEquipo");
-export const NombreDelEquipo = z.object({ nombreId: z.uuid() }).openapi("NombreDelEquipo");
+/** El nombre que quedó. Vacío si se guardó sin cambiar el de su cuenta. */
+export const NombreDelEquipo = z
+  .object({ nombreId: z.uuid().nullable() })
+  .openapi("NombreDelEquipo");
 
 export const CambiarRolDelEquipo = z
   .object({ opId: z.uuid(), rol: Codigo, codigo: CodigoDeLaApp })

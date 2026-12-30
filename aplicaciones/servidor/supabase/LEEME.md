@@ -60,14 +60,14 @@ que protege es que a `main` solo llega lo que un administrador aprueba al unir.
 
 Variables (**Environment variables**; no son secretas):
 
-| Nombre                      | Qué es                                                  | Lo usan                                                                              |
-| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `TALENTO_SUPABASE_PROYECTO` | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto |
-| `TALENTO_REGION`            | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)              |
-| `TALENTO_ORIGEN`            | `https://talento.coddvisor.com`                         | Desplegar                                                                            |
-| `CLOUDFLARE_ACCOUNT_ID`     | La cuenta de Cloudflare del Worker                      | Desplegar                                                                            |
-| `TALENTO_PAIS`              | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24)       |
-| `TALENTO_CORREO_DEL_EQUIPO_DIRECCION` | La dirección de donde salen las invitaciones al equipo  | Preparar. Sola, sin el nombre: el nombre lo pone el catálogo de textos (RF-TAL-52)   |
+| Nombre                                | Qué es                                                  | Lo usan                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TALENTO_SUPABASE_PROYECTO`           | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto                                                        |
+| `TALENTO_REGION`                      | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)                                                                     |
+| `TALENTO_ORIGEN`                      | `https://talento.coddvisor.com`                         | Desplegar                                                                                                                                   |
+| `CLOUDFLARE_ACCOUNT_ID`               | La cuenta de Cloudflare del Worker                      | Desplegar                                                                                                                                   |
+| `TALENTO_PAIS`                        | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24), ni sale el correo de las invitaciones al equipo (RF-TAL-52) |
+| `TALENTO_CORREO_DEL_EQUIPO_DIRECCION` | La dirección de donde salen las invitaciones al equipo  | Preparar. Sola, sin el nombre: el nombre lo pone el catálogo de textos (RF-TAL-52)                                                          |
 
 Secretos (**Environment secrets**):
 
@@ -131,6 +131,10 @@ trámite por enviar datos a otro país (`arquitectura/consultas/datos-personales
   funciones. Sin una de las dos no cambia nada.
 - Mientras falten, se invita igual, con el enlace a la vista para mandarlo por otro medio.
   (Invitar desde el panel todavía está apagado: lo enciende la solicitud 4 de R44.)
+- También hace falta `TALENTO_PAIS`: el correo dice hasta qué hora vale, en la zona del país.
+- El reloj de la base se pone al correr «Preparar la base de Talento». **Después de unir la
+  solicitud 2 de R44 hay que correrlo una vez:** hasta entonces nadie manda esos correos ni
+  vacía las invitaciones vencidas.
 - Para apagarlo, borre esa llave en Resend. Los correos que esperan se intentan una vez por
   hora hasta que su invitación vence.
 

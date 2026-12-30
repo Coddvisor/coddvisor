@@ -58,7 +58,8 @@ export interface OpcionesDelReloj {
 const NOMBRE = /^[a-z_]+$/;
 const CRON = /^[0-9*/,\- ]+$/;
 const REGION = /^[a-z0-9-]+$/;
-const FUNCION = /^[a-z_]+\.[a-z_]+$/;
+/** Una función de la base con su esquema, sin argumentos o con una sola palabra. */
+const LLAMADA = /^[a-z_]+\.[a-z_]+\((?:'[a-z_]+')?\)$/;
 
 const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 
@@ -66,10 +67,12 @@ const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 export function comandoDeEncolar(p: Programado): string {
   if (!NOMBRE.test(p.nombre) || !NOMBRE.test(p.clave))
     throw new Error(`Un trabajo programado lleva nombre y clave en minúsculas: ${p.nombre}`);
-  if (p.soloSi !== undefined && !FUNCION.test(p.soloSi))
-    throw new Error(`La condición de ${p.nombre} es una función de la base, con su esquema`);
+  if (p.soloSi !== undefined && !LLAMADA.test(p.soloSi))
+    throw new Error(
+      `La condición de ${p.nombre} es la llamada a una función de la base, con su esquema`,
+    );
   const encolar = `select cola.encolar(${literal(p.nombre)}, '{}'::jsonb, ${literal(p.clave)})`;
-  return p.soloSi === undefined ? encolar : `${encolar} where ${p.soloSi}()`;
+  return p.soloSi === undefined ? encolar : `${encolar} where ${p.soloSi}`;
 }
 
 /** El comando que despierta la función, solo si hay pendientes. La dirección y el secreto salen de Vault. */

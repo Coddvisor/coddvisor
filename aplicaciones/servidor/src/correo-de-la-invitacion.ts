@@ -2,6 +2,7 @@
 // invita, con qué rol, hasta cuándo vale y un solo botón. La única imagen es el logo,
 // la misma para todos: no cuenta quién lo abrió.
 import { armarCarta, type CartaArmada, type Correo, crearCorreo } from "@coddvisor/correo";
+import { correoCompleto } from "@coddvisor/identidad/contratos/valores";
 import type {
   DependenciasDeTrabajosDeIdentidad,
   InvitacionEnCarta,
@@ -18,17 +19,16 @@ export interface EntornoDelCorreoDelEquipo {
   readonly CORREO_DEL_EQUIPO_DIRECCION?: string | undefined;
 }
 
-/** Solo la dirección, sin nombre ni signos: el nombre lo pone el catálogo. */
-const DIRECCION = /^[^\s<>"@,;]+@[^\s<>"@,;]+\.[^\s<>"@,;]+$/;
-
 /** Por dónde salen las invitaciones al equipo. Una dirección mal escrita lo deja apagado, sin tumbar nada más. */
 export function correoDelEquipo(e: EntornoDelCorreoDelEquipo): Correo {
-  const direccion = e.CORREO_DEL_EQUIPO_DIRECCION?.trim() ?? "";
+  // Solo la dirección, sin nombre: el nombre lo pone el catálogo.
+  const direccion = correoCompleto(e.CORREO_DEL_EQUIPO_DIRECCION ?? "");
   return crearCorreo({
     llave: e.CORREO_DEL_EQUIPO_LLAVE,
-    remitente: DIRECCION.test(direccion)
-      ? `${texto("talento.correo_de_la_invitacion.remitente")} <${direccion}>`
-      : undefined,
+    remitente:
+      direccion === null
+        ? undefined
+        : `${texto("talento.correo_de_la_invitacion.remitente")} <${direccion}>`,
   });
 }
 
@@ -38,12 +38,24 @@ export interface CartaDeLaInvitacion extends InvitacionEnCarta {
   readonly pais: string;
 }
 
+/**
+ * Un nombre como se escribe en la carta. Lo eligió una persona, en el panel o en su cuenta
+ * de Google, y no puede traer otra línea, letras que no se ven ni una dirección: muchos
+ * programas de correo vuelven enlace lo que se le parece. «Ma.Elena» queda «Ma. Elena», y
+ * una dirección web, palabras sueltas.
+ */
+export const nombreEnLaCarta = (nombre: string): string =>
+  nombre
+    .replace(/[\p{C}\p{Z}/\\:@<>]+/gu, " ")
+    .replace(/\.(?=[\p{L}\p{N}])/gu, ". ")
+    .trim();
+
 export function cartaDeLaInvitacion(i: CartaDeLaInvitacion): CartaArmada {
   const vence = {
     fecha: fechaCompleta(i.venceEn, i.zona, formatoDe(i.pais)),
     hora: hora(i.venceEn, i.zona),
   };
-  const { invita, nombre } = i;
+  const [invita, nombre] = [nombreEnLaCarta(i.invita), nombreEnLaCarta(i.nombre)];
   return armarCarta({
     idioma: IDIOMA,
     asunto: texto("talento.correo_de_la_invitacion.asunto", { invita }),
@@ -82,7 +94,9 @@ export function cartaDeLaInvitacion(i: CartaDeLaInvitacion): CartaArmada {
 
 /**
  * Por dónde sale el correo de una invitación al equipo y qué dice, con lo del entorno
- * (RF-TAL-52). Vacío si no se sabe dónde se acepta o en qué país: tampoco sale ninguno.
+ * (RF-TAL-52). Está apagado también si no se sabe dónde se acepta o en qué país: la carta
+ * no se podría escribir. Lo usan el trabajo que los manda y la respuesta a quien invita,
+ * para que los dos digan lo mismo.
  */
 export function correosDelEquipo(
   e: EntornoDelCorreoDelEquipo & {
@@ -90,16 +104,12 @@ export function correosDelEquipo(
     readonly TALENTO_PAIS?: string | undefined;
   },
 ): DependenciasDeTrabajosDeIdentidad["correos"] {
-  const { TALENTO_ORIGEN: origen, TALENTO_PAIS: pais } = e;
-  if (origen === undefined || pais === undefined) return null;
+  const { TALENTO_ORIGEN: origen = "", TALENTO_PAIS: pais = "" } = e;
+  const seSabeDonde = Boolean(origen && pais);
   return {
-    correo: correoDelEquipo(e),
+    correo: correoDelEquipo(seSabeDonde ? e : {}),
     origen,
-    pais,
+    pais: pais || null,
     carta: (i) => cartaDeLaInvitacion({ ...i, origen, pais }),
   };
 }
-
-/** Si hoy sale el correo de una invitación: lo mismo que necesita el trabajo que los manda. */
-export const saleElCorreoDelEquipo = (e: Parameters<typeof correosDelEquipo>[0]): boolean =>
-  correosDelEquipo(e)?.correo.encendido === true;

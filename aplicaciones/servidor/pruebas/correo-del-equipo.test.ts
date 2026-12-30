@@ -7,6 +7,7 @@ import { correoFalso } from "@coddvisor/correo/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import {
   enlaceAlEquipo,
+  type InvitacionEnCarta,
   mandarLosCorreosDelEquipo,
   trabajosDeIdentidad,
 } from "@coddvisor/identidad/servidor";
@@ -14,7 +15,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import {
   cartaDeLaInvitacion,
   correoDelEquipo,
-  saleElCorreoDelEquipo,
+  correosDelEquipo,
+  nombreEnLaCarta,
 } from "../src/correo-de-la-invitacion.ts";
 import { LOGO_DEL_CORREO } from "../src/correo-del-codigo.ts";
 import { ORIGEN } from "./apoyo.ts";
@@ -82,6 +84,21 @@ describe("RF-TAL-52, RNF-USA-01: el correo de la invitación", () => {
   });
 });
 
+describe("RF-TAL-52: un nombre en la carta no trae una dirección ni otra línea", () => {
+  it.each([
+    ["Marta Quispe Rojas", "Marta Quispe Rojas"],
+    ["José M. Ruiz", "José M. Ruiz"],
+    ["Ma.Elena", "Ma. Elena"],
+    ["Verifique en https://malo.example/entrar", "Verifique en https malo. example entrar"],
+    ["www.malo.example", "www. malo. example"],
+    ["Marta\n\nAcepte aquí: malo.example", "Marta Acepte aquí malo. example"],
+    ["Ana\u202Eedoc\u200B", "Ana edoc"],
+    ["ana@malo.example", "ana malo. example"],
+  ])("RF-TAL-52: «%s» sale como «%s»", (escrito, sale) => {
+    expect(nombreEnLaCarta(escrito)).toBe(sale);
+  });
+});
+
 let google: GoogleFalso;
 let e: EscenarioDelEquipo;
 let marta: DelEquipo;
@@ -126,6 +143,7 @@ const pasaElTiempo = () =>
 const mandar = (correo: Parameters<typeof mandarLosCorreosDelEquipo>[0]["correo"]) =>
   mandarLosCorreosDelEquipo({
     base: baseDeTrabajos(e),
+    sistema: "talento",
     correo,
     pais: "PE",
     origen: ORIGEN,
@@ -227,6 +245,7 @@ describe("RF-TAL-52: mandar los correos de la bandeja", () => {
     const buena = await invitar();
     const r = await mandarLosCorreosDelEquipo({
       base: baseDeTrabajos(e),
+      sistema: "talento",
       correo,
       pais: "PE",
       origen: ORIGEN,
@@ -259,22 +278,22 @@ describe("RF-TAL-52: mandar los correos de la bandeja", () => {
 });
 
 describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () => {
+  const deLaPrueba = (correo: Parameters<typeof mandar>[0]) => ({
+    correo,
+    pais: "PE",
+    origen: ORIGEN,
+    carta: (i: InvitacionEnCarta) => cartaDeLaInvitacion({ origen: ORIGEN, pais: "PE", ...i }),
+  });
   const trabajos = (
-    correo: Parameters<typeof mandar>[0] | null,
+    correos: Parameters<typeof trabajosDeIdentidad>[0]["correos"],
     encolados: string[] = [],
     lote?: number,
   ) =>
     trabajosDeIdentidad({
       base: baseDeTrabajos(e),
-      correos: correo && {
-        correo,
-        pais: "PE",
-        origen: ORIGEN,
-        carta: (i) => cartaDeLaInvitacion({ origen: ORIGEN, pais: "PE", ...i }),
-      },
-      cola: {
-        encolar: async (nombre) => void encolados.push(nombre),
-      },
+      sistema: "talento",
+      correos,
+      cola: { encolar: async (nombre) => void encolados.push(nombre) },
       ...(lote ? { lote } : {}),
     });
   const correr = async (lista: ReturnType<typeof trabajos>, nombre: string) =>
@@ -282,24 +301,30 @@ describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () 
 
   it("RF-TAL-52: son dos, cada uno con su hora y uno a la vez", () => {
     expect(
-      trabajos(correoFalso()).map(({ nombre, cada, claveFija, unoPorClave }) => ({
-        nombre,
-        cada,
-        claveFija,
-        unoPorClave,
-      })),
+      trabajos(deLaPrueba(correoFalso())).map(
+        ({ nombre, cada, claveFija, unoPorClave, soloSi }) => ({
+          nombre,
+          cada,
+          claveFija,
+          unoPorClave,
+          soloSi,
+        }),
+      ),
     ).toEqual([
       {
         nombre: "enviar_correos",
         cada: "* * * * *",
         claveFija: "enviar_correos",
         unoPorClave: true,
+        // Pregunta por los suyos: con los de otro sistema no despierta a nadie.
+        soloSi: "identidad.hay_correos_por_mandar('talento')",
       },
       {
         nombre: "cuidar_el_equipo",
         cada: "45 * * * *",
         claveFija: "cuidar_el_equipo",
         unoPorClave: true,
+        soloSi: undefined,
       },
     ]);
   });
@@ -307,20 +332,36 @@ describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () 
   it("RF-TAL-52: enviar_correos manda los que esperan, y lo que dice al terminar no nombra a nadie", async () => {
     const correo = correoFalso();
     const { correo: suyo } = await invitar();
-    const dijo = await correr(trabajos(correo), "enviar_correos");
+    const dijo = await correr(trabajos(deLaPrueba(correo)), "enviar_correos");
     expect(correo.enviados.map((c) => c.para)).toEqual([suyo]);
     expect(dijo).toBe("1 enviados, 0 esperan, 0 fallidos");
   });
 
-  it("RF-TAL-52: sin la llave, o sin saber dónde se acepta, el trabajo no se cae: lo que espera sigue esperando", async () => {
+  it("RF-TAL-52: sin la llave, sin saber dónde se acepta o sin el país, el trabajo no se cae: queda anotado, y el reloj no insiste a cada minuto", async () => {
+    const todo = {
+      CORREO_DEL_EQUIPO_LLAVE: "re_de_prueba",
+      CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com",
+      TALENTO_ORIGEN: ORIGEN,
+      TALENTO_PAIS: "PE",
+    };
     const { id } = await invitar();
-    expect(await correr(trabajos(correoDelEquipo({})), "enviar_correos")).toBe(
-      "0 enviados, 1 esperan, 0 fallidos",
-    );
-    expect(await comoVa(id)).toMatchObject({ situacion: "pendiente", intentos: 1 });
-    await pasaElTiempo();
-    expect(await correr(trabajos(null), "enviar_correos")).toBe("sin_configurar");
-    expect(await comoVa(id)).toMatchObject({ situacion: "pendiente", intentos: 1 });
+    let intentos = 0;
+    for (const falta of Object.keys(todo)) {
+      await pasaElTiempo();
+      const correos = correosDelEquipo({ ...todo, [falta]: undefined });
+      // Lo mismo que se le dice a quien invita.
+      expect(correos.correo.encendido, falta).toBe(false);
+      expect(await correr(trabajos(correos), "enviar_correos"), falta).toBe(
+        "0 enviados, 1 esperan, 0 fallidos",
+      );
+      intentos += 1;
+      expect(await comoVa(id), falta).toMatchObject({ situacion: "pendiente", intentos });
+      const [hay] = await e.dueno<{ si: boolean }>(
+        "select identidad.hay_correos_por_mandar('talento') as si",
+      );
+      expect(hay?.si, falta).toBe(false);
+    }
+    expect(correosDelEquipo(todo).correo.encendido).toBe(true);
   });
 
   it("RF-TAL-52, RNF-PRI-06: cuidar_el_equipo vacía la que venció, y vuelve a pasar mientras quede algo", async () => {
@@ -331,7 +372,7 @@ describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () 
       [[uno.id, dos.id]],
     );
     const encolados: string[] = [];
-    const lista = trabajos(null, encolados, 1);
+    const lista = trabajos(correosDelEquipo({}), encolados, 1);
     await correr(lista, "cuidar_el_equipo");
     expect(encolados).toEqual(["cuidar_el_equipo"]);
     await correr(lista, "cuidar_el_equipo");
@@ -362,19 +403,8 @@ describe("RF-TAL-52: de quién llega el correo", () => {
       { CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com" },
       { CORREO_DEL_EQUIPO_LLAVE: llave, CORREO_DEL_EQUIPO_DIRECCION: "Equipo <equipo@x.com>" },
       { CORREO_DEL_EQUIPO_LLAVE: llave, CORREO_DEL_EQUIPO_DIRECCION: "sin-arroba" },
+      { CORREO_DEL_EQUIPO_LLAVE: llave, CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos..example.com" },
     ])
       expect(correoDelEquipo(mal).encendido, JSON.stringify(mal)).toBe(false);
-  });
-
-  it("RF-TAL-52: a quien invita se le dice que sale solo si el trabajo que lo manda tiene todo lo que necesita", () => {
-    const todo = {
-      CORREO_DEL_EQUIPO_LLAVE: "re_de_prueba",
-      CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com",
-      TALENTO_ORIGEN: ORIGEN,
-      TALENTO_PAIS: "PE",
-    };
-    expect(saleElCorreoDelEquipo(todo)).toBe(true);
-    for (const falta of Object.keys(todo))
-      expect(saleElCorreoDelEquipo({ ...todo, [falta]: undefined }), falta).toBe(false);
   });
 });

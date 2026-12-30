@@ -867,7 +867,7 @@
     },
     {
       "lugar": "El correo de la invitación al equipo de Coddvisor",
-      "que": "El correo y el nombre de la persona invitada, el nombre de quien la invita, el rol y el enlace para aceptarla. Queda también en el buzón de esa persona, que es suyo.",
+      "que": "El correo y el nombre de la persona invitada, el nombre de quien la invita, el rol y el enlace para aceptarla; y, para no mandarlo dos veces, el id del envío, que no dice nada de nadie. Queda también en el buzón de esa persona, que es suyo.",
       "para": "Que la persona invitada reciba su invitación al equipo (RF-TAL-52).",
       "plazo": {
         "regla": "Lo que Resend guarde de cada envío: por confirmar en el plan que se contrate. En la base, el correo y el nombre se vacían al aceptar, cancelar o vencer la invitación (identidad.cuidar_el_equipo). El enlace deja de servir entonces, y solo lo acepta la cuenta de ese correo."

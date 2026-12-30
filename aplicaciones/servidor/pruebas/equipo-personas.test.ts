@@ -49,7 +49,11 @@ interface Persona {
   tieneAcceso: boolean;
   desde: string;
   hasta: string | null;
+  enElEquipoDesde: string;
+  invito: string | null;
+  cuentaActiva: boolean;
   esDelPiso: boolean;
+  eraDelPiso: boolean;
   esUnoMismo: boolean;
   ultimaVez: string | null;
 }
@@ -90,8 +94,9 @@ describe("RF-TAL-52, RF-TAL-25: quién ve el equipo", () => {
     const todas: Persona[] = [];
     let cursor: string | null = null;
     let roles: unknown;
+    let numeros: unknown;
     do {
-      const p: Pagina<Persona> & { rolesQueSeDan: unknown } = await leer(
+      const p: Pagina<Persona> & { rolesQueSeDan: unknown; numeros: unknown } = await leer(
         marta.n,
         `${PERSONAS}?limite=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
       );
@@ -99,6 +104,7 @@ describe("RF-TAL-52, RF-TAL-25: quién ve el equipo", () => {
       todas.push(...p.filas);
       cursor = p.cursor;
       roles = p.rolesQueSeDan;
+      numeros = p.numeros;
     } while (cursor);
     expect(new Set(todas.map((p) => p.lugarId)).size).toBe(todas.length);
     const ella = todas.find((p) => p.correo === marta.correo);
@@ -107,12 +113,18 @@ describe("RF-TAL-52, RF-TAL-25: quién ve el equipo", () => {
       rol: "administrador",
       tieneAcceso: true,
       esDelPiso: true,
+      eraDelPiso: false,
+      cuentaActiva: true,
       esUnoMismo: true,
       hasta: null,
+      invito: null,
     });
+    expect(ella?.enElEquipoDesde).toBe(ella?.desde);
     expect(ella?.desde).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/);
     expect(ella?.ultimaVez).toMatch(/Z$/);
     expect(Object.keys(ella ?? {})).not.toContain("cuentaId");
+    // Lo que la pantalla dice en voz alta también es un dato. El tope del día, aquí, es el de la prueba.
+    expect(numeros).toEqual({ diasDeLaInvitacion: 7, invitacionesPorDia: 1000, anosConNombre: 2 });
     // Los que se pueden dar al invitar son un dato, con su nombre del catálogo.
     expect(roles).toEqual([
       { codigo: "solo_cifras", clave: "identidad.roles_del_equipo.solo_cifras" },
@@ -289,7 +301,15 @@ describe("RF-TAL-52: invitar, enviar otra vez y cancelar", () => {
       422,
       "rol_que_no_se_da",
     ]);
-    for (const mal of [{ correo: "sin-arroba" }, { nombre: " " }, { codigo: "12" }, { rol: "A" }])
+    for (const mal of [
+      { correo: "sin-arroba" },
+      { nombre: " " },
+      // Un nombre sale en el correo: no lleva los signos de una dirección, ni pasa de su largo.
+      { nombre: "Entre en https://malo.example" },
+      { nombre: "a".repeat(121) },
+      { codigo: "12" },
+      { rol: "A" },
+    ])
       expect(await rechazo(await invitar(mal)), JSON.stringify(mal)).toEqual([
         400,
         "datos_invalidos",
@@ -461,13 +481,20 @@ describe("RF-TAL-52: el nombre, el rol, quitar y devolver", () => {
     const rosa = await sumada(e, marta, "revisor");
     expect((await rosa.n.pedir("/api/equipo/talento/revisiones")).status).toBe(200);
     const antes = await enLaLista(rosa.correo);
+    expect(antes?.invito).toBe("Marta Quispe");
     const ruta = `${PERSONAS}/${antes?.lugarId}/rol`;
     const malo = await mandar(marta.n, ruta, { opId: op(), rol: "solo_cifras", codigo: "000000" });
     expect(await rechazo(malo)).toEqual([400, "codigo_no_vale"]);
     const p = { opId: op(), rol: "solo_cifras", codigo: marta.codigo() };
     const nuevo = await lugar(await mandar(marta.n, ruta, p));
     expect(await lugar(await mandar(marta.n, ruta, p))).toBe(nuevo);
-    expect(await enLaLista(rosa.correo)).toMatchObject({ lugarId: nuevo, rol: "solo_cifras" });
+    // Desde cuándo está en el equipo y quién la invitó no cambian con su rol.
+    expect(await enLaLista(rosa.correo)).toMatchObject({
+      lugarId: nuevo,
+      rol: "solo_cifras",
+      enElEquipoDesde: antes?.enElEquipoDesde,
+      invito: "Marta Quispe",
+    });
     expect((await rosa.n.pedir("/api/equipo/talento/revisiones")).status).toBe(404);
     // El lugar que se vio ya no es el suyo: otra persona lo cambió antes.
     expect(

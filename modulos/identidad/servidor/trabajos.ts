@@ -3,30 +3,33 @@
 // los programa, los reparte y los reintenta es del servidor
 // (aplicaciones/servidor/src/trabajos.ts). Ninguno lleva datos de una persona: los
 // correos se leen de la base al mandarlos.
-import type { ColaDeTrabajos, DefinicionDeTrabajo } from "@coddvisor/nucleo";
+import {
+  type ColaDeTrabajos,
+  type DefinicionDeTrabajo,
+  SEGUNDOS_POR_TRANSACCION,
+} from "@coddvisor/nucleo";
 import {
   type DependenciasDeLosCorreosDelEquipo,
   mandarLosCorreosDelEquipo,
   SEGUNDOS_PARA_MANDAR,
 } from "./correos-del-equipo.ts";
 import type { BaseDeLaApp } from "./portero.ts";
-import { PREFIJO_DEL_REGISTRO } from "./registro.ts";
 
 export type TrabajoDeIdentidad = "enviar_correos" | "cuidar_el_equipo";
 
 export interface DependenciasDeTrabajosDeIdentidad {
   /** La base: cada transacción con el rol coddvisor_trabajos y sin contexto. */
   readonly base: BaseDeLaApp;
-  /** Por dónde sale el correo y qué dice. Vacío si el entorno no dice dónde se acepta o en qué país: no sale ninguno. */
-  readonly correos: Omit<DependenciasDeLosCorreosDelEquipo, "base"> | null;
+  /** El sistema cuyo equipo cuida, como lo nombra la base. */
+  readonly sistema: string;
+  /** Por dónde sale el correo y qué dice. Apagado, ninguno sale y todos esperan. */
+  readonly correos: Omit<DependenciasDeLosCorreosDelEquipo, "base" | "sistema">;
   readonly cola: ColaDeTrabajos<TrabajoDeIdentidad>;
   /** Cuántas filas cuida por fase en cada vuelta. */
   readonly lote?: number;
 }
 
 const LOTE_DE_CUIDAR = 500;
-/** Lo más que dura cada transacción de un trabajo (su statement_timeout, que pone el servidor). */
-const SEGUNDOS_POR_TRANSACCION = 60;
 /** La espera al servicio de correo, con margen. */
 const SEGUNDOS_DEL_CORREO = 10;
 
@@ -37,20 +40,15 @@ export function trabajosDeIdentidad(
     {
       nombre: "enviar_correos",
       cada: "* * * * *",
-      soloSi: "identidad.hay_correos_por_mandar",
+      soloSi: `identidad.hay_correos_por_mandar('${d.sistema}')`,
       reintentos: 3,
       unoPorClave: true,
       claveFija: "enviar_correos",
       // La peor: empieza el último al final, lo toma, lo manda y lo anota.
       segundosMaximos: SEGUNDOS_PARA_MANDAR + SEGUNDOS_DEL_CORREO + 2 * SEGUNDOS_POR_TRANSACCION,
       async manejar() {
-        if (d.correos === null) {
-          console.warn(
-            `${PREFIJO_DEL_REGISTRO} los correos de las invitaciones al equipo no salen: falta el origen de la web o el país en el entorno`,
-          );
-          return "sin_configurar";
-        }
-        const r = await mandarLosCorreosDelEquipo({ base: d.base, ...d.correos });
+        const { base, sistema, correos } = d;
+        const r = await mandarLosCorreosDelEquipo({ base, sistema, ...correos });
         return `${r.enviados} enviados, ${r.esperan} esperan, ${r.fallidos} fallidos`;
       },
     },

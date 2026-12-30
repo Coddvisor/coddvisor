@@ -12,7 +12,6 @@ import type { BaseDeEmpleo, Transaccion } from "@coddvisor/empleo/servidor";
 import {
   LOTES_POR_DEFECTO,
   type LotesDeTrabajos,
-  SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
 import {
@@ -21,11 +20,17 @@ import {
   resumenDelFallo,
   trabajosDeIdentidad,
 } from "@coddvisor/identidad/servidor";
-import type { ColaDeTrabajos, DefinicionDeTrabajo } from "@coddvisor/nucleo";
+import {
+  type ColaDeTrabajos,
+  type DefinicionDeTrabajo,
+  SEGUNDOS_POR_TRANSACCION,
+} from "@coddvisor/nucleo";
 import postgres from "postgres";
 import { z } from "zod";
 import { consultasPorPais } from "./consultas.ts";
+import { correosDelEquipo } from "./correo-de-la-invitacion.ts";
 import { esOrigen, LO_DEL_CORREO_DEL_EQUIPO, PAIS_DE_TALENTO } from "./entorno.ts";
+import { SISTEMA_DE_TALENTO } from "./talento.ts";
 
 const entero = (porDefecto: number, max: number) =>
   z.preprocess(
@@ -144,7 +149,7 @@ export interface OpcionesDelTrabajador {
   /** Si falta, las de verdad (consultas.ts), con la conexión de los trabajos. */
   readonly consultas?: ConsultasPorPais;
   readonly lotes?: LotesDeTrabajos;
-  /** Por dónde salen las invitaciones al equipo y qué dicen (correosDelEquipo). Si falta, no sale ninguna. */
+  /** Por dónde salen las invitaciones al equipo y qué dicen. Si falta, apagado: no sale ninguna. */
   readonly correos?: DependenciasDeTrabajosDeIdentidad["correos"];
   /** Segundos antes del primer reintento; se dobla en cada uno. Las pruebas lo bajan a 0. */
   readonly esperaEntreReintentos?: number;
@@ -158,7 +163,7 @@ export interface Programado {
   readonly nombre: string;
   readonly cada: string;
   readonly clave: string;
-  /** La función de la base que dice si hay algo que hacer. Si falta, se encola siempre. */
+  /** La llamada a la base que dice si hay algo que hacer. Si falta, se encola siempre. */
   readonly soloSi?: string;
 }
 
@@ -191,7 +196,7 @@ function trabajosDeTalento(d: {
   const { base, cola } = d;
   return [
     ...trabajosDeEmpleo({ base, consultas: d.consultas, cola, lotes: d.lotes }),
-    ...trabajosDeIdentidad({ base, correos: d.correos, cola }),
+    ...trabajosDeIdentidad({ base, sistema: SISTEMA_DE_TALENTO, correos: d.correos, cola }),
   ];
 }
 
@@ -213,7 +218,7 @@ export function programadosDeTalento(): Programado[] {
       base: sinUsar as never,
       consultas: {},
       cola: sinUsar as never,
-      correos: null,
+      correos: correosDelEquipo({}),
     }),
   );
 }
@@ -282,7 +287,7 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
     consultas: o.consultas ?? consultasPorPais(base),
     cola,
     lotes: o.lotes ?? LOTES_DEL_TRABAJADOR,
-    correos: o.correos ?? null,
+    correos: o.correos ?? correosDelEquipo({}),
   });
   for (const d of definiciones)
     if ((d.segundosMaximos ?? 0) >= VISIBILIDAD_EN_SEGUNDOS) {

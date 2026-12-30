@@ -4,6 +4,13 @@
 // aquí porque ningún módulo puede importar de otro ni del servidor (05, regla 2).
 
 /**
+ * Lo más que dura una transacción de un trabajo (su statement_timeout, que pone el
+ * servidor): con ella cada trabajo calcula cuánto puede durar su corrida dentro de la
+ * visibilidad de su mensaje en la cola.
+ */
+export const SEGUNDOS_POR_TRANSACCION = 60;
+
+/**
  * La cola de los trabajos de fondo. Un módulo no sabe qué la implementa: solo
  * encola, y solo los trabajos de su lista de nombres.
  */
@@ -27,8 +34,9 @@ export interface DefinicionDeTrabajo<Nombre extends string = string> {
   /** Cron en UTC. Sin él, el trabajo solo corre cuando otro lo encola. */
   readonly cada?: string;
   /**
-   * La función de la base, sin argumentos, que dice si hay algo que hacer: el reloj
-   * encola el trabajo solo si responde que sí. Sin ella, lo encola siempre a su hora.
+   * La llamada a la función de la base que dice si hay algo que hacer, sin argumentos o
+   * con una palabra: «esquema.funcion('talento')». El reloj encola el trabajo solo si
+   * responde que sí. Sin ella, lo encola siempre a su hora.
    * Es para uno que se mira a cada minuto: así no se despierta a nadie sin motivo.
    */
   readonly soloSi?: string;

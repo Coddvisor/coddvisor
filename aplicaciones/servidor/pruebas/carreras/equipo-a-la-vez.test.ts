@@ -479,13 +479,15 @@ describe("R44, T23: el correo de una invitación sale una sola vez", () => {
     });
   const tomar = (sql: postgres.Sql) =>
     comoElTrabajo(sql, async (t) => {
-      const [f] = await t<PorMandar[]>`select * from identidad.tomar_correo_al_equipo(120, 'XA')`;
+      const [f] = await t<
+        PorMandar[]
+      >`select * from identidad.tomar_correo_al_equipo('talento', 120, 86400, 'XA')`;
       return f;
     });
   const anotar = (sql: postgres.Sql, c: PorMandar) =>
     comoElTrabajo(sql, async (t) => {
       const [f] = await t<{ si: boolean }[]>`
-        select identidad.anotar_correo_al_equipo(${c.id}, ${c.intento}, 'enviado', null) as si`;
+        select identidad.anotar_correo_al_equipo(${c.id}, ${c.intento}, 'enviado', null, null) as si`;
       return f?.si;
     });
   const limpiar = () =>

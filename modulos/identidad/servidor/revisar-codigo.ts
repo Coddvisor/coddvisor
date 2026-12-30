@@ -52,6 +52,18 @@ export type RevisorDeCodigos = ReturnType<typeof crearRevisorDeCodigos>;
 export function crearRevisorDeCodigos(o: OpcionesDeCodigos) {
   const ahora = o.ahora ?? Date.now;
   return {
+    /**
+     * El candado de la app de códigos de esa cuenta, hasta que termine la transacción. Va
+     * antes de leerla: comparar un código y contarlo si no corresponde es una sola cosa. Sin
+     * él, muchos pedidos a la vez comparan antes de que se cuente ninguno y pasan el tope, y
+     * otra sesión podría cambiar la app en el medio (RF-NEG-15).
+     */
+    async trabarApp(tx: Transaccion, cuenta: string): Promise<void> {
+      await tx.consultar(
+        "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || $1, 0))",
+        [cuenta],
+      );
+    },
     async leerApp(tx: Transaccion, puertas: PuertasDelSegundoPaso): Promise<AppDeCodigos> {
       const [f] = await tx.consultar<AppDeCodigos>(
         `select situacion, secreto_cifrado, ultimo_paso::text, bloqueada from ${puertas.ver}()`,

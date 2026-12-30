@@ -8,7 +8,10 @@
 // funciones de la base frenan con CV083 cualquier otra cosa. La consulta del
 // RUC va fuera de toda transacción: no traba la base mientras espera.
 
-import type { DefinicionDeTrabajo as Definicion } from "@coddvisor/nucleo";
+import {
+  type DefinicionDeTrabajo as Definicion,
+  SEGUNDOS_POR_TRANSACCION,
+} from "@coddvisor/nucleo";
 import type {
   ColaDeTrabajos,
   ConsultasPorPais,
@@ -26,13 +29,6 @@ export interface LotesDeTrabajos {
   /** Cuántas llamadas, como mucho, en una corrida de anonimizar_vencidos. */
   readonly vueltasDeAnonimizar: number;
 }
-
-/**
- * Lo más que dura una transacción de un trabajo (su statement_timeout): con
- * ella se calcula cuánto puede durar una corrida dentro de la visibilidad de
- * su mensaje en la cola.
- */
-export const SEGUNDOS_POR_TRANSACCION = 60;
 
 /** La clave única de anonimizar_vencidos: el cron y sus continuaciones nunca corren a la vez. */
 export const CLAVE_DE_ANONIMIZAR = "anonimizar_vencidos";

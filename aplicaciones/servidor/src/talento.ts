@@ -5,6 +5,9 @@
 import type { EntradaDeLaAplicacion, Ruta } from "@coddvisor/identidad/servidor";
 import type { Entorno } from "./entorno.ts";
 
+/** Cómo se llama Talento en el catálogo de sistemas de la base. */
+export const SISTEMA_DE_TALENTO = "talento";
+
 /** La cookie de la sesión de Talento. El prefijo __Host- obliga a Secure, Path=/ y ningún Domain. */
 export const COOKIE_DE_TALENTO = "__Host-coddvisor-talento";
 
@@ -22,7 +25,7 @@ export function entradaDeTalento(
     urlDeError: `${origen}/entrar`,
     nombreParaLaAppDeCodigos: "Coddvisor Talento",
     // Sus sesiones son de Talento: no ve las del sistema.
-    sistema: "talento",
+    sistema: SISTEMA_DE_TALENTO,
   };
 }
 

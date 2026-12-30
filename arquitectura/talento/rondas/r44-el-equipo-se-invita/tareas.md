@@ -126,8 +126,8 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T33 Resend en la lista de quién recibe datos y en el inventario, y sus dos
   valores en «Preparar la base de Talento». Cumple: RNF-PRI-03, RNF-PRI-06. Hecho
   cuando: las pruebas de las dos listas pasan con Resend y su país. (hecha por FA, 2026-12-30)
-- [ ] T34 La revisión adversaria y `paquetes/LEEME.md`. Necesita: T27, T30, T31,
-  T32, T33. Cumple: RF-TAL-52. Hecho cuando: no queda un hallazgo sin su prueba.
+- [x] T34 La revisión adversaria y `paquetes/LEEME.md`. Necesita: T27, T30, T31,
+  T32, T33. Cumple: RF-TAL-52. Hecho cuando: no queda un hallazgo sin su prueba. (hecha por FA, 2026-12-30)
 
 ## Solicitud 3: las pantallas
 

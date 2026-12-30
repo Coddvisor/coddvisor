@@ -44,13 +44,14 @@ beforeEach(async () => {
 interface PorMandar {
   readonly id: string;
   readonly intento: number;
+  readonly quiza_salio: boolean;
   readonly invitacion_id: string;
   readonly correo: string;
   readonly nombre: string;
   readonly clave_del_rol: string;
   readonly invita: string;
   readonly vence_en: Date;
-  readonly zona: string;
+  readonly zona: string | null;
   readonly enlace: string;
 }
 /** Corre algo como el rol de los trabajos, sin nadie abierto. */
@@ -65,27 +66,32 @@ async function comoElTrabajo<T>(sql: string, datos: unknown[]): Promise<T[]> {
     throw e;
   }
 }
-const tomar = async (segundos = 120, pais = "XA") =>
+/** Cuánto recuerda una llave quien manda los correos. */
+const UN_DIA = 86_400;
+const tomar = async (segundos = 120, pais: string | null = "XA", sistema = "talento") =>
   (
-    await comoElTrabajo<PorMandar>("select * from identidad.tomar_correo_al_equipo($1, $2)", [
-      segundos,
-      pais,
-    ])
+    await comoElTrabajo<PorMandar>(
+      "select * from identidad.tomar_correo_al_equipo($1, $2, $3, $4)",
+      [sistema, segundos, UN_DIA, pais],
+    )
   )[0];
+/** Anota cómo le fue. Si queda pendiente, `quizaSalio` dice si este intento o uno anterior pudo salir. */
 const anotar = async (
   c: { id: string; intento: number },
   como: string,
   espera: number | null = null,
+  quizaSalio: boolean | null = como === "pendiente" ? false : null,
 ) =>
   (
     await comoElTrabajo<{ si: boolean }>(
-      "select identidad.anotar_correo_al_equipo($1, $2, $3, $4) as si",
-      [c.id, c.intento, como, espera],
+      "select identidad.anotar_correo_al_equipo($1, $2, $3, $4, $5) as si",
+      [c.id, c.intento, como, espera, quizaSalio],
     )
   )[0]?.si;
 /** Como lo pregunta el reloj, que corre con quien migra. */
-const hay = async () =>
-  (await db.query<{ si: boolean }>("select identidad.hay_correos_por_mandar() as si")).rows[0]?.si;
+const hay = async (sistema = "talento") =>
+  (await db.query<{ si: boolean }>("select identidad.hay_correos_por_mandar($1) as si", [sistema]))
+    .rows[0]?.si;
 /** Pasa el tiempo: lo que espera su próximo intento ya puede salir. */
 const pasaElTiempo = () =>
   db.exec(
@@ -258,9 +264,12 @@ describe("RF-TAL-52: el trabajo anota cómo le fue", () => {
       );
     for (const segundos of [0, 3601])
       assert.strictEqual((await falla(tomar(segundos))).codigo, "22023");
-    // Sin la zona del país no se puede decir hasta qué día vale.
-    await invitar(db, marta);
-    assert.strictEqual((await falla(tomar(60, "XB"))).codigo, "CV040");
+    // Falta decir si quizá salió, o se dice donde no va.
+    for (const [como, espera, quiza] of [
+      ["pendiente", 60, null],
+      ["enviado", null, true],
+    ] as const)
+      assert.strictEqual((await falla(anotar(c, como, espera, quiza))).codigo, "22023");
   });
 });
 
@@ -268,13 +277,104 @@ describe("RF-TAL-52, RNF-PRI-06: solo el trabajo lee la bandeja", () => {
   it("RF-TAL-52: ni la aplicación ni la entrada toman, anotan ni preguntan", async () => {
     for (const rol of ["coddvisor_app", "coddvisor_autenticacion"])
       for (const orden of [
-        "select * from identidad.tomar_correo_al_equipo(60, 'XA')",
-        "select identidad.anotar_correo_al_equipo(gen_random_uuid(), 1, 'enviado', null)",
-        "select identidad.hay_correos_por_mandar()",
+        "select * from identidad.tomar_correo_al_equipo('talento', 60, 86400, 'XA')",
+        "select identidad.anotar_correo_al_equipo(gen_random_uuid(), 1, 'enviado', null, null)",
+        "select identidad.hay_correos_por_mandar('talento')",
       ]) {
         await db.exec(`begin; set local role ${rol}`);
         assert.strictEqual(await codigoDeError(db, orden), "42501", `${rol}: ${orden}`);
         await db.exec("rollback");
       }
+  });
+});
+
+describe("RF-TAL-52: lo que quizá salió no se repite cuando ya nadie recuerda su llave", () => {
+  /** Hace como si el primer intento sin respuesta hubiera sido hace tanto. */
+  const quizaSalioHace = (id: string, cuanto: string) =>
+    db.query(
+      "update control.envio_de_correo set pudo_salir_en = now() - $2::interval where id = $1 and pudo_salir_en is not null",
+      [id, cuanto],
+    );
+
+  it("RF-TAL-52: sin respuesta se repite dentro del día; pasado el día queda fallido y no frena a los demás", async () => {
+    const i = await invitar(db, marta);
+    const uno = (await tomar()) as PorMandar;
+    assert.isFalse(uno.quiza_salio);
+    await anotar(uno, "pendiente", 60, true);
+    await quizaSalioHace(uno.id, "23 hours");
+    await pasaElTiempo();
+    const dos = (await tomar()) as PorMandar;
+    assert.strictEqual(dos.id, uno.id);
+    assert.isTrue(dos.quiza_salio);
+    await anotar(dos, "pendiente", 60, true);
+    await quizaSalioHace(uno.id, "25 hours");
+    await pasaElTiempo();
+    const otra = await invitar(db, marta);
+    assert.strictEqual((await tomar())?.invitacion_id, otra.id);
+    assert.strictEqual((await enLaBandeja(i))[0]?.situacion, "fallido");
+  });
+
+  it("RF-TAL-52: el trabajo que se cayó sin anotar también cuenta como que quizá salió", async () => {
+    const i = await invitar(db, marta);
+    const caido = (await tomar()) as PorMandar;
+    await quizaSalioHace(caido.id, "25 hours");
+    await pasaElTiempo();
+    assert.isUndefined(await tomar());
+    assert.strictEqual((await enLaBandeja(i))[0]?.situacion, "fallido");
+  });
+
+  it("RF-TAL-52: lo que seguro no salió se intenta hasta que la invitación vence, aunque pase el día", async () => {
+    await invitar(db, marta);
+    const uno = (await tomar()) as PorMandar;
+    await anotar(uno, "pendiente", 60, false);
+    await quizaSalioHace(uno.id, "3 days");
+    await pasaElTiempo();
+    const dos = (await tomar()) as PorMandar;
+    assert.strictEqual(dos.id, uno.id);
+    assert.isFalse(dos.quiza_salio);
+  });
+});
+
+describe("RF-TAL-52: cada sistema manda los suyos, y el reloj pregunta por lo mismo", () => {
+  /** Una invitación escrita directo, con su correo de ese motivo. */
+  async function escrita(sistema: string, rol: string, motivo: string) {
+    const id = crypto.randomUUID();
+    await db.query(
+      `insert into control.invitacion_al_equipo (id, sistema, correo, nombre, rol_del_equipo, huella_del_enlace, vence_en, invitada_por)
+         values ($1, $2, $3, 'Lucía', $4, repeat('a', 64), now() + interval '7 days', $5)`,
+      [id, sistema, correoNuevo(), rol, marta.cuenta],
+    );
+    await db.query(
+      "insert into control.envio_de_correo (id, motivo, invitacion_id, numero_de_envio) values (gen_random_uuid(), $1, $2, 1)",
+      [motivo, id],
+    );
+  }
+
+  it("RF-TAL-52: el de otro sistema no lo toma Talento: su enlace no abriría aquí", async () => {
+    await db.exec(`begin;
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
+        values ('cifras_de_sistema', 'identidad.roles_del_equipo.solo_cifras', 21, now() - interval '1 day', 'sistema') on conflict do nothing;
+      insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde)
+        values ('cifras_de_sistema', 'cifras', now() - interval '1 day') on conflict do nothing;
+      commit;`);
+    await escrita("sistema", "cifras_de_sistema", "invitacion_al_equipo");
+    assert.isFalse(await hay());
+    assert.isUndefined(await tomar());
+    assert.isTrue(await hay("sistema"));
+  });
+
+  it("RF-TAL-52: un correo de otro motivo no despierta al trabajo, que no sabe mandarlo", async () => {
+    await escrita("talento", "revisor", "otro_aviso");
+    assert.isFalse(await hay());
+    assert.isUndefined(await tomar());
+  });
+
+  it("RF-TAL-52: sin la zona del país, el correo se toma igual y la zona va vacía: no se frena la bandeja", async () => {
+    for (const pais of ["XB", null]) {
+      await invitar(db, marta);
+      const c = await tomar(60, pais);
+      assert.isDefined(c);
+      assert.isNull(c?.zona ?? null);
+    }
   });
 });

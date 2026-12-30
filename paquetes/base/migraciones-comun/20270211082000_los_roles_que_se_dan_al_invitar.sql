@@ -1,6 +1,8 @@
 -- Los roles que se dan al invitar al equipo de Coddvisor (RF-TAL-52, RF-TAL-25; R44 de
 -- Talento, T29). Cuáles son es un dato (control.rol_del_equipo.es_ofrecible_al_invitar):
 -- la pantalla los pide y no los lleva escritos. Los ve quien ve quiénes son del equipo.
+--
+-- Va en una común porque solo usa lo que está en las dos bases (BD-15, regla 6).
 -- Errores propios: ninguno (usa CV052).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';

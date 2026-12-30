@@ -29,7 +29,6 @@ import { enlaceAlEquipo, parteSecretaDelEnlace } from "./correos-del-equipo.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
 import {
-  type AppDeCodigos,
   crearRevisorDeCodigos,
   type OpcionesDeCodigos,
   PUERTAS_DEL_SEGUNDO_PASO,
@@ -70,8 +69,18 @@ const detalleDe = (e: unknown, forma: RegExp): { detalle?: readonly string[] } =
   return typeof detail === "string" && forma.test(detail) ? { detalle: [detail] } : {};
 };
 
+/** Lo que se estaba haciendo cuando la base negó un rol o a alguien del piso: cada una se resuelve distinto. */
+type OperacionConRol = "invitar" | "enviar_otra_vez" | "cambiar_rol" | "devolver";
+/** El rol ya no se da (CV465). Al enviar otra vez o devolver no se elige ninguno. */
+const NO_SE_DA_EL_ROL: Readonly<Record<OperacionConRol, string>> = {
+  invitar: "identidad.errores.rol_que_no_se_da",
+  cambiar_rol: "identidad.errores.rol_que_no_se_da",
+  enviar_otra_vez: "identidad.errores.rol_de_la_invitacion_ya_no_se_da",
+  devolver: "identidad.errores.rol_que_tenia_ya_no_existe",
+};
+
 /** El fallo de un error de la base en lo que hace quien administra, o null si es del servidor (500). */
-function falloDelEquipo(e: unknown): Fallo | null {
+function falloDelEquipo(e: unknown, de?: OperacionConRol): Fallo | null {
   switch ((e as { code?: unknown }).code) {
     // Su rol no lo ve, o no lo hace hoy: como si no existiera.
     case "CV052":
@@ -102,7 +111,7 @@ function falloDelEquipo(e: unknown): Fallo | null {
         ...detalleDe(e, INSTANTE),
       };
     case "CV465":
-      return { status: 422, clave: "identidad.errores.rol_que_no_se_da" };
+      return { status: 422, clave: NO_SE_DA_EL_ROL[de ?? "invitar"] };
     case "CV466":
       return { status: 409, clave: "identidad.errores.equipo_cambio" };
     // Cómo quedó: aceptada, cancelada o vencida.
@@ -114,8 +123,15 @@ function falloDelEquipo(e: unknown): Fallo | null {
       };
     case "CV471":
       return { status: 403, clave: "identidad.errores.es_su_propio_lugar" };
+    // Al invitar o devolver, ya salió: era del piso, y no vuelve desde aquí.
     case "CV472":
-      return { status: 403, clave: "identidad.errores.es_del_piso" };
+      return {
+        status: 403,
+        clave:
+          de === "invitar" || de === "devolver"
+            ? "identidad.errores.era_del_piso"
+            : "identidad.errores.es_del_piso",
+      };
     // La cuenta de la persona a quien se cambia: suspendida u olvidada.
     case "CV100":
       return { status: 409, clave: "identidad.errores.cuenta_ya_no_activa" };
@@ -172,8 +188,6 @@ const MUCHAS_ABIERTAS: Fallo = {
 const CODIGO_NO_VALE: Fallo = { status: 400, clave: "identidad.errores.codigo_no_vale" };
 const DEMASIADOS_CODIGOS: Fallo = { status: 429, clave: "identidad.errores.demasiados_codigos" };
 const FALTA_APP: Fallo = { status: 403, clave: "identidad.errores.falta_app" };
-/** Lo que responde la base si no recibe un código que corresponda (CV088). */
-const FALTA_CODIGO = "identidad.errores.falta_segundo_paso";
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { "application/json": { schema } },
@@ -384,6 +398,7 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
   const conEquipo = async <T>(
     headers: Headers,
     fn: (tx: Transaccion, s: SesionDelEquipo) => Promise<T>,
+    de?: OperacionConRol,
   ): Promise<Resultado<T>> => {
     if (nacioEnOtraPagina(headers.get("sec-fetch-site"))) return { fallo: SIN_SESION };
     const s = await d.sesion(headers);
@@ -394,7 +409,7 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
         return { ok: await fn(tx, s) };
       });
     } catch (e) {
-      const fallo = falloDelEquipo(e);
+      const fallo = falloDelEquipo(e, de);
       if (fallo) return { fallo };
       throw e;
     }
@@ -402,35 +417,41 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
   const codigos = crearRevisorDeCodigos(d.segundoPaso);
   const PUERTAS = PUERTAS_DEL_SEGUNDO_PASO["/api/equipo"];
   /**
-   * Lo que da un acceso y pide un código nuevo. El servidor saca el paso del código y la
-   * puerta lo gasta, al final y con todos sus candados. Si no corresponde, la puerta va
-   * igual, sin paso: así un pedido repetido responde lo mismo aunque su código ya haya
-   * pasado. Recién si ella lo pide se cuenta como equivocado, en su propia transacción,
-   * porque la primera se deshizo.
+   * Lo que da un acceso y pide un código nuevo. Primero se revisa el código, en su propia
+   * transacción y con el candado de la app: el que no corresponde se cuenta ahí mismo, y a
+   * los cinco la app se bloquea aunque lleguen cien a la vez. Un código malo no llega a la
+   * puerta: no dice nada de la persona que se escribió. Después la puerta gasta el bueno.
+   *
+   * Repetir un pedido que ya se hizo no es equivocarse, aunque su código haya pasado: va a
+   * la puerta sin paso, que responde lo mismo que la primera vez.
    */
   const conCodigo = async <T>(
     headers: Headers,
-    codigo: string,
+    { opId, codigo }: { readonly opId: string; readonly codigo: string },
+    de: OperacionConRol,
     fn: (tx: Transaccion, paso: number | null) => Promise<T>,
   ): Promise<Resultado<T>> => {
-    let app_: AppDeCodigos | undefined;
-    let paso: number | null = null;
-    const r = await conEquipo(headers, async (tx, s) => {
-      app_ = await codigos.leerApp(tx, PUERTAS);
-      // Uno que ya se usó también llega a la puerta: es ella quien lo dice.
-      paso = app_.bloqueada ? null : codigos.pasoDe(app_, s.cuenta, codigo, 0);
-      return fn(tx, paso);
+    type Revision = { readonly paso: number | null } | { readonly fallo: Fallo };
+    const revisado = await conEquipo(headers, async (tx, s): Promise<Revision> => {
+      await codigos.trabarApp(tx, s.cuenta);
+      const [ya] = await tx.consultar<{ hecha: boolean }>(
+        "select identidad.ya_hizo_en_el_equipo($1) as hecha",
+        [opId],
+      );
+      const app_ = await codigos.leerApp(tx, PUERTAS);
+      // Uno que ya se usó también corresponde: es la puerta quien dice que se usó.
+      const paso = app_.bloqueada ? null : codigos.pasoDe(app_, s.cuenta, codigo, 0);
+      if (paso !== null || ya?.hecha) return { paso };
+      if (app_.secreto_cifrado === null) return { fallo: FALTA_APP };
+      if (app_.bloqueada) return { fallo: DEMASIADOS_CODIGOS };
+      const { bloqueada, clave } = await codigos.contarEquivocado(tx, PUERTAS, s.sesion);
+      if (!bloqueada) return { fallo: CODIGO_NO_VALE };
+      return { fallo: clave ? { status: 429, clave } : DEMASIADOS_CODIGOS };
     });
-    if (!("fallo" in r) || r.fallo.clave !== FALTA_CODIGO || paso !== null || !app_) return r;
-    if (app_.secreto_cifrado === null) return { fallo: FALTA_APP };
-    if (app_.bloqueada) return { fallo: DEMASIADOS_CODIGOS };
-    const contado = await conEquipo(headers, (tx, s) =>
-      codigos.contarEquivocado(tx, PUERTAS, s.sesion),
-    );
-    if ("fallo" in contado) return contado;
-    const { bloqueada, clave } = contado.ok;
-    if (!bloqueada) return { fallo: CODIGO_NO_VALE };
-    return { fallo: clave ? { status: 429, clave } : DEMASIADOS_CODIGOS };
+    if ("fallo" in revisado) return revisado;
+    if ("fallo" in revisado.ok) return { fallo: revisado.ok.fallo };
+    const { paso } = revisado.ok;
+    return conEquipo(headers, (tx) => fn(tx, paso), de);
   };
   const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave, f.detalle) as never;
 
@@ -458,7 +479,11 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
       const rolesQueSeDan = await tx.consultar<PersonasDelEquipo["rolesQueSeDan"][number]>(
         "select codigo, clave from identidad.roles_que_se_dan_al_invitar()",
       );
-      return { ...p, rolesQueSeDan };
+      const [n] = await tx.consultar<{ numeros: PersonasDelEquipo["numeros"] }>(
+        "select identidad.numeros_del_equipo() as numeros",
+      );
+      if (!n) throw new Error("identidad.numeros_del_equipo no respondió");
+      return { ...p, rolesQueSeDan, numeros: n.numeros };
     });
     if ("fallo" in r) return fallar(r.fallo);
     return c.json(
@@ -468,10 +493,12 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
           ...f,
           desde: iso(f.desde) ?? f.desde,
           hasta: iso(f.hasta),
+          enElEquipoDesde: iso(f.enElEquipoDesde) ?? f.enElEquipoDesde,
           ultimaVez: iso(f.ultimaVez),
         })),
         cursor: r.ok.cursor,
         rolesQueSeDan: r.ok.rolesQueSeDan,
+        numeros: r.ok.numeros,
       },
       200,
     );
@@ -514,18 +541,24 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
     );
   });
 
-  /** Una puerta que devuelve el id de lo que dejó: el nombre o el lugar nuevo. */
+  /** Una puerta que devuelve el id de lo que dejó. El de un nombre va vacío si se guardó el mismo de su cuenta. */
   const unId = async (
     tx: Transaccion,
     puerta: "corregir_nombre_del_equipo" | "cambiar_rol_del_equipo" | "devolver_al_equipo",
     datos: readonly unknown[],
-  ): Promise<string> => {
-    const [f] = await tx.consultar<{ id: string }>(
+  ): Promise<string | null> => {
+    const [f] = await tx.consultar<{ id: string | null }>(
       `select identidad.${puerta}(${datos.map((_, n) => `$${n + 1}`).join(", ")}) as id`,
       datos,
     );
-    if (!f?.id) throw new Error(`identidad.${puerta} no dijo cuál quedó`);
+    if (!f) throw new Error(`identidad.${puerta} no respondió`);
     return f.id;
+  };
+  /** El lugar que quedó abierto: la base siempre lo dice. */
+  const unLugar = async (...x: Parameters<typeof unId>): Promise<string> => {
+    const id = await unId(...x);
+    if (id === null) throw new Error(`identidad.${x[1]} no dijo cuál quedó`);
+    return id;
   };
 
   interface FilaHecha {
@@ -544,7 +577,7 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
 
   app.openapi(rutaInvitar, async (c) => {
     const p = c.req.valid("json");
-    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
+    const r = await conCodigo(c.req.raw.headers, p, "invitar", (tx, paso) =>
       tx.consultar<FilaHecha>("select * from identidad.invitar_al_equipo($1, $2, $3, $4, $5)", [
         p.opId,
         paso,
@@ -562,7 +595,7 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
   app.openapi(rutaReenviar, async (c) => {
     const { id } = c.req.valid("param");
     const p = c.req.valid("json");
-    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
+    const r = await conCodigo(c.req.raw.headers, p, "enviar_otra_vez", (tx, paso) =>
       tx.consultar<FilaHecha>("select * from identidad.enviar_otra_vez_al_equipo($1, $2, $3, $4)", [
         p.opId,
         paso,
@@ -603,8 +636,8 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
   app.openapi(rutaRol, async (c) => {
     const { lugar } = c.req.valid("param");
     const p = c.req.valid("json");
-    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
-      unId(tx, "cambiar_rol_del_equipo", [p.opId, paso, lugar, p.rol]),
+    const r = await conCodigo(c.req.raw.headers, p, "cambiar_rol", (tx, paso) =>
+      unLugar(tx, "cambiar_rol_del_equipo", [p.opId, paso, lugar, p.rol]),
     );
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ lugarId: r.ok }, 200);
@@ -623,8 +656,8 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
   app.openapi(rutaDevolver, async (c) => {
     const { lugar } = c.req.valid("param");
     const p = c.req.valid("json");
-    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
-      unId(tx, "devolver_al_equipo", [p.opId, paso, lugar]),
+    const r = await conCodigo(c.req.raw.headers, p, "devolver", (tx, paso) =>
+      unLugar(tx, "devolver_al_equipo", [p.opId, paso, lugar]),
     );
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ lugarId: r.ok }, 200);
