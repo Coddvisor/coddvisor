@@ -56,7 +56,7 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
     if (r.ok) {
       sessionStorage.removeItem(GUARDADO);
       await router.invalidate();
-      await router.navigate({ to: "/avisos" });
+      await router.navigate({ to: "/negocio/inicio" });
       return;
     }
     setAceptando(false);
@@ -86,8 +86,8 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
       {aceptada ? (
         <>
           <Parrafo>{texto("identidad.invitacion.ya_aceptada")}</Parrafo>
-          <BotonALaPagina to="/avisos" intent="secundario" ancho="completo">
-            {texto("identidad.invitacion.ir_a_avisos")}
+          <BotonALaPagina to="/negocio/inicio" intent="secundario" ancho="completo">
+            {texto("identidad.invitacion.ir_a_inicio")}
           </BotonALaPagina>
         </>
       ) : (

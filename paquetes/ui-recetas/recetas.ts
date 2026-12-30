@@ -211,6 +211,20 @@ export const marco = tv({
     fin: "ms-auto flex items-center gap-2",
     // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
     accion: "",
+    // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
+    // en rojo: no es la acción principal ni un error.
+    campana: [
+      "relative inline-flex items-center justify-center shrink-0 size-control rounded-control",
+      "text-subtle-foreground no-underline [&>svg]:size-icon-md",
+      "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
+      "hover:bg-secondary hover:text-foreground hover:duration-(--duration-hover-in)",
+      "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground",
+      FOCO,
+    ],
+    cifraDeLaCampana: [
+      "absolute top-1 end-1 inline-flex items-center justify-center min-w-icon-sm px-1 rounded-pill",
+      "bg-link text-background text-label leading-label font-medium forced-colors:outline",
+    ],
     // El texto de la acción: en el teléfono queda el ícono, y el nombre para el lector de pantalla.
     textoDeLaAccion: "max-tablet:sr-only",
     barra: [
@@ -645,7 +659,11 @@ export const textoLegal = tv({
 });
 
 /** Un bloque sin caja (EX-08, R36): una línea lo separa de lo que tiene encima, como los grupos de un formulario. */
-export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border pt-6" });
+export const apartado = tv({
+  base: "flex flex-col gap-4",
+  variants: { conLinea: { true: "border-t border-border pt-6", false: "" } },
+  defaultVariants: { conLinea: true },
+});
 
 /**
  * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
@@ -1209,16 +1227,39 @@ export const listaDeFilas = tv({
       "flex min-h-control items-center text-foreground no-underline",
       "after:absolute after:inset-0 focus-visible:outline-none",
     ],
-    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    detalle: "text-small leading-small wrap-anywhere",
     pie: "flex flex-col gap-2 [&_a]:relative [&_button]:relative",
     // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
     estado: "flex flex-col items-start gap-2",
     nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
+    // Cuándo pasó, en una fila de noticias.
+    cuando: "shrink-0 text-small leading-small text-muted-foreground",
   },
   variants: {
     forma: {
+      // Lo que pasó y lo que falta hacer, como en una campana (RF-TAL-63): el título, una frase y, a la derecha,
+      // cuándo pasó o la flecha de lo que se hace. En el teléfono, cuándo baja y la flecha se queda al lado. El
+      // enlace mide lo que un control, pero no separa el título de su frase.
+      noticias: {
+        // Más oscura que cuándo pasó: la frase es lo que se lee.
+        detalle: "text-subtle-foreground",
+        raiz: [
+          "rounded-card border border-border bg-card",
+          "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+        ],
+        cuerpo: "flex-1",
+        enlace: "-my-3",
+        fila: [
+          "items-center justify-between gap-x-4 gap-y-1 px-4 tablet:px-6 py-4 border-b last:border-b-0",
+          "max-tablet:has-[time]:flex-col max-tablet:has-[time]:items-start",
+          "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+          "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+          "first:rounded-t-card last:rounded-b-card",
+        ],
+      },
       // Una tarjeta con una fila por cosa: se resalta al pasar.
       caja: {
+        detalle: "text-muted-foreground",
         raiz: [
           "rounded-card border border-border bg-card",
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
@@ -1240,6 +1281,7 @@ export const listaDeFilas = tv({
       },
       // Una tarjeta por fila, con todo en una columna a cualquier ancho: las de un Tablero (R41).
       tarjetas: {
+        detalle: "text-muted-foreground",
         raiz: "gap-2",
         fila: [
           "flex-col gap-2 p-3 rounded-card border bg-card",
@@ -1252,6 +1294,7 @@ export const listaDeFilas = tv({
       // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
       // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
       accesos: {
+        detalle: "text-muted-foreground",
         fila: "items-center gap-3 py-1 border-t",
         cuerpo: "flex-1",
         enlace: "hover:underline underline-offset-4",
@@ -1292,6 +1335,12 @@ export const listaDeTareas = tv({
 });
 
 /**
+ * Las que caben en cada renglón, todas del mismo ancho: el mínimo va en rem y crece con la letra de la persona, así
+ * que con la letra grande van de a una y ninguna palabra se parte (EX-18). La última de un renglón lo llena.
+ */
+const LAS_QUE_CABEN = "flex flex-wrap [&>*]:grow [&>*]:basis-32";
+
+/**
  * Lo que más se hace, arriba de un inicio (EX-07, R51): dos o tres accesos grandes, cada uno con su ícono, su
  * nombre y una línea que dice cómo va. Uno solo va en ámbar (EX-10), con el mismo filete y el mismo hundido del
  * botón principal. Se reparten la fila; en el teléfono van de a dos y, si sobra uno, el primero ocupa su renglón.
@@ -1299,13 +1348,13 @@ export const listaDeTareas = tv({
 export const accesos = tv({
   slots: {
     raiz: [
-      "grid grid-cols-2 gap-3 m-0 p-0 list-none",
-      "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
-      "[&>:first-child:nth-last-child(odd)]:col-span-2 desktop:[&>:first-child:nth-last-child(odd)]:col-auto",
+      LAS_QUE_CABEN,
+      "gap-3 m-0 p-0 list-none",
+      "[&>:first-child:nth-last-child(odd)]:basis-full tablet:[&>:first-child:nth-last-child(odd)]:basis-32",
     ],
     elemento: "grid min-w-0",
     enlace: [
-      "flex flex-col gap-3 min-w-0 rounded-card border p-4 no-underline tablet:flex-row tablet:items-center",
+      "flex flex-col gap-3 min-w-0 rounded-card border p-3 no-underline tablet:flex-row tablet:items-center tablet:p-4",
       "transition-[translate,scale,background-color,border-color,box-shadow] duration-(--duration-press) ease-ui",
       FOCO,
     ],
@@ -1348,9 +1397,8 @@ export const accesos = tv({
 export const bandaDeCifras = tv({
   slots: {
     raiz: [
-      "grid grid-cols-2 m-0 p-0 list-none overflow-hidden rounded-card border border-border bg-border gap-px",
-      "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
-      "[&>:last-child:nth-child(odd)]:col-span-2 desktop:[&>:last-child:nth-child(odd)]:col-auto",
+      LAS_QUE_CABEN,
+      "m-0 p-0 list-none overflow-hidden rounded-card border border-border bg-border gap-px",
     ],
     // Con los colores forzados se pierde el fondo que hace de línea: cada cifra lleva su contorno (EX-18).
     cifra: "flex flex-col gap-1 min-w-0 bg-card px-4 py-4 desktop:px-6 forced-colors:outline",
@@ -1717,6 +1765,7 @@ export const vacio = tv({
     nivel: {
       1: { titulo: "text-h1" },
       2: {},
+      3: {},
     },
   },
   defaultVariants: { nivel: 2 },

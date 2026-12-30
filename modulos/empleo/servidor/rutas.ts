@@ -80,6 +80,7 @@ import {
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
+import { rutasDeNovedades } from "./rutas-de-novedades.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 import { rutasDelInicio } from "./rutas-del-inicio.ts";
@@ -1842,6 +1843,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.route("/", rutasDePostulaciones(d));
   app.route("/", rutasParaPublicar(d));
   app.route("/", rutasDeTerminos(d));
+  app.route("/", rutasDeNovedades(d));
   app.route("/", rutasDelLocal(d));
   app.route("/", rutasDelInicio(d));
   app.route("/", rutasDeLaFicha(d));
