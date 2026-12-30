@@ -22,8 +22,8 @@ esté en `main`. Cada tarea empieza por su prueba.
 - [x] T5 El contador manda la vista al abrir un aviso, desde su página o al lado de la
   lista. Necesita: T4. Cumple: RF-TAL-61. Hecho cuando: una recarga o quien está del lado
   de un negocio no mandan nada, y `contador-privado` comprueba que no viaja la sesión. (hecha por FA, 2026-12-30)
-- [ ] T6 La revisión adversaria de la S1 y `empleo.md` al día. Necesita: T3, T5. Cumple:
-  RF-TAL-61, RF-TAL-24. Hecho cuando: cada hallazgo está corregido o anotado.
+- [x] T6 La revisión adversaria de la S1 y `empleo.md` al día. Necesita: T3, T5. Cumple:
+  RF-TAL-61, RF-TAL-24. Hecho cuando: cada hallazgo está corregido o anotado. (hecha por FA, 2026-12-30)
 - [ ] T7 La situación contratada, sus pasos y su índice. Cumple: RF-TAL-61, RF-TAL-12.
   Hecho cuando: el catálogo acepta los cuatro pasos y rechaza los demás.
 - [ ] T8 `responder` contrata y corrige. Necesita: T7. Cumple: RF-TAL-61, RF-TAL-12. Hecho

@@ -143,6 +143,16 @@ describe("RF-TAL-61: las vistas de un aviso", () => {
     const c = await avisoVisible(db, g, t);
     await retirarAviso(db, t, c);
     assert.isFalse(await mirar(c), "retirado por el equipo");
+    // Otro negocio: el plan de fábrica trae tres publicaciones al mes.
+    const otro = await negocioNuevo(db);
+    const d = await avisoVisible(db, otro, t);
+    await enNegocio(db, otro, () =>
+      db.query("select * from empleo.cerrar_aviso($1, $2, 'termino', 'publicado')", [
+        crypto.randomUUID(),
+        d,
+      ]),
+    );
+    assert.isFalse(await mirar(d), "cerrado");
   });
 
   it("RF-TAL-61: lo guardado no dice quién, desde dónde, con qué equipo ni a qué hora", async () => {

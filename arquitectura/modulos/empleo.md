@@ -31,7 +31,7 @@ la postulación. Tiene tres lados:
 |---|---|
 | `nucleo` | La empresa y el local (de ahí sale la dirección del aviso), el sueldo mínimo y su regla de conversión (`nucleo.parametro_legal`, leído con la fecha de publicar), el distrito (`nucleo.division_territorial`), el importe y la cuenta |
 | `identidad` | Abrir el negocio al publicar por primera vez, saber qué integrante actúa y con qué permiso, y el equipo de Coddvisor |
-| `configuracion` | Los derechos del plan: publicaciones al mes, lecturas al día y opciones por aviso |
+| `configuracion` | Los derechos del plan: publicaciones al mes, lecturas al día, opciones por aviso y si trae las cifras de cada aviso (R54) |
 
 **Nadie usa a `empleo`.** `identidad` y `configuracion` no saben que existe.
 Fila nueva en la tabla de `../bases/05-modulos.md` (6-dic-2026):
@@ -95,6 +95,7 @@ Del plano de control:
 | `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
+| `control.vistas_del_aviso` | Cuántas veces se abrió cada aviso (R54): una fila por aviso, sin historia. Ni quién, ni desde dónde, ni con qué equipo, ni a qué hora |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`), y el `op_id`, para no contarlo otra vez si se repite. Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
 | `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
@@ -1359,6 +1360,38 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
 - **El panel va después de la cabecera, no dentro,** para tomar los colores de la
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
+
+## Las vistas de cada aviso (R54, 30-dic-2026)
+
+Cuántas veces se abrió un aviso, solo para su negocio (RF-TAL-61). La web lo manda
+en un pedido aparte de la visita (`POST /api/talento/publico/avisos/{id}/vista`), sin
+la sesión ni cuerpo. No cuentan los robots, las recargas, volver de entrar o de
+completar el perfil para postular, ni quien está del lado de un negocio: eso lo sabe
+la web, y el servidor no se entera.
+
+- **La lee `empleo.vistas_de_avisos`**, para quien publica o revisa en el local, si su
+  plan trae `talento.cifras_del_aviso`. Dice «20 o más» o «menos de 10», contado hasta
+  ayer. El número exacto no sale por ninguna puerta. Sus filas no se suman: ya vienen
+  redondeadas, y tres avisos con 9 darían cero. El total de un negocio pide su propia
+  puerta, que sume adentro y redondee al final, sin recibir una lista: comparando
+  listas se acota el número exacto.
+- **Dos vistas del mismo aviso en el mismo instante cuentan una.** La segunda no
+  espera, para no ocupar una de las pocas conexiones del servidor. Un aviso muy visto
+  cuenta un poco menos.
+- **Lo que falla se pierde sin aviso**, como en las visitas. Una falla que dure se ve
+  igual que «nadie miró».
+
+Lo que este diseño no impide, dicho a sabiendas:
+
+- Un negocio puede inflar su cuenta con un programa hasta quedar a una vista de la
+  decena, y notar la siguiente. No es difícil. Sabría que alguien lo abrió ese día,
+  nunca quién.
+- Quien lee la base entera, y no la aplicación, puede cruzar un día con una sola visita
+  a un aviso en todo el país con `control.visita_por_hora`: sabría la hora, el origen y
+  el equipo de esa vista, nunca la persona. Pasa solo con muy poco uso.
+- Si cambia `talento.vistas_de_a` o la zona del país, una cifra ya dicha puede bajar
+  («20 o más» pasa a «15 o más»). Sigue siendo cierta.
+- Si el equipo de Coddvisor abre un aviso público, cuenta como cualquiera.
 
 ## Lo que no hace
 

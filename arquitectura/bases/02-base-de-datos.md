@@ -1663,7 +1663,8 @@ foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
 (`paquetes/base/pruebas/deriva.test.ts`). Desde el 24-dic-2026 la lista lleva
 también lo de entrar con un código (R47 de Talento): la tabla de los códigos, sus
-puertas y la que le suma su Google a una cuenta (`identidad.sumar_google`). Los
+puertas, la que le suma su Google a una cuenta (`identidad.sumar_google`) y la que se
+lo saca (`identidad.soltar_google`), con el disparador que la acompaña. Los
 permisos que esas puertas usan sobre las tablas de las cuentas, y el de los
 trabajos sobre el esquema `identidad`, van en una común aunque la base del ERP no
 tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Y lleva lo de
@@ -2016,8 +2017,8 @@ Con R54 de Talento (30-dic-2026) entra a la lista de control
 aviso y sin historia. Quien mira no tiene ningún negocio abierto, así que no es
 de la clase del negocio; la escribe la puerta que anota cada vista y la lee la
 que las dice al negocio, hasta ayer y redondeadas. No guarda quién, desde dónde,
-con qué equipo ni a qué hora. Excepción a BD-09: sus sellos guardan solo el día,
-sin quién. Su porqué está en el plan de R54, decisión 3. Pendiente de la
+con qué equipo ni a qué hora. Excepción a BD-09: sus sellos guardan solo el día
+del país, sin quién. Su porqué está en el plan de R54, decisión 3. Pendiente de la
 aprobación de un administrador.
 
 Con la primera entrevista por llamada (decisión de la fundadora del

@@ -285,6 +285,7 @@ const rutaVista = createRoute({
       description:
         "Recibida. No dice si se contó: un robot, una ráfaga, un aviso que no está a la vista o la base caída no se cuentan",
     },
+    400: problema("La referencia no tiene la forma de un aviso"),
   },
 });
 const rutaMisAvisos = createRoute({

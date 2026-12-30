@@ -1510,6 +1510,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXEC
 CREATE TRIGGER sesion_del_sistema BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sesion_del_sistema();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_de_un_google_que_sigue BEFORE INSERT ON control.sesion FOR EACH ROW WHEN ((COALESCE(new.entro_con, 'google'::text) = 'google'::text)) EXECUTE FUNCTION identidad.sesion_de_un_google_que_sigue();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad: UPDATE
 -- permisos de coddvisor_autenticacion sobre actualizado_en: UPDATE
@@ -1716,19 +1717,18 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 
 -- tabla control.vistas_del_aviso (clase control; seguridad por fila: no): Cuántas veces se abrió cada aviso (RF-TAL-61, R54): una fila por aviso, que solo suma. No guarda quién miró, desde dónde, con qué equipo ni a qué hora. La escribe empleo.anotar_vista_del_aviso y la lee empleo.vistas_de_avisos, que nunca entrega el número exacto ni lo de hoy. El equipo de Coddvisor no la lee (RF-TAL-24).
 create table control.vistas_del_aviso (
-  aviso_publicado_id uuid not null,  -- El aviso.
+  aviso_publicado_id uuid not null,  -- El aviso, el de empleo.aviso_publicado. Sin clave foránea: una tabla de control no apunta a lo público (BD-03), y sumar una vista no toca la fila del aviso. La puerta comprueba que exista.
   fecha_local date not null,  -- El último día en que se abrió, en la zona del país del aviso. En un aviso sembrado, el día en que se empezó a contar.
   vistas_del_dia integer not null,  -- Cuántas veces se abrió ese día. Al negocio se le dicen desde el día siguiente.
   vistas_de_antes integer not null,  -- Cuántas veces se abrió antes de ese día, en total.
   cuenta_desde date,  -- Desde qué día se cuenta, si el aviso ya estaba publicado cuando se empezó a contar. Vacío: se cuenta desde que se publicó.
-  creado_en timestamp with time zone not null,  -- El día en que entró la fila, sin la hora. Lo pone la base.
+  creado_en timestamp with time zone not null,  -- El día del país en que entró la fila, como medianoche UTC: sin la hora. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: se cuenta sin cuenta, y una regla lo exige. Lo pone la base.
-  actualizado_en timestamp with time zone not null,  -- El día en que se sumó la última, sin la hora. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- El día del país en que se sumó la última, como medianoche UTC: sin la hora. Lo pone la base.
   actualizado_por uuid,  -- Siempre vacío: se cuenta sin cuenta, y una regla lo exige. Lo pone la base.
   version integer not null,  -- Sube en cada vista sumada. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla vistas_del_aviso_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla vistas_del_aviso_de_antes_validas: CHECK ((vistas_de_antes >= 0))
 -- regla vistas_del_aviso_del_dia_validas: CHECK ((vistas_del_dia >= 0))
 -- regla vistas_del_aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))

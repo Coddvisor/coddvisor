@@ -1948,12 +1948,7 @@ declare
   v_local timestamp;
   v_tipo text;
 begin
-  -- Un robot, o un pedido que no dice su navegador, no se cuenta.
-  if p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
-       select 1 from empleo.patron_de_robot p
-        where p.estado = 'activo' and p.vigente_desde <= v_ahora
-          and (p.vigente_hasta is null or v_ahora < p.vigente_hasta)
-          and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0) then
+  if empleo.no_es_de_una_persona(p_navegador) then
     return false;
   end if;
   -- Una página que el catálogo vigente no tiene se cuenta en la página del resto.
@@ -1985,7 +1980,7 @@ end
 $function$
 ;
 
--- Suma una vista a un aviso en control.vistas_del_aviso, en el día de su país, y devuelve si contó (RF-TAL-61). No cuenta un robot (empleo.patron_de_robot), un pedido sin navegador, ni un aviso que no existe o que nadie puede abrir hoy: devuelve falso. No recibe ni guarda quién miró, de dónde llegó, con qué equipo ni a qué hora. Espera un candado a lo sumo 200 ms: una vista que no se pudo anotar se pierde. La llama la ruta pública de vistas, sin cuenta.
+-- Suma una vista a un aviso en control.vistas_del_aviso, en el día de su país, y devuelve si contó (RF-TAL-61). No cuenta un robot (empleo.patron_de_robot), un pedido sin navegador, ni un aviso que no existe o que nadie puede abrir hoy: devuelve falso. No recibe ni guarda quién miró, de dónde llegó, con qué equipo ni a qué hora. Dos en el mismo instante cuentan una: la segunda no espera y se pierde, para no ocupar una conexión. La llama la ruta pública de vistas, sin cuenta.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.anotar_vista_del_aviso(p_aviso uuid, p_navegador text)
  RETURNS boolean
@@ -1995,22 +1990,21 @@ CREATE OR REPLACE FUNCTION empleo.anotar_vista_del_aviso(p_aviso uuid, p_navegad
  SET lock_timeout TO '200ms'
 AS $function$
 declare
-  v_ahora timestamptz := pg_catalog.now();
   v_pais text;
   v_hoy date;
 begin
-  -- Un robot, o un pedido que no dice su navegador, no se cuenta: la misma lista de empleo.anotar_visita.
-  if p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
-       select 1 from empleo.patron_de_robot p
-        where p.estado = 'activo' and p.vigente_desde <= v_ahora
-          and (p.vigente_hasta is null or v_ahora < p.vigente_hasta)
-          and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0) then
+  if empleo.no_es_de_una_persona(p_navegador) then
     return false;
   end if;
   -- Solo lo que cualquiera puede abrir hoy.
   select a.pais_codigo into v_pais from empleo.aviso_publicado a
-    where a.id = p_aviso and a.situacion = 'visible' and a.estado = 'activo' and a.vence_en > v_ahora;
+    where a.id = p_aviso and a.situacion = 'visible' and a.estado = 'activo' and a.vence_en > pg_catalog.now();
   if not found then
+    return false;
+  end if;
+  -- Dos vistas del mismo aviso en el mismo instante: la segunda se pierde. Si esperara, ocuparía una de las pocas
+  -- conexiones del servidor, y un aviso muy visto frenaría al resto de la API.
+  if not pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('empleo.vistas_del_aviso|' || p_aviso::text, 0)) then
     return false;
   end if;
   v_hoy := empleo.hoy_en_el_pais(v_pais);
@@ -5684,6 +5678,22 @@ end
 $function$
 ;
 
+-- Si un navegador no se cuenta: es de un robot (empleo.patron_de_robot, lo vigente) o el pedido no lo dice. La usan los dos contadores, el de visitas (RF-TAL-24) y el de vistas de un aviso (RF-TAL-61). La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.no_es_de_una_persona(p_navegador text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
+      select 1 from empleo.patron_de_robot p
+       where p.estado = 'activo' and p.vigente_desde <= pg_catalog.now()
+         and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+         and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0)
+  $function$
+;
+
 -- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), la de los términos que aceptó (eliminados), lo que le escribió a Coddvisor, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id y lo anota sin la cuenta: el mismo pedido repetido la olvida igual si no guardó nada después y, si guardó algo, es CV051 y no toca nada; con otro op_id, la olvida otra vez. Cuando responde, siempre la olvidó.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
@@ -8654,14 +8664,14 @@ CREATE OR REPLACE FUNCTION empleo.sellar_vista_del_aviso()
 AS $function$
 begin
   if tg_op = 'INSERT' then
-    new.creado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+    new.creado_en := new.fecha_local::timestamp at time zone 'UTC';
     new.version := 1;
   else
     new.creado_en := old.creado_en;
     new.version := old.version + 1;
   end if;
   new.creado_por := null;
-  new.actualizado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+  new.actualizado_en := new.fecha_local::timestamp at time zone 'UTC';
   new.actualizado_por := null;
   return new;
 end
@@ -9734,7 +9744,7 @@ end
 $function$
 ;
 
--- Cuántas veces se abrió cada aviso pedido del negocio abierto que alguna vez se publicó, para quien publica o revisa postulantes en su local (RF-TAL-61, RF-TAL-18), si su plan trae talento.cifras_del_aviso. Cuenta hasta ayer, en el día del país, y redondea hacia abajo de a talento.vistas_de_a: vistas_desde es «20 o más», y si son menos que eso va vacía y menos_de dice de cuántas. Nunca entrega el número exacto ni lo de hoy, para que no digan quién miró. cuenta_desde, solo si el aviso ya estaba publicado cuando se empezó a contar. Un aviso ajeno, sin permiso o sin publicar no trae fila y no da error. Hasta 200 avisos distintos por vez (22023). No gasta lecturas.
+-- Cuántas veces se abrió cada aviso pedido del negocio abierto que alguna vez se publicó, para quien publica o revisa postulantes en su local (RF-TAL-61, RF-TAL-18), si su plan trae talento.cifras_del_aviso. Cuenta hasta ayer, en el día del país, y redondea hacia abajo de a talento.vistas_de_a: vistas_desde es «20 o más», y si son menos que eso va vacía y menos_de dice de cuántas. Nunca entrega el número exacto ni lo de hoy, para que no digan quién miró. cuenta_desde, solo si el aviso ya estaba publicado cuando se empezó a contar. Un aviso ajeno, sin permiso o sin publicar no trae fila y no da error. Hasta 200 avisos distintos por vez (22023). No gasta lecturas. Las filas no se suman para dar un total: ya vienen redondeadas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.vistas_de_avisos(p_avisos uuid[])
  RETURNS TABLE(aviso_id uuid, vistas_desde integer, menos_de integer, cuenta_desde date)
@@ -9753,21 +9763,24 @@ begin
   if pg_catalog.cardinality(v_pedidos) > 200 then
     raise exception 'Se cuentan hasta 200 avisos por vez' using errcode = '22023';
   end if;
-  -- Un plan que no las trae no recibe ninguna fila.
+  -- Un plan que no las trae (0) no recibe ninguna fila. Uno sin el derecho es CV041, como en todo derecho.
   if configuracion.derecho_del_negocio('talento.cifras_del_aviso') = 0 then
     return;
   end if;
-  -- El permiso se pregunta una vez por local. Las vistas no son de una persona: las lee también quien solo publica.
+  -- El permiso se pregunta una vez por local (offset 0: si no, la base lo pregunta por cada aviso). Las vistas no son de una persona: las lee también quien solo publica.
   v_locales := array(
     select l.id from (select distinct a.establecimiento_id as id from empleo.aviso a
-                      where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo') l
+                      where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo'
+                      offset 0) l
     where identidad.tiene_permiso('talento.publicar_avisos', l.id)
        or identidad.tiene_permiso('talento.revisar_postulantes', l.id));
   return query
     with paises as materialized (
       select x.pais_codigo, empleo.hoy_en_el_pais(x.pais_codigo) as hoy,
              empleo.politica_de_hoy(x.pais_codigo, 'talento.vistas_de_a') as de_a
-      from (select distinct p.pais_codigo from empleo.aviso_publicado p where p.id = any (v_pedidos)) x
+      from (select distinct p.pais_codigo from empleo.aviso_publicado p
+            join empleo.aviso a on a.tenant_id = v_tenant and a.id = p.id
+            where p.id = any (v_pedidos) offset 0) x
     )
     select a.id,
            case when n.vistas >= c.de_a then n.vistas / c.de_a * c.de_a end,

@@ -1,7 +1,7 @@
 // El contador de visitas del navegador (RF-TAL-24; R13, fila O y decisión 2).
 // Después de pintar cada página, manda al servidor su tipo (portada, aviso…),
-// de dónde llegó y la marca del enlace, si la trae. Nunca quién visita ni qué
-// aviso: no usa cookies ni guarda nada en el navegador.
+// de dónde llegó y la marca del enlace, si la trae. Nunca quién visita; y con la
+// visita, tampoco qué aviso. No usa cookies ni guarda nada en el navegador.
 //
 // No cuenta una recarga, volver atrás o adelante, un navegador manejado por
 // un programa ni el panel del equipo. El servidor descarta además los robots
@@ -198,6 +198,17 @@ export interface EnrutadorQueSeCuenta {
   subscribe(evento: "onResolved", cb: (e: { toLocation: Ubicacion }) => void): () => void;
 }
 
+/** Si el aviso que está por abrirse es una vuelta, no otra vista (RF-TAL-61). */
+let esUnaVuelta = false;
+
+/**
+ * La persona vuelve al aviso que ya había abierto, después de entrar o de completar su perfil para postular: esa
+ * apertura no es otra vista. Lo dice la ruta de vuelta, porque su dirección ya no lo dice al terminar de abrir.
+ */
+export function laVistaQueSigueEsUnaVuelta(): void {
+  esUnaVuelta = true;
+}
+
 /** La última página contada: una página no se cuenta dos veces aunque el efecto corra dos. */
 let ultimaContada: string | null = null;
 
@@ -230,9 +241,11 @@ export function seguirLasVisitas(
       navegacion,
       automatizado: navigator.webdriver === true,
     };
+    const vuelta = esUnaVuelta;
+    esUnaVuelta = false;
     despuesDePintar(() => {
       contarVisita(a, enviar);
-      if (vistas) void contarVista(a, vistas);
+      if (vistas && !vuelta) void contarVista(a, vistas);
     });
     // Lo que sigue llega desde esta misma página.
     referente = location.href;

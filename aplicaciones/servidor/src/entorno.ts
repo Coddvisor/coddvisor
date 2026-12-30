@@ -80,7 +80,8 @@ const Esquema = z.object({
   ),
   /**
    * El freno técnico de las visitas: cuántas por IP y por hora se cuentan,
-   * en la memoria del proceso. La IP nunca se guarda (RF-TAL-24).
+   * en la memoria del proceso. La IP nunca se guarda (RF-TAL-24). Las vistas
+   * de los avisos llevan el mismo tope, contado aparte (RF-TAL-61).
    */
   VISITAS_POR_IP_POR_HORA: z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : v),

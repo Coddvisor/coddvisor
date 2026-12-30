@@ -119,7 +119,7 @@ describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
     assert.strictEqual(await r.text(), "");
   });
 
-  it("RF-TAL-61: contar una vista de un aviso responde lo mismo, exista o no el aviso", async () => {
+  it("RF-TAL-61: contar una vista responde 204 sin cuerpo y sin guardarse, aunque no se cuente", async () => {
     for (const id of [crypto.randomUUID(), "cocinero-lima-abc234", "x"]) {
       const r = await s.pedir(`/api/talento/publico/avisos/${id}/vista`, null, { metodo: "POST" });
       assert.strictEqual(r.status, 204, id);

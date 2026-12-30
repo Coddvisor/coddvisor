@@ -83,6 +83,18 @@ describe("RF-TAL-61: contar que se abrió un aviso", () => {
     expect(await contadas()).toBe(antes + 3);
   });
 
+  it("RF-TAL-61: con la base caída, responde 204 igual", async () => {
+    const caido = await escenarioEnPGlite(google, {
+      entorno: { ...entornoDePrueba(), TALENTO_PAIS: "PE" },
+    });
+    await caido.s.pg.close();
+    const r = await caido.app.request(
+      new URL(`/api/talento/publico/avisos/${crypto.randomUUID()}/vista`, ORIGEN).toString(),
+      { method: "POST", headers: { origin: ORIGEN, "user-agent": CELULAR } },
+    );
+    expect(r.status).toBe(204);
+  });
+
   it("RF-TAL-24: contar una vista no toca el contador del equipo, que sigue sin saber de qué aviso", async () => {
     const visitas = () =>
       e.dueno<{ n: number }>("select count(*)::int as n from control.visita_por_hora", []);

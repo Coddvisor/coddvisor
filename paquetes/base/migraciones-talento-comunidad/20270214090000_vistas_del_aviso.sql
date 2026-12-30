@@ -9,7 +9,10 @@
 -- 2. empleo.anotar_vista_del_aviso: la llama la ruta pública, sin cuenta.
 -- 3. empleo.vistas_de_avisos: la lee el negocio, contada hasta ayer y redondeada
 --    hacia abajo. El número exacto no sale por ninguna puerta.
--- 4. De a cuántas se dicen (una política con fecha) y qué plan las trae (un derecho).
+-- 4. De a cuántas se dicen: una política con fecha.
+--
+-- El contador de visitas del equipo (empleo.anotar_visita) queda igual: solo toma
+-- de un mismo lugar qué navegador no se cuenta.
 --
 -- Errores propios: ninguno nuevo.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -28,39 +31,39 @@ create table control.vistas_del_aviso (
   actualizado_por uuid,
   version integer not null,
   constraint vistas_del_aviso_pkey primary key (aviso_publicado_id),
-  constraint vistas_del_aviso_aviso_fkey foreign key (aviso_publicado_id) references empleo.aviso_publicado (id) on delete restrict,
   constraint vistas_del_aviso_sin_quien check (creado_por is null and actualizado_por is null)
 );
 comment on table control.vistas_del_aviso is 'Cuántas veces se abrió cada aviso (RF-TAL-61, R54): una fila por aviso, que solo suma. No guarda quién miró, desde dónde, con qué equipo ni a qué hora. La escribe empleo.anotar_vista_del_aviso y la lee empleo.vistas_de_avisos, que nunca entrega el número exacto ni lo de hoy. El equipo de Coddvisor no la lee (RF-TAL-24).';
-comment on column control.vistas_del_aviso.aviso_publicado_id is 'El aviso.';
+comment on column control.vistas_del_aviso.aviso_publicado_id is 'El aviso, el de empleo.aviso_publicado. Sin clave foránea: una tabla de control no apunta a lo público (BD-03), y sumar una vista no toca la fila del aviso. La puerta comprueba que exista.';
 comment on column control.vistas_del_aviso.fecha_local is 'El último día en que se abrió, en la zona del país del aviso. En un aviso sembrado, el día en que se empezó a contar.';
 comment on column control.vistas_del_aviso.vistas_del_dia is 'Cuántas veces se abrió ese día. Al negocio se le dicen desde el día siguiente.';
 comment on column control.vistas_del_aviso.vistas_de_antes is 'Cuántas veces se abrió antes de ese día, en total.';
 comment on column control.vistas_del_aviso.cuenta_desde is 'Desde qué día se cuenta, si el aviso ya estaba publicado cuando se empezó a contar. Vacío: se cuenta desde que se publicó.';
-comment on column control.vistas_del_aviso.creado_en is 'El día en que entró la fila, sin la hora. Lo pone la base.';
+comment on column control.vistas_del_aviso.creado_en is 'El día del país en que entró la fila, como medianoche UTC: sin la hora. Lo pone la base.';
 comment on column control.vistas_del_aviso.creado_por is 'Siempre vacío: se cuenta sin cuenta, y una regla lo exige. Lo pone la base.';
-comment on column control.vistas_del_aviso.actualizado_en is 'El día en que se sumó la última, sin la hora. Lo pone la base.';
+comment on column control.vistas_del_aviso.actualizado_en is 'El día del país en que se sumó la última, como medianoche UTC: sin la hora. Lo pone la base.';
 comment on column control.vistas_del_aviso.actualizado_por is 'Siempre vacío: se cuenta sin cuenta, y una regla lo exige. Lo pone la base.';
 comment on column control.vistas_del_aviso.version is 'Sube en cada vista sumada. La pone la base.';
 select nucleo.preparar_tabla('control.vistas_del_aviso', 'control');
 select nucleo.prohibir_borrado('control.vistas_del_aviso');
 
 -- Los sellos (BD-09) solo dicen el día: con pocas vistas, la hora del sello sería
--- la de una persona, y se cruzaría con los registros del servidor.
+-- la de una persona, y se cruzaría con los registros del servidor. Es el día de la
+-- fila, el del país: con el de UTC, al compararlos se sabría si fue de noche.
 create function empleo.sellar_vista_del_aviso() returns trigger
   language plpgsql
   set search_path = pg_catalog, pg_temp
   as $$
 begin
   if tg_op = 'INSERT' then
-    new.creado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+    new.creado_en := new.fecha_local::timestamp at time zone 'UTC';
     new.version := 1;
   else
     new.creado_en := old.creado_en;
     new.version := old.version + 1;
   end if;
   new.creado_por := null;
-  new.actualizado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+  new.actualizado_en := new.fecha_local::timestamp at time zone 'UTC';
   new.actualizado_por := null;
   return new;
 end
@@ -76,7 +79,7 @@ grant select (aviso_publicado_id, fecha_local, vistas_del_dia, vistas_de_antes, 
   on control.vistas_del_aviso to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
--- De a cuántas se dicen, y qué plan las trae
+-- De a cuántas se dicen
 -- ---------------------------------------------------------------------------
 alter table empleo.politica
   add constraint politica_vistas_de_a_desde_dos
@@ -88,12 +91,8 @@ insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuent
   (nucleo.uuid_nuevo(), null, 'talento.vistas_de_a', '2026-12-01', 10,
    'RF-TAL-61 y decisión 4 del plan de R54 de Talento, aprobado por FA el 29-dic-2026');
 
--- Mientras un plan no se pueda contratar, los tres las traen (FA, 29-dic-2026).
--- Al ponerlos a la venta, una migración deja en 0 el que no.
-insert into configuracion.derecho (plan_codigo, clave, valor) values
-  ('gratis', 'talento.cifras_del_aviso', 1),
-  ('contrata_seguido', 'talento.cifras_del_aviso', 1),
-  ('varias_sedes', 'talento.cifras_del_aviso', 1);
+-- Qué plan las trae es un derecho, en 20270214090100_el_derecho_de_las_cifras.sql:
+-- configuracion.derecho está en las dos bases, y sus filas van en una común.
 
 -- ---------------------------------------------------------------------------
 -- El día del país de un aviso
@@ -113,6 +112,67 @@ revoke execute on function empleo.hoy_en_el_pais(text) from public;
 grant execute on function empleo.hoy_en_el_pais(text) to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
+-- Qué navegador no se cuenta, en un solo lugar para los dos contadores
+-- ---------------------------------------------------------------------------
+create function empleo.no_es_de_una_persona(p_navegador text) returns boolean
+  language sql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+    select p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
+      select 1 from empleo.patron_de_robot p
+       where p.estado = 'activo' and p.vigente_desde <= pg_catalog.now()
+         and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+         and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0)
+  $$;
+comment on function empleo.no_es_de_una_persona(text) is 'Si un navegador no se cuenta: es de un robot (empleo.patron_de_robot, lo vigente) o el pedido no lo dice. La usan los dos contadores, el de visitas (RF-TAL-24) y el de vistas de un aviso (RF-TAL-61). La aplicación no la ejecuta.';
+revoke execute on function empleo.no_es_de_una_persona(text) from public;
+grant execute on function empleo.no_es_de_una_persona(text) to coddvisor_puertas_empleo;
+
+-- reemplaza: empleo.anotar_visita (20261228110000_nombres_que_dicen_que_guardan.sql). Misma firma y misma respuesta. Qué navegador no se cuenta lo dice empleo.no_es_de_una_persona, el mismo del contador de vistas. Lo demás es igual.
+create or replace function empleo.anotar_visita(p_pais text, p_tipo_de_pagina text, p_origen text, p_equipo text, p_navegador text)
+  returns boolean
+  language plpgsql security definer
+  set search_path = pg_catalog, pg_temp
+  set lock_timeout = '200ms'
+  as $$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_zona text;
+  v_local timestamp;
+  v_tipo text;
+begin
+  if empleo.no_es_de_una_persona(p_navegador) then
+    return false;
+  end if;
+  -- Una página que el catálogo vigente no tiene se cuenta en la página del resto.
+  select t.codigo into v_tipo from empleo.tipo_de_pagina t
+   where t.estado = 'activo' and t.vigente_desde <= v_ahora and (t.vigente_hasta is null or v_ahora < t.vigente_hasta)
+     and (t.codigo = p_tipo_de_pagina or t.es_el_resto)
+   order by (t.codigo = p_tipo_de_pagina) desc
+   limit 1;
+  -- El origen y el equipo salen de sus catálogos; lo demás es un dato inválido.
+  if v_tipo is null
+     or not exists (select 1 from empleo.origen_de_visita o
+                     where o.codigo = p_origen and o.estado = 'activo' and o.vigente_desde <= v_ahora
+                       and (o.vigente_hasta is null or v_ahora < o.vigente_hasta))
+     or not exists (select 1 from empleo.equipo_de_visita q where q.codigo = p_equipo and q.estado = 'activo') then
+    raise exception 'La página, el origen o el equipo de la visita no están en el catálogo' using errcode = '22023';
+  end if;
+  -- El día y la hora son los del país, con la zona que rige en la fecha del
+  -- país (03, «la fecha del hecho»; sin una, CV040): la de la fecha UTC da el
+  -- día del país, y con ese día se lee la zona que rige.
+  v_zona := (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (v_ahora at time zone 'UTC')::date)).valor;
+  v_zona := (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (v_ahora at time zone v_zona)::date)).valor;
+  v_local := v_ahora at time zone v_zona;
+  insert into control.visita_por_hora as v (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
+    values (p_pais, v_local::date, pg_catalog.date_part('hour', v_local)::smallint, v_tipo, p_origen, p_equipo, 1)
+    on conflict (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+    do update set entradas = v.entradas + 1;
+  return true;
+end
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Anotar una vista
 -- ---------------------------------------------------------------------------
 create function empleo.anotar_vista_del_aviso(p_aviso uuid, p_navegador text)
@@ -122,22 +182,21 @@ create function empleo.anotar_vista_del_aviso(p_aviso uuid, p_navegador text)
   set lock_timeout = '200ms'
   as $$
 declare
-  v_ahora timestamptz := pg_catalog.now();
   v_pais text;
   v_hoy date;
 begin
-  -- Un robot, o un pedido que no dice su navegador, no se cuenta: la misma lista de empleo.anotar_visita.
-  if p_navegador is null or pg_catalog.btrim(p_navegador) = '' or exists (
-       select 1 from empleo.patron_de_robot p
-        where p.estado = 'activo' and p.vigente_desde <= v_ahora
-          and (p.vigente_hasta is null or v_ahora < p.vigente_hasta)
-          and pg_catalog.strpos(pg_catalog.lower(p_navegador), p.texto) > 0) then
+  if empleo.no_es_de_una_persona(p_navegador) then
     return false;
   end if;
   -- Solo lo que cualquiera puede abrir hoy.
   select a.pais_codigo into v_pais from empleo.aviso_publicado a
-    where a.id = p_aviso and a.situacion = 'visible' and a.estado = 'activo' and a.vence_en > v_ahora;
+    where a.id = p_aviso and a.situacion = 'visible' and a.estado = 'activo' and a.vence_en > pg_catalog.now();
   if not found then
+    return false;
+  end if;
+  -- Dos vistas del mismo aviso en el mismo instante: la segunda se pierde. Si esperara, ocuparía una de las pocas
+  -- conexiones del servidor, y un aviso muy visto frenaría al resto de la API.
+  if not pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('empleo.vistas_del_aviso|' || p_aviso::text, 0)) then
     return false;
   end if;
   v_hoy := empleo.hoy_en_el_pais(v_pais);
@@ -151,7 +210,7 @@ begin
   return true;
 end
 $$;
-comment on function empleo.anotar_vista_del_aviso(uuid, text) is 'Suma una vista a un aviso en control.vistas_del_aviso, en el día de su país, y devuelve si contó (RF-TAL-61). No cuenta un robot (empleo.patron_de_robot), un pedido sin navegador, ni un aviso que no existe o que nadie puede abrir hoy: devuelve falso. No recibe ni guarda quién miró, de dónde llegó, con qué equipo ni a qué hora. Espera un candado a lo sumo 200 ms: una vista que no se pudo anotar se pierde. La llama la ruta pública de vistas, sin cuenta.';
+comment on function empleo.anotar_vista_del_aviso(uuid, text) is 'Suma una vista a un aviso en control.vistas_del_aviso, en el día de su país, y devuelve si contó (RF-TAL-61). No cuenta un robot (empleo.patron_de_robot), un pedido sin navegador, ni un aviso que no existe o que nadie puede abrir hoy: devuelve falso. No recibe ni guarda quién miró, de dónde llegó, con qué equipo ni a qué hora. Dos en el mismo instante cuentan una: la segunda no espera y se pierde, para no ocupar una conexión. La llama la ruta pública de vistas, sin cuenta.';
 select nucleo.preparar_puerta('empleo.anotar_vista_del_aviso(uuid, text)');
 grant execute on function empleo.anotar_vista_del_aviso(uuid, text) to coddvisor_app;
 
@@ -174,21 +233,24 @@ begin
   if pg_catalog.cardinality(v_pedidos) > 200 then
     raise exception 'Se cuentan hasta 200 avisos por vez' using errcode = '22023';
   end if;
-  -- Un plan que no las trae no recibe ninguna fila.
+  -- Un plan que no las trae (0) no recibe ninguna fila. Uno sin el derecho es CV041, como en todo derecho.
   if configuracion.derecho_del_negocio('talento.cifras_del_aviso') = 0 then
     return;
   end if;
-  -- El permiso se pregunta una vez por local. Las vistas no son de una persona: las lee también quien solo publica.
+  -- El permiso se pregunta una vez por local (offset 0: si no, la base lo pregunta por cada aviso). Las vistas no son de una persona: las lee también quien solo publica.
   v_locales := array(
     select l.id from (select distinct a.establecimiento_id as id from empleo.aviso a
-                      where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo') l
+                      where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo'
+                      offset 0) l
     where identidad.tiene_permiso('talento.publicar_avisos', l.id)
        or identidad.tiene_permiso('talento.revisar_postulantes', l.id));
   return query
     with paises as materialized (
       select x.pais_codigo, empleo.hoy_en_el_pais(x.pais_codigo) as hoy,
              empleo.politica_de_hoy(x.pais_codigo, 'talento.vistas_de_a') as de_a
-      from (select distinct p.pais_codigo from empleo.aviso_publicado p where p.id = any (v_pedidos)) x
+      from (select distinct p.pais_codigo from empleo.aviso_publicado p
+            join empleo.aviso a on a.tenant_id = v_tenant and a.id = p.id
+            where p.id = any (v_pedidos) offset 0) x
     )
     select a.id,
            case when n.vistas >= c.de_a then n.vistas / c.de_a * c.de_a end,
@@ -204,7 +266,7 @@ begin
       and a.establecimiento_id = any (v_locales);
 end
 $$;
-comment on function empleo.vistas_de_avisos(uuid[]) is 'Cuántas veces se abrió cada aviso pedido del negocio abierto que alguna vez se publicó, para quien publica o revisa postulantes en su local (RF-TAL-61, RF-TAL-18), si su plan trae talento.cifras_del_aviso. Cuenta hasta ayer, en el día del país, y redondea hacia abajo de a talento.vistas_de_a: vistas_desde es «20 o más», y si son menos que eso va vacía y menos_de dice de cuántas. Nunca entrega el número exacto ni lo de hoy, para que no digan quién miró. cuenta_desde, solo si el aviso ya estaba publicado cuando se empezó a contar. Un aviso ajeno, sin permiso o sin publicar no trae fila y no da error. Hasta 200 avisos distintos por vez (22023). No gasta lecturas.';
+comment on function empleo.vistas_de_avisos(uuid[]) is 'Cuántas veces se abrió cada aviso pedido del negocio abierto que alguna vez se publicó, para quien publica o revisa postulantes en su local (RF-TAL-61, RF-TAL-18), si su plan trae talento.cifras_del_aviso. Cuenta hasta ayer, en el día del país, y redondea hacia abajo de a talento.vistas_de_a: vistas_desde es «20 o más», y si son menos que eso va vacía y menos_de dice de cuántas. Nunca entrega el número exacto ni lo de hoy, para que no digan quién miró. cuenta_desde, solo si el aviso ya estaba publicado cuando se empezó a contar. Un aviso ajeno, sin permiso o sin publicar no trae fila y no da error. Hasta 200 avisos distintos por vez (22023). No gasta lecturas. Las filas no se suman para dar un total: ya vienen redondeadas.';
 select nucleo.preparar_puerta('empleo.vistas_de_avisos(uuid[])');
 grant execute on function empleo.vistas_de_avisos(uuid[]) to coddvisor_app;
 
