@@ -87,7 +87,8 @@ export function rutasParaGit(rutas) {
 /** Corre git sin pasar por una consola; si falla, dice qué pidió y qué contestó. */
 export function crearGit(directorio, entorno = process.env) {
   return (argumentos) => {
-    const r = spawnSync('git', argumentos, { cwd: directorio, encoding: 'utf8', env: entorno });
+    // La historia de main (elegir-version.mjs) pasa 1 MB, el tope de Node, con unas 25,000 versiones.
+    const r = spawnSync('git', argumentos, { cwd: directorio, encoding: 'utf8', env: entorno, maxBuffer: 64 * 1024 * 1024 });
     if (r.error) throw r.error;
     if (r.status !== 0) throw new Error(`git ${argumentos[0]} falló: ${(r.stderr || r.stdout).trim()}`);
     return r.stdout;
