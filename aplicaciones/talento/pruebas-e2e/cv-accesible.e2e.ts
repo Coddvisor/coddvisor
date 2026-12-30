@@ -1,6 +1,6 @@
 // RF-TAL-19, RF-TAL-29, EX-18 (R17, T14): cada pantalla del CV a toques, en sus dos caminos, sin faltas de axe ni de las
-// reglas visuales, en claro y en oscuro. Se recorre a 360 px, el teléfono más angosto que se promete, y ahí nada se sale
-// de lado. Donde no se puede seguir sin responder, se mira también con el error a la vista.
+// reglas visuales. Se recorre a 360 px, el teléfono más angosto que se promete: ahí se mide lo que se toca y que nada se
+// salga de lado. axe mira cada una en claro y en oscuro, a 375 y a 1280 px (revisar.ts). Donde no se puede seguir sin responder, se mira también con el error a la vista.
 import { texto } from "@coddvisor/textos/cv";
 import { expect, type Page, test } from "@playwright/test";
 import { boton, datos, empezar } from "./cv-ayudas.ts";

@@ -38,7 +38,7 @@ import { useDelMarco } from "../cuenta-que-mira.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
-import { ladoDelMenu, VISITA } from "../menu.ts";
+import { ladoDelMenu } from "../menu.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -162,12 +162,13 @@ function ListaQueNoCarga() {
 
 /**
  * La puerta del CV a toques (RF-TAL-29), para quien busca trabajo, con cuenta o sin ella; del lado de un negocio no va
- * (RF-TAL-59). Es un enlace común y no uno del enrutador: el CV es otra página, que no trae esta web (RF-TAL-27).
+ * (RF-TAL-59). Por eso espera a saber quién mira, y el pie con ella (raiz.tsx): no aparece para después irse. Es un enlace
+ * común y no uno del enrutador: el CV es otra página, que no trae esta web (RF-TAL-27).
  */
 function PuertaDelCv() {
   const marco = useDelMarco();
-  const buscaTrabajo = pasoABuscarTrabajo(marco?.huella ?? null);
-  if (ladoDelMenu(DATOS, marco?.quien ?? VISITA, buscaTrabajo) === "negocio") return null;
+  if (marco === null) return null;
+  if (ladoDelMenu(DATOS, marco.quien, pasoABuscarTrabajo(marco.huella)) === "negocio") return null;
   return (
     <Tarjeta>
       <ConIcono icono={<IconoDocumento />} titulo={texto("talento.inicio.cv")} nivel={2}>

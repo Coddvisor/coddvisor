@@ -15,7 +15,10 @@ import {
   elegirYSeguir,
   enLaPregunta,
   leerElPdf,
+  loDeTodos,
   opcion,
+  pregunta,
+  propia,
   RUTA,
   rosaHastaElFinal,
   seguir,
@@ -120,6 +123,29 @@ test("RF-TAL-29, RF-TAL-24: abierto el CV, llenarlo, ir y volver, bajarlo y que 
   await atras(page);
   await enLaPregunta(page, "talento.cv.revisa.pregunta");
   await page.waitForTimeout(500);
+  expect(salieron).toEqual([]);
+});
+
+test("RF-TAL-29, RF-TAL-24: «Mi primer trabajo» tampoco manda ningún pedido, ni al responder cada pregunta", async ({
+  page,
+  context,
+}) => {
+  const salieron: string[] = [];
+  context.on("request", (r) => salieron.push(`${r.method()} ${new URL(r.url()).pathname}`));
+  await entrar(page);
+  salieron.length = 0;
+  await tocarEmpezar(page);
+  await elegirYSeguir(page, texto("talento.cv.antes.todavia"));
+  for (const p of datos.primerTrabajo) {
+    await pregunta(page, p.pregunta);
+    await elegirYSeguir(page, texto("talento.cv.hecho.si"));
+    await elegirYSeguir(page, p.tareas[0]?.texto ?? "");
+  }
+  await propia(page, 1).fill("Cuidé el orden de mi barrio");
+  await seguir(page);
+  await loDeTodos(page, { celular: "987 654 321" });
+  await boton(page, "talento.cv.revisa.seguir").click();
+  expect((await bajar(page)).dice).toContain(datos.primerTrabajo[3]?.tareas[0]?.texto);
   expect(salieron).toEqual([]);
 });
 
