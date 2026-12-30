@@ -567,6 +567,11 @@ export const PERSONAS = {
   perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
   perfilConDistritos: { correo: "persona-con-distritos@example.com", nombre: "Persona de Prueba" },
   perfilSinDistritos: { correo: "persona-sin-distritos@example.com", nombre: "Persona de Prueba" },
+  perfilConListaLenta: {
+    correo: "persona-con-lista-lenta@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilConListaMuda: { correo: "persona-con-lista-muda@example.com", nombre: "Persona de Prueba" },
   perfilConSieteOficios: {
     correo: "persona-con-siete-oficios@example.com",
     nombre: "Persona de Prueba",
