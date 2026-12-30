@@ -38,9 +38,10 @@ espera la base de Inicio (solicitud #814, de R51).
   Hecho cuando: cada fila lleva a su postulación y cada caso se ve en el navegador. (hecha por FA, 2026-12-30)
 - [x] T10 La maqueta dice lo que esta ronda decidió. Cumple: EX-31. Hecho cuando: las dos
   maquetas muestran las filas y las fechas de esta ronda, y sus pruebas pasan. (hecha por FA, 2026-12-30)
-- [ ] T11 El recorrido de Carlos, el peso y las capturas junto a la maqueta, a 375 y a
+- [x] T11 El recorrido de Carlos, el peso y las capturas junto a la maqueta, a 375 y a
   1440 px, en claro y en oscuro. Necesita: T8, T9, T10. Cumple: RF-TAL-63, EX-18. Hecho
-  cuando: `novedades.e2e.ts` pasa, la web no supera su techo y FA dio su visto bueno.
+  cuando: `novedades.e2e.ts` pasa, la web no supera su techo y FA dio su visto bueno. (hecha
+  por FA, 2026-12-30)
 - [ ] T12 Las revisiones de S1 y «Lo que se decidió en R56» en `empleo.md`. Necesita: T2,
   T6, T11. Cumple: RF-TAL-63, RF-TAL-16. Hecho cuando: cada hallazgo está corregido o
   anotado con su motivo, y `pnpm verificar` pasa.
