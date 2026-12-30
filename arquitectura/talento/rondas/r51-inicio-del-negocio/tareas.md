@@ -62,23 +62,23 @@ se necesitan entre sí. S3 necesita las dos.
 
 ## Solicitud 3: la pantalla
 
-- [ ] T16 El saludo: la hora del negocio y el primer nombre. Necesita: T14. Cumple:
+- [x] T16 El saludo: la hora del negocio y el primer nombre. Necesita: T14. Cumple:
   RF-TAL-58. Hecho cuando: `saludo.test.ts` pasa a las 4:59, 5:00, 12:00 y 19:00,
-  con el celular en otra zona, sin nombre y con un país que no dice sus horas.
-- [ ] T17 La página `/negocio/inicio`, que baja aparte, con el saludo, los accesos
+  con el celular en otra zona, sin nombre y con un país que no dice sus horas. (hecha por FA, 2026-12-30)
+- [x] T17 La página `/negocio/inicio`, que baja aparte, con el saludo, los accesos
   y las cifras. Necesita: T7, T11, T12, T16. Cumple: RF-TAL-58,
   RF-TAL-18, EX-19. Hecho cuando: el navegador muestra las cifras de Rosa, y quien
-  no publica o no revisa no ve lo que no le toca.
-- [ ] T18 «Por resolver», cuántas más hay y cuántas personas postularon. Necesita:
+  no publica o no revisa no ve lo que no le toca. (hecha por FA, 2026-12-30)
+- [x] T18 «Por resolver», cuántas más hay y cuántas personas postularon. Necesita:
   T8, T13, T17. Cumple: RF-TAL-58, EX-15, EX-31. Hecho cuando: cada tipo de renglón
-  lleva a donde se resuelve, y sin ninguno lee que está al día.
-- [ ] T19 Sin avisos, sin conexión y sin acceso al negocio. Necesita: T17. Cumple:
-  EX-14, EX-04. Hecho cuando: cada caso dice qué pasó y ofrece un paso.
-- [ ] T20 La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación. Del
+  lleva a donde se resuelve, y sin ninguno lee que está al día. (hecha por FA, 2026-12-30)
+- [x] T19 Sin avisos, sin conexión y sin acceso al negocio. Necesita: T17. Cumple:
+  EX-14, EX-04. Hecho cuando: cada caso dice qué pasó y ofrece un paso. (hecha por FA, 2026-12-30)
+- [x] T20 La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación. Del
   menú de la cuenta, que es de R52, solo a dónde llevan el logo y «Ir a mi
   negocio». Necesita: T17. Cumple: RF-TAL-58, EX-22, EX-26. Hecho cuando: se marca
   una sola fila, también en el celular a 360 px con letra grande, y volver después
-  de entrar sigue igual.
+  de entrar sigue igual. (hecha por FA, 2026-12-30)
 - [ ] T21 El recorrido completo de Rosa y del encargado, el peso y las capturas a
   375 px y en computadora, en claro y en oscuro. Necesita: T18, T19, T20. Cumple:
   RF-TAL-58, EX-18. Hecho cuando: el recorrido pasa y la web no supera su techo.

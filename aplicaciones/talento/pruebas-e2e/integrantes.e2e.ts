@@ -279,8 +279,14 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await revisarConAxe(suya, "la invitación");
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();
 
-  // Ve solo el aviso de su local, y ni publicar ni su equipo.
-  await expect(suya).toHaveURL(/\/avisos$/);
+  // Llega al Inicio del negocio (RF-TAL-58), sin publicar. En Mis avisos ve solo el de su local, y no ve su equipo.
+  await expect(suya).toHaveURL(/\/negocio\/inicio$/);
+  await expect(suya.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(suya.locator('a[href="/avisos/nuevo"]')).toHaveCount(0);
+  await suya
+    .getByRole("navigation")
+    .getByRole("link", { name: texto("talento.avisos.titulo") })
+    .click();
   await expect(suya.getByRole("row").filter({ hasText: avisoDelLocal })).toBeVisible();
   await expect(suya.getByRole("row").filter({ hasText: avisoDeLaCasa })).toHaveCount(0);
   await suya.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
