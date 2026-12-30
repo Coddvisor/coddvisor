@@ -5,7 +5,7 @@
 //
 // En este orden:
 // 1. Lee las corridas de los cimientos en main que dejó una unión o la revisión
-//    diaria. De cada versión cuenta la última que terminó.
+//    diaria. De cada versión cuenta la última que terminó de probar.
 // 2. Toma la versión más nueva de la historia de main que esté en verde.
 // 3. No publica si el archivo del flujo de esa versión no es el que está corriendo:
 //    un paso nuevo podría pedir algo que esa versión no tiene.
@@ -44,18 +44,23 @@ const VERSION = /^[0-9a-f]{40}$/;
 const REPOSITORIO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 const CIMIENTOS = 'cimientos.yml';
-/** Con qué nombre firma GitHub lo que anota el token de una corrida. */
-export const QUIEN_ANOTA = 'github-actions[bot]';
+/** Cómo dice GitHub que algo lo escribió una corrida: el autor o, si pone a la persona que la lanzó, la aplicación. */
+const AUTOR = 'github-actions[bot]';
+const APLICACION = 'github-actions';
+const loEscribioUnaCorrida = (x) => x.creator?.login === AUTOR || x.performed_via_github_app?.slug === APLICACION;
 /** Las corridas que prueban una versión de main: la de su unión y la diaria. */
 const PRUEBAN_MAIN = ['push', 'schedule'];
-/** Cuántas corridas de cada clase, y cuántas anotaciones, se leen: lo más que da GitHub. */
+/** Cuántas corridas de cada clase, anotaciones y estados se leen: lo más que da GitHub. */
 const POR_PAGINA = 100;
 
 const corta = (version) => version.slice(0, 7);
+/** Qué hacer con una anotación que no sirve: la herramienta no la puede quitar. */
+const QUITAR = (entorno) => `Un administrador tiene que mirar los despliegues de «${entorno}» en GitHub y quitar los que no escribió el flujo.`;
 
 /**
  * Las versiones en verde: de cada una cuenta la última corrida que terminó, también si
- * alguien la repitió. Una que todavía corre no tapa a la que ya pasó.
+ * alguien la repitió. Una que todavía corre, o que se canceló, no terminó de probar nada: no
+ * tapa a la que ya pasó.
  */
 export function versionesEnVerde(corridas, repositorio) {
   const ultimas = new Map();
@@ -64,7 +69,7 @@ export function versionesEnVerde(corridas, repositorio) {
     // persona también puede llamarse main: se mira otra vez.
     if (!PRUEBAN_MAIN.includes(c.event) || c.head_branch !== 'main') continue;
     if (c.head_repository?.full_name?.toLowerCase() !== repositorio.toLowerCase()) continue;
-    if (c.status !== 'completed') continue;
+    if (c.status !== 'completed' || c.conclusion === 'cancelled') continue;
     const empezo = Date.parse(c.run_started_at);
     if (Number.isNaN(empezo)) throw new Error(`GitHub no dijo cuándo empezó la corrida #${c.run_number} de los cimientos.`);
     const otra = ultimas.get(c.head_sha);
@@ -88,21 +93,21 @@ async function leerCorridas({ pedir, repositorio }) {
 /**
  * La última versión que se intentó publicar y si salió bien, o null si no hay ninguna.
  * Solo cuenta lo que anotó una corrida: cualquiera con permiso de escribir en el
- * repositorio puede crear un despliegue a mano.
+ * repositorio puede crear un despliegue a mano. Si hay anotaciones y ninguna es de una
+ * corrida, no se adivina: actuar como la primera vez podría ir hacia atrás.
  */
 export async function leerAnotada({ pedir, repositorio, entorno }) {
   const todas = await pedir(`/repos/${repositorio}/deployments?environment=${entorno}&per_page=${POR_PAGINA}`);
   if (!Array.isArray(todas)) throw new Error('GitHub no devolvió la lista de versiones anotadas.');
-  const propias = todas.filter((d) => d.environment === entorno && d.creator?.login === QUIEN_ANOTA);
-  if (propias.length === 0) {
-    if (todas.length >= POR_PAGINA) throw new Error(`Las últimas ${POR_PAGINA} anotaciones de «${entorno}» no las escribió ninguna corrida: no se sabe cuál fue la última versión. Un administrador tiene que mirar los despliegues de ese entorno.`);
-    return null;
-  }
+  const delEntorno = todas.filter((d) => d.environment === entorno);
+  if (delEntorno.length === 0) return null;
+  const propias = delEntorno.filter(loEscribioUnaCorrida);
+  if (propias.length === 0) throw new Error(`Hay anotaciones en «${entorno}», pero ninguna la escribió una corrida: no se sabe cuál fue la última versión. ${QUITAR(entorno)}`);
   const ultima = propias.reduce((a, b) => (b.id > a.id ? b : a));
   if (!VERSION.test(ultima.sha ?? '')) throw new Error(`La última anotación de «${entorno}» no dice una versión de git.`);
-  const estados = await pedir(`/repos/${repositorio}/deployments/${ultima.id}/statuses?per_page=1`);
+  const estados = await pedir(`/repos/${repositorio}/deployments/${ultima.id}/statuses?per_page=${POR_PAGINA}`);
   if (!Array.isArray(estados)) throw new Error('GitHub no dijo cómo terminó la última versión anotada.');
-  return { version: ultima.sha, salioBien: estados[0]?.state === 'success' };
+  return { version: ultima.sha, salioBien: estados.find(loEscribioUnaCorrida)?.state === 'success' };
 }
 
 /** Lo que contesta git de main: su historia, el archivo del flujo en cada versión y lo que cambió. */
@@ -112,6 +117,9 @@ export function crearHistoria({ git, origen }) {
   } catch (error) {
     throw new Error(`No se pudo leer main en GitHub (${error.message}).`, { cause: error });
   }
+  // Sin la historia completa, una versión en verde no se vería y la corrida diría que no hay
+  // nada que publicar.
+  if (git(['rev-parse', '--is-shallow-repository']).trim() !== 'false') throw new Error('Falta la historia de main: el flujo tiene que bajarla completa («fetch-depth: 0»).');
   // De la más nueva a la más vieja, solo lo que fue la punta de main.
   const versiones = git(['rev-list', '--first-parent', 'FETCH_HEAD']).split('\n').filter(Boolean);
   const lugar = new Map(versiones.map((version, i) => [version, i]));
@@ -130,7 +138,7 @@ const comoLanzarla = (nombre) => `Actions → ${nombre} → Run workflow, rama m
  * Decide qué se publica. Devuelve la versión, o null, y por qué; y, si el último intento
  * no salió bien, el recordatorio.
  */
-export function elegir({ enVerde, anotada, historia, archivo, versionDelFlujo, aMano, nombre }) {
+export function elegir({ enVerde, anotada, historia, archivo, versionDelFlujo, aMano, nombre, entorno }) {
   const no = (mensaje) => ({
     version: null,
     mensaje,
@@ -150,7 +158,7 @@ export function elegir({ enVerde, anotada, historia, archivo, versionDelFlujo, a
 
   if (anotada) {
     const lugar = historia.lugar(anotada.version);
-    if (lugar < 0) throw new Error(`La última versión anotada (${corta(anotada.version)}) no está en la historia de main: no se sabe si se iría hacia atrás.`);
+    if (lugar < 0) throw new Error(`La última versión anotada (${corta(anotada.version)}) no está en la historia de main: no se sabe si se iría hacia atrás. ${QUITAR(entorno)}`);
     if (historia.lugar(version) > lugar) {
       return no(`La versión más nueva en verde (${corta(version)}) es anterior a la última que se intentó publicar (${corta(anotada.version)}): publicarla sería ir hacia atrás.`);
     }
@@ -172,7 +180,7 @@ export async function elegirVersion({ archivo, entorno, nombre, repositorio, ver
   // Primero GitHub y después git: una versión que ya está en verde ya está en main.
   const [corridas, anotada] = await Promise.all([leerCorridas({ pedir, repositorio }), leerAnotada({ pedir, repositorio, entorno })]);
   const historia = crearHistoria({ git, origen });
-  return elegir({ enVerde: versionesEnVerde(corridas, repositorio), anotada, historia, archivo, versionDelFlujo, aMano, nombre });
+  return elegir({ enVerde: versionesEnVerde(corridas, repositorio), anotada, historia, archivo, versionDelFlujo, aMano, nombre, entorno });
 }
 
 /** Deja la decisión donde la leen los pasos y los trabajos siguientes. */

@@ -10,7 +10,7 @@ import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import { anotarEleccion, elegirVersion, QUIEN_ANOTA } from '../elegir-version.mjs';
+import { anotarEleccion, elegirVersion } from '../elegir-version.mjs';
 import { RUTAS_DE_TALENTO } from '../rutas-de-talento.mjs';
 import { crearGit, rutasDelFlujo, rutasParaGit } from '../sigue-vigente.mjs';
 
@@ -18,6 +18,7 @@ const ARCHIVO = 'desplegar-talento-real.yml';
 const FLUJO = `.github/workflows/${ARCHIVO}`;
 const REPOSITORIO = 'Coddvisor/coddvisor';
 const ENTORNO = 'talento-version';
+const BOT = 'github-actions[bot]';
 
 describe('lo que publica Talento', () => {
   test('RNF-PRO-05: la lista es la misma que arranca el flujo de hoy, y git la entiende', () => {
@@ -91,18 +92,18 @@ describe('la versión que se elige', () => {
     };
   };
   const enCurso = (sha) => corrida(sha, null, { status: 'in_progress' });
-  const anotacion = (sha, id = 1, login = QUIEN_ANOTA) => ({ id, sha, environment: ENTORNO, creator: { login } });
+  const anotacion = (sha, id = 1, login = BOT) => ({ id, sha, environment: ENTORNO, creator: { login } });
 
   /** Corre la herramienta con main en «punta» y lo que GitHub contestaría. */
-  async function elegida({ punta = v.c, corridas, anotaciones = [], estado = 'success', aMano = false, versionDelFlujo = v.flujo, pedir }) {
+  async function elegida({ punta = v.c, corridas, anotaciones = [], estado = 'success', estados, desde = copia, aMano = false, versionDelFlujo = v.flujo, pedir }) {
     const actual = enRemoto('rev-parse', 'main');
     enRemoto('update-ref', 'refs/heads/main', punta);
     try {
       return await elegirVersion({
         archivo: ARCHIVO, entorno: ENTORNO, nombre: 'Desplegar Talento real', repositorio: REPOSITORIO, versionDelFlujo, aMano,
-        git: crearGit(copia, entornoDeGit), origen: remoto,
+        git: crearGit(desde, entornoDeGit), origen: remoto,
         pedir: pedir ?? (async (ruta) => {
-          if (ruta.includes('/statuses')) return estado ? [{ state: estado }] : [];
+          if (ruta.includes('/statuses')) return estados ?? (estado ? [{ state: estado, creator: { login: BOT } }] : []);
           if (ruta.includes('/deployments?')) return anotaciones;
           // GitHub filtra por la clase que se pide.
           const evento = /event=(\w+)/.exec(ruta)[1];
@@ -139,6 +140,9 @@ describe('la versión que se elige', () => {
     assert.equal((await elegida({ corridas: [corrida(v.b), corrida(v.c), corrida(v.c, 'failure')] })).version, v.b);
     // La que todavía corre no tapa a la que ya pasó.
     assert.equal((await elegida({ corridas: [corrida(v.b), corrida(v.c), enCurso(v.c)] })).version, v.c);
+    // Ni una que se canceló: no terminó de probar nada.
+    assert.equal((await elegida({ corridas: [corrida(v.b), corrida(v.c), corrida(v.c, 'cancelled', { event: 'schedule' })] })).version, v.c);
+    assert.equal((await elegida({ corridas: [corrida(v.b), corrida(v.c, 'failure'), corrida(v.c, 'cancelled')] })).version, v.b);
     // El orden lo da la hora, no el número: una vieja repetida es la más nueva.
     const nueva = corrida(v.c, 'success', { event: 'schedule', run_number: 900 });
     const repetida = corrida(v.c, 'failure', { run_number: 3 });
@@ -236,9 +240,15 @@ describe('la versión que se elige', () => {
     const corridas = [corrida(v.b), corrida(v.c)];
     // Una persona anota la última para que no salga nada: sale igual.
     assert.equal((await elegida({ corridas, anotaciones: [anotacion(v.c, 9, 'alguien'), anotacion(v.b, 1)] })).version, v.c);
-    // Tantas que tapan a las de verdad: no se adivina.
-    const muchas = Array.from({ length: 100 }, (_, i) => anotacion(v.a, i + 1, 'alguien'));
-    await assert.rejects(elegida({ corridas, anotaciones: muchas }), /no las escribió ninguna corrida/);
+    // Si ninguna es de una corrida, no se adivina: podría ir hacia atrás.
+    await assert.rejects(elegida({ corridas, anotaciones: [anotacion(v.c, 9, 'alguien')] }), /ninguna la escribió una corrida.*administrador/);
+    // GitHub puede poner de autor a la persona que lanzó la corrida, y decir aparte que fue una.
+    const conPersona = { ...anotacion(v.c, 9, 'alguien'), performed_via_github_app: { slug: 'github-actions' } };
+    const r = await elegida({ corridas: [corrida(v.b), enCurso(v.c)], anotaciones: [conPersona] });
+    assert.match(r.mensaje, /ir hacia atrás/);
+    // El estado que puso otra persona no tapa una falla.
+    const estados = [{ state: 'success', creator: { login: 'alguien' } }, { state: 'failure', creator: { login: BOT } }];
+    assert.ok((await elegida({ corridas, anotaciones: [anotacion(v.c)], estados })).recordatorio);
     // Y una de otro entorno, tampoco.
     assert.equal((await elegida({ corridas, anotaciones: [{ ...anotacion(v.c), environment: 'talento' }] })).version, v.c);
   });
@@ -253,6 +263,10 @@ describe('la versión que se elige', () => {
     await assert.rejects(elegida({ corridas, versionDelFlujo: v.suelta }), /no está en la historia de main/);
     await assert.rejects(elegida({ corridas, versionDelFlujo: 'main' }), /GITHUB_WORKFLOW_SHA/);
     await assert.rejects(elegida({ corridas: [corrida(v.c, 'success', { run_started_at: null })] }), /cuándo empezó/);
+    // Bajó solo la punta de main: no diría la verdad.
+    const corto = path.join(carpeta, 'corto');
+    assert.equal(spawnSync('git', ['clone', '-q', '--depth=1', `file://${remoto}`, corto], { env: entornoDeGit }).status, 0);
+    await assert.rejects(elegida({ corridas: [corrida(v.b), enCurso(v.c)], desde: corto }), /fetch-depth: 0/);
   });
 });
 
@@ -270,6 +284,12 @@ describe('lo que deja dicho', () => {
     const no = anotar({ version: null, mensaje: 'Nada nuevo.', recordatorio: 'Quedó una sin salir.' }, entorno);
     assert.equal(no.salida, 'publicar=false\nversion=\n');
     assert.equal(no.resumen, '**No se publica.** Nada nuevo.\n\nQuedó una sin salir.\n');
+  });
+
+  test('RNF-PRO-01: lo que contesta git cabe, también con una historia muy larga', () => {
+    // 60,000 versiones son unos 2.4 MB; el tope de Node, si no se dice otro, es 1 MB.
+    const git = crearGit(tmpdir(), { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' });
+    assert.equal(git(['-c', 'alias.largo=!head -c 2400000 /dev/zero | tr "\\0" a', 'largo']).length, 2_400_000);
   });
 
   test('RNF-PRO-01: en GitHub sin dónde dejar la salida, falla: nadie sabría por qué no se publicó', () => {
