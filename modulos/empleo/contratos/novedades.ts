@@ -132,7 +132,7 @@ export const NoticiaDelNegocio = z
     z.object({
       tipo: z.enum(TIPOS_DE_LA_FICHA),
       ...DeTodaNoticia,
-      /** Los dos en falso si el texto ya se vació: no se sabe cuál era. */
+      /** Uno de los dos, o los dos. */
       cambiaNombre: z.boolean(),
       cambiaFrase: z.boolean(),
     }),

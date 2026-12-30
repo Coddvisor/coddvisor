@@ -98,8 +98,9 @@ export function LasNovedades<
       sinCache: true,
       ...(mira ? deQuien(lado, mira) : {}),
     });
-    if (deAhora.current !== inicial || quienMira(router) !== mira) return;
+    if (deAhora.current !== inicial) return;
     setCargando(false);
+    if (quienMira(router) !== mira) return;
     if (!r.ok) return setError(texto(r.clave));
     setError(null);
     setDesdeCual(filas.length);

@@ -5836,7 +5836,7 @@ end
 $function$
 ;
 
--- Lo que cambió en el negocio abierto, para la cuenta que mira (RF-TAL-63), en los días de talento.dias_de_novedades, lo más nuevo primero. A quien revisa postulantes en el local del aviso: entrevista_aceptada o entrevista_cancelada, el último paso de cada entrevista si lo dio la persona, con la primera palabra de su nombre según RF-TAL-10 (empleo.primer_nombre_a_la_vista); solo de postulaciones que el negocio todavía ve (empleo.la_ve_el_negocio). A quien publica en ese local: aviso_aprobado, si el aviso hoy se ve. A quien administra el negocio: ficha_aprobada o ficha_no_aprobada, y si cambiaba el nombre o la frase, nunca su texto. id es la entrevista, el aviso o el cambio de la ficha. Por páginas, desde la fecha, el id y el tipo de la última fila; sin_leer compara con p_visto, que la página siguiente devuelve como vino en visto_hasta, o con lo que esa cuenta vio en ese negocio. Hasta 50. Sin negocio abierto, CV042. No abre, no anota y no gasta lecturas.
+-- Lo que cambió en el negocio abierto, para la cuenta que mira (RF-TAL-63), en los días de talento.dias_de_novedades, lo más nuevo primero. A quien revisa postulantes en el local del aviso: entrevista_aceptada o entrevista_cancelada, el último paso de la última entrevista de cada postulación en Me interesa, si lo dio la persona, con la primera palabra de su nombre según RF-TAL-10 (empleo.primer_nombre_a_la_vista); solo de postulaciones que el negocio todavía ve (empleo.la_ve_el_negocio). A quien publica en ese local: aviso_aprobado, si el aviso hoy se ve y el negocio no lo volvió a publicar después. A quien administra el negocio: ficha_aprobada o, mientras su motivo se lee en Mi negocio, ficha_no_aprobada, y si cambiaba el nombre o la frase, nunca su texto. Solo de los locales activos. id es la entrevista, el aviso o el cambio de la ficha. Por páginas, desde la fecha, el id y el tipo de la última fila; sin_leer compara con p_visto, que la página siguiente devuelve como vino en visto_hasta, o con lo que esa cuenta vio en ese negocio. Hasta 50. Sin negocio abierto, CV042. No abre, no anota y no gasta lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.noticias_del_negocio(p_desde timestamp with time zone, p_desde_id uuid, p_desde_tipo text, p_visto timestamp with time zone, p_limite integer)
  RETURNS TABLE(tipo text, id uuid, aviso_id uuid, postulacion_id uuid, establecimiento_id uuid, puesto text, primer_nombre text, cambia_nombre boolean, cambia_frase boolean, ocurrido_en timestamp with time zone, sin_leer boolean, visto_hasta timestamp with time zone)
@@ -5856,10 +5856,10 @@ declare
   v_visto timestamptz;
 begin
   perform empleo.revisar_contexto();
-  -- Donde revisa, también los locales que ya no están: su entrevista sigue en pie, como en Inicio.
+  -- Los locales activos, los mismos de Mis avisos: cada fila lleva a una página que solo abre los de esos.
   v_revisa := array(
     select l.id from nucleo.establecimiento l
-    where l.tenant_id = v_tenant and identidad.tiene_permiso('talento.revisar_postulantes', l.id));
+    where l.tenant_id = v_tenant and l.estado = 'activo' and identidad.tiene_permiso('talento.revisar_postulantes', l.id));
   v_publica := array(
     select l.id from nucleo.establecimiento l
     where l.tenant_id = v_tenant and l.estado = 'activo' and identidad.tiene_permiso('talento.publicar_avisos', l.id));
@@ -5876,7 +5876,8 @@ begin
              null::boolean as cambia_nombre, null::boolean as cambia_frase, v.ocurrido_en
       from empleo.postulacion_evento v
       join empleo.entrevista e on e.id = v.entrevista_id and e.negocio_id = v_tenant and e.estado = 'activo'
-      join empleo.postulacion p on p.id = v.postulacion_id and p.negocio_id = v_tenant
+      -- Con otra respuesta después, la entrevista ya no dice nada.
+      join empleo.postulacion p on p.id = v.postulacion_id and p.negocio_id = v_tenant and p.situacion = 'me_interesa'
       join empleo.aviso a on a.tenant_id = v_tenant and a.id = p.aviso_publicado_id and a.estado = 'activo'
                          and a.establecimiento_id = any (v_revisa)
       where v.negocio_id = v_tenant and v.quien = 'persona' and v.estado = 'activo'
@@ -5884,34 +5885,44 @@ begin
         and case v.hacia when 'entrevista_aceptada' then e.situacion in ('aceptada', 'realizada')
                          else e.situacion = 'cancelada' and e.lado_que_cancelo = 'persona' end
       union all
-      -- El aviso que el equipo aprobó, si hoy se ve: pausado por el RUC, manda «Por resolver». La última vez, si fueron varias.
+      -- El aviso que el equipo aprobó, si hoy se ve: pausado por el RUC, manda «Por resolver». Si el negocio lo volvió a
+      -- publicar después, ya no es lo que el equipo leyó. La última vez, si fueron varias.
       select 'aviso_aprobado', a.id, a.id, null, a.establecimiento_id, a.puesto, null, null,
              pg_catalog.max(r.resuelto_en)
       from control.revision_del_equipo r
       join empleo.aviso a on a.tenant_id = v_tenant and a.id = r.aviso_id and a.estado = 'activo'
                          and a.establecimiento_id = any (v_publica)
                          and a.situacion = 'publicado' and a.vence_en > pg_catalog.now()
+                         and a.publicado_en <= r.resuelto_en
       where r.negocio_id = v_tenant and r.situacion = 'aprobada' and r.estado = 'activo' and r.resuelto_en > v_desde
       group by a.id, a.establecimiento_id, a.puesto
       union all
-      -- Lo que el equipo decidió del nombre o la frase. Su texto se vacía pasado su plazo: entonces no dice cuál era.
+      -- Lo que el equipo decidió del nombre o la frase. Lo no aprobado, hasta que se guarda otra cosa, como en Mi
+      -- negocio (empleo.mi_ficha): después, su motivo ya no se lee.
       select case c.situacion when 'aprobado' then 'ficha_aprobada' else 'ficha_no_aprobada' end, c.id,
              null, null, null, null, c.nombre is not null, c.frase is not null, c.resuelto_en
       from control.cambio_de_ficha c
       where v_administra and c.negocio_id = v_tenant and c.estado = 'activo'
         and c.situacion in ('aprobado', 'no_aprobado') and c.resuelto_en > v_desde
+        and (c.situacion = 'aprobado'
+             or (not exists (select 1 from control.cambio_de_ficha d
+                             where d.negocio_id = v_tenant and (d.creado_en, d.id) > (c.creado_en, c.id))
+                 and not exists (select 1 from empleo.ficha_del_negocio f
+                                 where f.tenant_id = v_tenant and f.estado = 'activo' and f.actualizado_en > c.resuelto_en)))
     ), en_orden as materialized (
       select n.* from noticias n
       where p_desde is null or (n.ocurrido_en, n.id, n.tipo) < (p_desde, p_desde_id, p_desde_tipo)
       order by n.ocurrido_en desc, n.id desc, n.tipo desc
     )
-    -- Si el negocio todavía ve la postulación se pregunta al final y ya en orden: solo por las que se van a mostrar.
+    -- Si el negocio todavía ve la postulación, y si esa entrevista es la última que le propuso (con otra después, ya no
+    -- dice nada), se pregunta al final y ya en orden: solo por las que se van a mostrar.
     select n.tipo, n.id, n.aviso_id, n.postulacion_id, n.establecimiento_id, n.puesto,
            (select empleo.primer_nombre_a_la_vista(p, v_cuenta) from empleo.postulacion p where p.id = n.postulacion_id),
            n.cambia_nombre, n.cambia_frase, n.ocurrido_en, n.ocurrido_en > v_visto, v_visto
     from en_orden n
     where n.postulacion_id is null
-       or (select empleo.la_ve_el_negocio(v_tenant, p) from empleo.postulacion p where p.id = n.postulacion_id)
+       or (n.id = (empleo.ultima_entrevista(n.postulacion_id)).id
+           and (select empleo.la_ve_el_negocio(v_tenant, p) from empleo.postulacion p where p.id = n.postulacion_id))
     limit least(greatest(coalesce(p_limite, 20), 1), 50);
   perform nucleo.cerrar_puerta();
 end

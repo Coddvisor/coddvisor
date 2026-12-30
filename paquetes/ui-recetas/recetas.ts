@@ -211,15 +211,19 @@ export const marco = tv({
     // Con la letra muy grande, la campana, «Publicar» y la cuenta no caben en una línea: pasan a otra (EX-18).
     fin: "ms-auto flex flex-wrap items-center justify-end gap-2",
     // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
-    accion: "",
+    // En el teléfono es solo su ícono y mide lo que un toque: el nombre de la página cabe en una línea.
+    accion: "max-tablet:px-0",
     // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
-    // en rojo: no es la acción principal ni un error.
+    // en rojo: no es la acción principal ni un error. Marcada lleva una raya debajo: a su lado va la acción, del mismo
+    // fondo, y en el teléfono es la única marca de dónde está (EX-26).
     campana: [
       "relative inline-flex items-center justify-center shrink-0 size-control rounded-control",
       "text-subtle-foreground no-underline [&>svg]:size-icon-md",
       "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
       "hover:bg-secondary hover:text-foreground hover:duration-(--duration-hover-in)",
       "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground",
+      "before:absolute before:inset-x-3 before:bottom-1 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
+      "aria-[current=page]:before:block",
       FOCO,
     ],
     cifraDeLaCampana: [

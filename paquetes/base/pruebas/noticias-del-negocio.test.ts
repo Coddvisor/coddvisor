@@ -157,6 +157,35 @@ describe("RF-TAL-63: la entrevista, por su último paso", () => {
     assert.deepEqual(await deEntrevistas(g), []);
   });
 
+  it("RF-TAL-63: con otra entrevista después, la de antes ya no dice nada; ni con otra respuesta", async () => {
+    const { g, aviso } = await negocioConAviso();
+    const c = await conAceptada(g, aviso);
+    await cancelaLaPersona(c);
+    const otra = await enNegocio(db, g, () => proponer(db, c.id, enDias(2)));
+    assert.deepEqual(await deEntrevistas(g), [], "la nueva espera a la persona");
+    await enPersona(db, c.cuenta, () => aceptar(db, otra));
+    assert.deepEqual(
+      (await deEntrevistas(g)).map((n) => [n.tipo, n.id]),
+      [["entrevista_aceptada", otra]],
+    );
+    // Ya se hizo, y el negocio responde que esta vez no.
+    await db.query(
+      "update empleo.entrevista set inicia_en = now() - interval '1 hour', propuesta_en = now() - interval '2 days' where id = $1",
+      [otra],
+    );
+    await enNegocio(db, g, () => responder(db, c.id, "esta_vez_no", "otra_persona"));
+    assert.deepEqual(await deEntrevistas(g), []);
+  });
+
+  it("RF-TAL-63: de un local que ya no está no sale nada: su página no se abre", async () => {
+    const { g, aviso } = await negocioConAviso();
+    await conAceptada(g, aviso);
+    await db.query("update nucleo.establecimiento set estado = 'inactivo' where id = $1", [
+      g.local,
+    ]);
+    assert.deepEqual(await noticias(g), []);
+  });
+
   it("RF-TAL-10: el nombre, solo si el negocio la abrió y no es de quien mira", async () => {
     const { g, aviso } = await negocioConAviso();
     const c = await conAceptada(g, aviso);
@@ -222,12 +251,14 @@ describe("RF-TAL-63: lo que decidió el equipo", () => {
     for (const deja of [
       "situacion = 'pausado'",
       "situacion = 'cerrado'",
+      "publicado_en = now() + interval '1 hour', vence_en = now() + interval '9 days'",
       "publicado_en = now() - interval '9 days', vence_en = now() - interval '1 day'",
     ]) {
       await db.query(`update empleo.aviso set ${deja} where id = $1`, [aviso]);
       assert.deepEqual(await tipos(g), [], deja);
       await db.query(
-        "update empleo.aviso set situacion = 'publicado', publicado_en = now(), vence_en = now() + interval '9 days' where id = $1",
+        `update empleo.aviso set situacion = 'publicado', vence_en = now() + interval '9 days',
+           publicado_en = (select resuelto_en from control.revision_del_equipo where aviso_id = $1) where id = $1`,
         [aviso],
       );
       assert.deepEqual(await tipos(g), ["aviso_aprobado"], `control: ${deja}`);
@@ -261,6 +292,9 @@ describe("RF-TAL-63: lo que decidió el equipo", () => {
     });
     assert.notInclude(JSON.stringify(await noticias(g)), "Pan caliente");
     assert.deepEqual(await tipos(g, encargado), ["aviso_aprobado"]);
+    // Al guardar otra cosa, Mi negocio ya no dice el motivo: la noticia tampoco manda a leerlo.
+    assert.isNull(await guardar(db, g, { frase: "Pan de la casa" }));
+    assert.deepEqual(await tipos(g), ["ficha_aprobada", "aviso_aprobado"]);
   });
 });
 
@@ -342,6 +376,11 @@ describe("RF-TAL-63: hasta dónde vio, los días y las páginas", () => {
       await db.query(
         "update control.revision_del_equipo set resuelto_en = now() - make_interval(days => $2) where aviso_id = $1",
         [aviso, dias],
+      );
+      await db.query(
+        `update empleo.aviso set publicado_en = (select resuelto_en from control.revision_del_equipo where aviso_id = $1)
+          where id = $1`,
+        [aviso],
       );
     };
     await hace(31);

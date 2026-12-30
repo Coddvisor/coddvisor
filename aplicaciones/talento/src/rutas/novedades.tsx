@@ -9,7 +9,7 @@ import { pedir, type Respuesta } from "../cliente.ts";
 import { loQueFalta, loQueLlego } from "../en-camino.ts";
 import { pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { type DatosDeLaRuta, menuDeLaRuta } from "../menu.ts";
-import { NOVEDADES, rutaDeNovedades } from "../mis-novedades.ts";
+import { deQuien, type LadoConNovedades, NOVEDADES, rutaDeNovedades } from "../mis-novedades.ts";
 import { sinNegocio } from "../negocio.ts";
 import { type DelMarco, raiz } from "./raiz.tsx";
 
@@ -34,18 +34,27 @@ function loDicho<T>(r: Respuesta<T>): T {
   throw new Error(r.clave);
 }
 
-async function delNegocio() {
+/**
+ * El pedido dice de quién es, como el de la campana: si en otra pestaña entró otra cuenta o se pasó a otro negocio, lo
+ * suyo no sale bajo el menú de este.
+ */
+const suyo = (lado: LadoConNovedades, huella: string | null) => ({
+  sinCache: true,
+  ...(huella ? deQuien(lado, huella) : {}),
+});
+
+async function delNegocio(huella: string | null) {
   const [novedades, negocio] = await Promise.all([
-    pedir<NovedadesDelNegocio>(rutaDeNovedades("negocio"), { sinCache: true }),
-    pedir<MiNegocio>("/api/negocio"),
+    pedir<NovedadesDelNegocio>(rutaDeNovedades("negocio"), suyo("negocio", huella)),
+    pedir<MiNegocio>("/api/negocio", suyo("negocio", huella)),
     DelNegocio.preload?.(),
   ]);
   if ([novedades, negocio].some((r) => !r.ok && r.estado === 404)) return sinNegocio();
   return { lado: "negocio", novedades: loDicho(novedades), negocio: loDicho(negocio) } as const;
 }
-async function deLaPersona() {
+async function deLaPersona(huella: string | null) {
   const [novedades] = await Promise.all([
-    pedir<MisNovedades>(rutaDeNovedades("persona"), { sinCache: true }),
+    pedir<MisNovedades>(rutaDeNovedades("persona"), suyo("persona", huella)),
     DeLaPersona.preload?.(),
   ]);
   return { lado: "persona", novedades: loDicho(novedades) } as const;
@@ -60,12 +69,9 @@ export const novedades = createRoute({
     // Desde la portada se puede llegar antes de saber quién mira.
     await loQueFalta(leido);
     const marco: DelMarco | null = loQueLlego(leido);
-    const { campana } = menuDeLaRuta(
-      DE_LA_RUTA,
-      marco?.quien ?? null,
-      pasoABuscarTrabajo(marco?.huella ?? null),
-    );
-    return campana === "negocio" ? delNegocio() : deLaPersona();
+    const huella = marco?.huella ?? null;
+    const { campana } = menuDeLaRuta(DE_LA_RUTA, marco?.quien ?? null, pasoABuscarTrabajo(huella));
+    return campana === "negocio" ? delNegocio(huella) : deLaPersona(huella);
   },
   // Al salir no queda en la memoria: es de un solo lado, y al volver puede tocar el otro (RF-TAL-59). También trae
   // primeros nombres de quienes postularon (RF-TAL-10).

@@ -18,19 +18,21 @@ const DE_LA_ENTREVISTA = {
     sinNombre: "talento.novedades_del_negocio.entrevista_cancelada.titulo_sin_nombre",
   },
 } as const;
+/** De la ficha, el título y qué cambiaba. Lo no aprobado dice además qué puede hacer: ahí lee el motivo (EX-04). */
 const DE_LA_FICHA = {
-  ficha_aprobada: "talento.novedades_del_negocio.ficha_aprobada",
-  ficha_no_aprobada: "talento.novedades_del_negocio.ficha_no_aprobada",
+  ficha_aprobada: {
+    titulo: "talento.novedades_del_negocio.ficha_aprobada.titulo",
+    nombre: "talento.novedades_del_negocio.ficha_aprobada.nombre",
+    frase: "talento.novedades_del_negocio.ficha_aprobada.frase",
+    los_dos: "talento.novedades_del_negocio.ficha_aprobada.los_dos",
+  },
+  ficha_no_aprobada: {
+    titulo: "talento.novedades_del_negocio.ficha_no_aprobada.titulo",
+    nombre: "talento.novedades_del_negocio.ficha_no_aprobada.nombre",
+    frase: "talento.novedades_del_negocio.ficha_no_aprobada.frase",
+    los_dos: "talento.novedades_del_negocio.ficha_no_aprobada.los_dos",
+  },
 } as const;
-
-/** Qué cambiaba; sin su texto, que se vacía pasado su plazo, no se sabe cuál de los dos era. */
-function loQueCambiaba(n: { readonly cambiaNombre: boolean; readonly cambiaFrase: boolean }) {
-  if (n.cambiaNombre && n.cambiaFrase)
-    return texto("talento.novedades_del_negocio.ficha.nombre_y_frase");
-  if (n.cambiaNombre) return texto("talento.novedades_del_negocio.ficha.nombre");
-  if (n.cambiaFrase) return texto("talento.novedades_del_negocio.ficha.frase");
-  return texto("talento.novedades_del_negocio.ficha.no_se_sabe");
-}
 
 /** Qué pasó, con quién o con qué aviso, y a dónde lleva. */
 function loQuePaso(
@@ -39,12 +41,12 @@ function loQuePaso(
 ): Pick<FilaDeNoticia, "titulo" | "detalles" | "href"> {
   switch (n.tipo) {
     case "ficha_aprobada":
-    case "ficha_no_aprobada":
-      return {
-        titulo: texto(DE_LA_FICHA[n.tipo]),
-        detalles: [loQueCambiaba(n)],
-        href: "/negocio",
-      };
+    case "ficha_no_aprobada": {
+      const dice = DE_LA_FICHA[n.tipo];
+      const cual =
+        n.cambiaNombre && n.cambiaFrase ? "los_dos" : n.cambiaNombre ? "nombre" : "frase";
+      return { titulo: texto(dice.titulo), detalles: [texto(dice[cual])], href: "/negocio" };
+    }
     case "aviso_aprobado":
       return {
         titulo: texto("talento.novedades_del_negocio.aviso_aprobado.titulo"),
@@ -102,7 +104,7 @@ export function DelNegocio({
       }
       sinNada={
         <BotonALaPagina to="/avisos" intent="secundario">
-          {texto("talento.inicio_del_negocio.ver_avisos")}
+          {texto("talento.avisos.titulo")}
         </BotonALaPagina>
       }
     />

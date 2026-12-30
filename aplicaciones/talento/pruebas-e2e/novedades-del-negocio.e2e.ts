@@ -234,7 +234,7 @@ const LLENA: NovedadesDelNegocio = {
       APROBADO,
       { tipo: "ficha_aprobada", ...deHace(4, false), cambiaNombre: true, cambiaFrase: true },
       { tipo: "ficha_no_aprobada", ...deHace(5, false), cambiaNombre: false, cambiaFrase: true },
-      { tipo: "ficha_aprobada", ...deHace(6, false), cambiaNombre: false, cambiaFrase: false },
+      { tipo: "ficha_aprobada", ...deHace(6, false), cambiaNombre: true, cambiaFrase: false },
     ],
   },
 };
