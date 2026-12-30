@@ -60,15 +60,15 @@ que protege es que a `main` solo llega lo que un administrador aprueba al unir.
 
 Variables (**Environment variables**; no son secretas):
 
-| Nombre                                | Qué es                                                  | Lo usan                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TALENTO_SUPABASE_PROYECTO`           | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto                                                        |
-| `TALENTO_REGION`                      | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)                                                                     |
-| `TALENTO_ORIGEN`                      | `https://talento.coddvisor.com`                         | Desplegar                                                                                                                                   |
-| `CLOUDFLARE_ACCOUNT_ID`               | La cuenta de Cloudflare del Worker                      | Desplegar                                                                                                                                   |
-| `TALENTO_PAIS`                        | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24), ni sale el correo de las invitaciones al equipo (RF-TAL-52) |
-| `TALENTO_CORREO_DEL_EQUIPO_DIRECCION` | La dirección de donde salen las invitaciones al equipo  | Preparar. Sola, sin el nombre: el nombre lo pone el catálogo de textos (RF-TAL-52)                                                          |
-| `CORREO_DE_CODIGOS_REMITENTE` | De quién llegan los códigos: `Coddvisor Talento <codigos@su-dominio>` | Desplegar. Va con `CORREO_DE_CODIGOS_LLAVE` (abajo, «Encender los códigos»)          |
+| Nombre                                | Qué es                                                                | Lo usan                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TALENTO_SUPABASE_PROYECTO`           | La referencia del proyecto (las letras de su dirección)               | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto                                                        |
+| `TALENTO_REGION`                      | `sa-east-1`                                                           | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)                                                                     |
+| `TALENTO_ORIGEN`                      | `https://talento.coddvisor.com`                                       | Desplegar                                                                                                                                   |
+| `CLOUDFLARE_ACCOUNT_ID`               | La cuenta de Cloudflare del Worker                                    | Desplegar                                                                                                                                   |
+| `TALENTO_PAIS`                        | `PE`: el país donde opera, en dos letras mayúsculas                   | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24), ni sale el correo de las invitaciones al equipo (RF-TAL-52) |
+| `TALENTO_CORREO_DEL_EQUIPO_DIRECCION` | La dirección de donde salen las invitaciones al equipo                | Preparar. Sola, sin el nombre: el nombre lo pone el catálogo de textos (RF-TAL-52)                                                          |
+| `CORREO_DE_CODIGOS_REMITENTE`         | De quién llegan los códigos: `Coddvisor Talento <codigos@su-dominio>` | Desplegar. Va con `CORREO_DE_CODIGOS_LLAVE` (abajo, «Encender los códigos»)                                                                 |
 
 Secretos (**Environment secrets**):
 
