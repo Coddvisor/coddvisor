@@ -3316,7 +3316,7 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
       assert.ok(negocio.includes(T('cuenta.negocio_listo')));
       assert.ok(!negocio.includes(T('cuenta.sin_negocio_titulo')));
       // El único ámbar de la pantalla (EX-10).
-      assert.deepEqual(await nav.evaluar(() => [...document.querySelectorAll('#principal .btn-1')].map((b) => [globalThis.__ver.plano(b.innerText), b.hash])), [[T('cuenta.ir_a_avisos'), '#mis-avisos']]);
+      assert.deepEqual(await nav.evaluar(() => [...document.querySelectorAll('#principal .btn-1')].map((b) => [globalThis.__ver.plano(b.innerText), b.hash])), [[T('cuenta.ir_a_inicio'), '#panel']]);
       assert.equal(busca, [T('cuenta.busca_trabajo'), T('cuenta.busca_trabajo_texto'), T('cuenta.mi_perfil'), T('cuenta.mis_postulaciones')].join(' '));
       assert.equal(olvidar, [T('olvidarme.titulo'), T('olvidarme.texto'), T('olvidarme.boton')].join(' '));
       // «Salir» cierra la pantalla, después de las tarjetas. EX-18 lo nombra como botón discreto.
@@ -3331,7 +3331,7 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
   // Lo mismo que pide la web en aplicaciones/talento/pruebas-e2e/cuenta.e2e.ts.
   caso('EX-08 y EX-18: con un negocio, cada botón llena su tarjeta en el teléfono y en la computadora mide lo suyo', {}, async () => {
     const faltas = [], T = (clave) => TEXTOS[`talento.${clave}`];
-    const botones = ['cuenta.ir_a_avisos', 'cuenta.mi_perfil', 'cuenta.mis_postulaciones', 'olvidarme.boton'].map(T);
+    const botones = ['cuenta.ir_a_inicio', 'cuenta.mi_perfil', 'cuenta.mis_postulaciones', 'olvidarme.boton'].map(T);
     for (const ancho of [320, TELEFONO, COMPU]) {
       await abrir('negocio', 'cuenta', { ancho });
       const hay = await nav.evaluar(() => [...document.querySelectorAll('#principal > .pagina > section .btn')].map((b) => {

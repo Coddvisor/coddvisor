@@ -1311,7 +1311,7 @@ export const accesos = tv({
     ],
     elemento: "grid min-w-0",
     enlace: [
-      "flex flex-col gap-3 min-w-0 rounded-card border p-4 no-underline tablet:flex-row tablet:items-center",
+      "flex flex-col gap-3 min-w-0 rounded-card border p-3 no-underline tablet:flex-row tablet:items-center tablet:p-4",
       "transition-[translate,scale,background-color,border-color,box-shadow] duration-(--duration-press) ease-ui",
       FOCO,
     ],

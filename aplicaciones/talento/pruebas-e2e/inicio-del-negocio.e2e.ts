@@ -318,8 +318,9 @@ test("RF-TAL-58, EX-18: con la letra grande, en un celular angosto, ninguna pala
   page,
 }) => {
   await abrirInicio(page, "duenaDelInicioConLetraGrande", LLENO);
+  await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 360, 375])
-    for (const letra of [16, 20, 24]) {
+    for (const letra of [16, 18, 20, 22, 24]) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate((px) => {
         document.documentElement.style.fontSize = `${px}px`;
