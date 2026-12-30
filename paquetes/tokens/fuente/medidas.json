@@ -732,6 +732,13 @@
       },
       "$description": "Lo mismo, con cuatro pestañas en la barra de abajo, como las del negocio: con menos, solo se lee el nombre de la marcada. Nunca con la letra normal (264 px)."
     },
+    "table-short": {
+      "$value": {
+        "value": 14,
+        "unit": "rem"
+      },
+      "$description": "Lo que mide por dentro la tarjeta de una tabla corta: con menos, la tabla va en filas. Nunca con la letra normal (224 px); al doble, en el teléfono."
+    },
     "tablet": {
       "$value": {
         "value": 47.5,

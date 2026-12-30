@@ -5,6 +5,7 @@ export const variables = [
   "--breakpoint-desktop",
   "--breakpoint-tabbar",
   "--breakpoint-tabbar-four",
+  "--breakpoint-table-short",
   "--breakpoint-tablet",
   "--breakpoint-wide",
   "--background",

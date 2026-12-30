@@ -136,6 +136,7 @@ export function Tabla({
                 role={papel("row")}
                 className={tabla({
                   enAngosto,
+                  enTarjeta,
                   tocable: !!f.href,
                   unida: f.nota ? "arriba" : undefined,
                 }).fila()}

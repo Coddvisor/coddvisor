@@ -1851,11 +1851,12 @@ export const tabla = tv({
       // Si de verdad no cabe, como con la letra al doble en el teléfono, va en filas: cada respuesta con su título.
       true: {
         caja: "@container",
-        tabla: "text-small @max-[14rem]:block",
-        cabecera: "@max-[14rem]:hidden",
-        cuerpo: "@max-[14rem]:block",
-        fila: "@max-[14rem]:flex @max-[14rem]:flex-col @max-[14rem]:gap-1 @max-[14rem]:py-3",
-        rotulo: "@max-[14rem]:inline me-2 text-small text-muted-foreground",
+        tabla: "text-small @max-[theme(--breakpoint-table-short)]:block",
+        cabecera: "@max-[theme(--breakpoint-table-short)]:hidden",
+        cuerpo: "@max-[theme(--breakpoint-table-short)]:block",
+        fila: "@max-[theme(--breakpoint-table-short)]:flex @max-[theme(--breakpoint-table-short)]:flex-col @max-[theme(--breakpoint-table-short)]:gap-1 @max-[theme(--breakpoint-table-short)]:py-3",
+        rotulo:
+          "@max-[theme(--breakpoint-table-short)]:inline me-2 text-small text-muted-foreground",
       },
       false: { caja: "rounded-card border border-border bg-card", tabla: "text-body" },
     },
@@ -1914,7 +1915,8 @@ export const tabla = tv({
       primera: true,
       class: {
         titulo: "w-1/2 pe-2",
-        celda: "w-1/2 pe-2 font-regular @max-[14rem]:block @max-[14rem]:w-auto @max-[14rem]:p-0",
+        celda:
+          "w-1/2 pe-2 font-regular @max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-table-short)]:p-0",
       },
     },
     {
@@ -1924,7 +1926,7 @@ export const tabla = tv({
         titulo: "w-1/4 px-1 text-center",
         celda: [
           "w-1/4 px-1 text-center [&>*]:align-middle",
-          "@max-[14rem]:block @max-[14rem]:w-auto @max-[14rem]:p-0 @max-[14rem]:text-left",
+          "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:text-left",
         ],
       },
     },
