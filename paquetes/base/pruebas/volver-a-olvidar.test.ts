@@ -63,12 +63,15 @@ import {
 
 let viva: PGlite;
 let t: Equipo;
-/** Las bases cargadas de una copia, para cerrarlas al final. */
+/** Las bases cargadas de una copia. Cada bloque cierra las suyas: todas abiertas a la vez agotan la memoria. */
 const cargadas: PGlite[] = [];
 const cargar = async (copia: Blob): Promise<PGlite> => {
   const db = await restaurar(copia);
   cargadas.push(db);
   return db;
+};
+const cerrarLasCopias = async () => {
+  for (const db of cargadas.splice(0)) await db.close();
 };
 beforeAll(async () => {
   viva = await baseMigrada();
@@ -76,7 +79,7 @@ beforeAll(async () => {
   t = await equipo(viva);
 });
 afterAll(async () => {
-  for (const db of [viva, ...cargadas]) await db.close();
+  await viva.close();
 });
 
 const olvidar = (db: PGlite, cuenta: string) =>
@@ -112,6 +115,8 @@ const anotado = async (db: PGlite, huella: string) =>
   ).rows;
 
 describe("RF-TAL-16: volver a olvidar a las personas después de restaurar una copia", () => {
+  afterAll(cerrarLasCopias);
+
   let copia: Blob;
   let lista: Entrada[];
   let b: Caso;
@@ -282,6 +287,8 @@ describe("RF-TAL-16: volver a olvidar a las personas después de restaurar una c
 });
 
 describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copia", () => {
+  afterAll(cerrarLasCopias);
+
   const olvidarLocales = (db: PGlite, g: Negocio) =>
     enNegocio(db, g, () => db.query("select identidad.olvidar_locales(gen_random_uuid())"));
   const locales = async (db: PGlite, g: Negocio) =>
@@ -387,6 +394,8 @@ describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copi
 });
 
 describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia", () => {
+  afterAll(cerrarLasCopias);
+
   /** Un negocio con una integrante que publica y revisa, y su membresía. */
   async function conIntegrante() {
     const g = await negocioNuevo(viva);
@@ -827,6 +836,8 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
 // aviso o una dirección. Las entradas se escriben a mano, una por fila, y en la
 // base viva se hace lo mismo por las puertas, para comparar cómo queda.
 describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaurar una copia", () => {
+  afterAll(cerrarLasCopias);
+
   /** El equipo retiró el aviso: sus postulaciones ya no se abren. */
   const RETIRADO = "CV174";
   const AL_RESTAURAR = "retirado_al_restaurar";
@@ -1237,6 +1248,8 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
 });
 
 describe("RF-TAL-14, RF-TAL-16: volver a quitar las direcciones después de restaurar una copia", () => {
+  afterAll(cerrarLasCopias);
+
   const SIN_VERIFICAR = "CV171";
   const deDireccion = (db: PGlite, local: string, dia?: string) =>
     entrada(db, "direccion", local, "revocada", dia);
@@ -1403,6 +1416,8 @@ describe("RF-TAL-14, RF-TAL-16: volver a quitar las direcciones después de rest
 });
 
 describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
+  afterAll(cerrarLasCopias);
+
   /** Lo que tiene anotado la base, y una entrada anotada a mano de algo que nadie olvidó. */
   const anotar = async (db: PGlite, tipo: "cuenta" | "local", fila: string) => {
     const e = await entrada(db, tipo, fila);
@@ -1583,6 +1598,8 @@ describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
 });
 
 describe("RF-TAL-16: cerrar las sesiones y cancelar las invitaciones que devolvió la copia", () => {
+  afterAll(cerrarLasCopias);
+
   const contar = (db: PGlite, sql: string) => conSuNucleo<number>(db, sql, [], DEL_FLUJO);
   const cerrarSesiones = (db: PGlite) => contar(db, "identidad.cerrar_todas_las_sesiones()");
   const cancelarTodas = (db: PGlite) => contar(db, "identidad.cancelar_invitaciones_pendientes()");
@@ -1744,6 +1761,8 @@ const CUENTA_DE_OTRA: Readonly<Record<string, string>> = {
 };
 
 describe("RF-TAL-16: si a una persona le queda algo en Talento", () => {
+  afterAll(cerrarLasCopias);
+
   const conCuenta = async (): Promise<string[]> =>
     (
       await viva.query<{ esquema: string; tabla: string }>(
@@ -1804,6 +1823,8 @@ describe("RF-TAL-16: si a una persona le queda algo en Talento", () => {
 });
 
 describe("RF-TAL-16: volver a cerrar un lugar del equipo de Coddvisor", () => {
+  afterAll(cerrarLasCopias);
+
   const lugar = async (db: PGlite, desde: string, hasta: string | null): Promise<string> =>
     (
       await db.query<{ id: string }>(
@@ -1880,6 +1901,8 @@ const NUCLEOS = [
 ];
 
 describe("RF-TAL-16, RNF-PRO-05: el rol del flujo de restaurar", () => {
+  afterAll(cerrarLasCopias);
+
   /** Quién tiene permiso de ejecutarla, sin contar a su dueño. */
   const quienes = async (f: string) =>
     (
