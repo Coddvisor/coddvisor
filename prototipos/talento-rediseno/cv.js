@@ -304,7 +304,7 @@
             ${cv.guardado ? '' : '<p>Si el celular es prestado, no lo guarde.</p>'}
             ${cv.guardado ? `<div class="aviso-s ok" role="status">${ic('checkCirculo')}<span>Guardado en este teléfono. Cada cambio se guarda solo.</span></div>` : ''}
             <div class="fila-botones">${cv.guardado ? '' : `<button class="btn btn-3" type="button" data-accion="cv-guardar">Guardar en este teléfono</button>`}${cv.guardado ? boton2('cv-borrar', 'Borrar') : ''}</div></section>
-          <section class="bloque"><h2>Ya tiene su CV</h2><p class="medio">Cuando quiera, postule en Talento con él. Lo que escribió no viaja: lo entrega usted.</p>
+          <section class="bloque"><h2>Ya tiene su CV</h2><p class="medio">Cuando quiera, postule en Talento. Su CV no se envía solo: llévelo a la entrevista.</p><p class="medio">Los trabajos se abren en otra pestaña. Su CV sigue en esta.</p>
             <p><a class="enlace" href="#avisos" target="_blank" rel="noopener">Postule con su CV en Coddvisor Talento</a></p></section>
         </div></div>`,
       };

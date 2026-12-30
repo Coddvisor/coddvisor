@@ -224,6 +224,16 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("RF-TAL-29: un título con su ancla se alcanza desde un enlace; sin ella no lleva identificador", () => {
+    const conAncla = html(
+      <Titulo nivel={2} ancla="trabajos">
+        Trabajos
+      </Titulo>,
+    );
+    assert.include(conAncla, '<h2 id="trabajos"');
+    assert.notInclude(html(<Titulo nivel={2}>Trabajos</Titulo>), " id=");
+  });
+
   it("RF-TAL-29: con las salidas aparte, la firma y el pie abren otra pestaña; sin ellas, no", () => {
     const enlaces = (salidasAparte?: boolean) =>
       [

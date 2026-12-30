@@ -32,6 +32,7 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, Outlet, redirect } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { TRABAJOS } from "../ancla-de-los-trabajos.ts";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
@@ -103,7 +104,15 @@ async function primeraPagina(): Promise<ListaPublica> {
 }
 
 /** La lista pública, con «Ver más» por cursor. */
-function ListaDeAvisos({ inicial, cat }: { inicial: ListaPublica; cat: Catalogos }) {
+function ListaDeAvisos({
+  inicial,
+  cat,
+  puerta,
+}: {
+  inicial: ListaPublica;
+  cat: Catalogos;
+  puerta: ReactNode;
+}) {
   // Quien abre un aviso y vuelve sigue donde estaba (lo-cargado.ts).
   const [{ avisos, siguiente }, setLista] = useState(() => listaConLoCargado(inicial));
   const [cargando, setCargando] = useState(false);
@@ -125,7 +134,10 @@ function ListaDeAvisos({ inicial, cat }: { inicial: ListaPublica; cat: Catalogos
   const titulo = texto("talento.publico.titulo");
   return (
     <Pila>
-      <Titulo nivel={2}>{titulo}</Titulo>
+      <Titulo nivel={2} ancla={TRABAJOS}>
+        {titulo}
+      </Titulo>
+      {puerta}
       {avisos.length === 0 ? (
         <Vacio titulo={texto("talento.publico.vacio")} icono={<IconoBuscar />} />
       ) : (
@@ -165,13 +177,13 @@ function ListaQueNoCarga() {
  * (RF-TAL-59). Por eso espera a saber quién mira, y el pie con ella (raiz.tsx): no aparece para después irse. Es un enlace
  * común y no uno del enrutador: el CV es otra página, que no trae esta web (RF-TAL-27).
  */
-function PuertaDelCv() {
+function PuertaDelCv({ nivel = 2 }: { readonly nivel?: 2 | 3 }) {
   const marco = useDelMarco();
   if (marco === null) return null;
   if (ladoDelMenu(DATOS, marco.quien, pasoABuscarTrabajo(marco.huella)) === "negocio") return null;
   return (
     <Tarjeta>
-      <ConIcono icono={<IconoDocumento />} titulo={texto("talento.inicio.cv")} nivel={2}>
+      <ConIcono icono={<IconoDocumento />} titulo={texto("talento.inicio.cv")} nivel={nivel}>
         <Parrafo tono="suave">{texto("talento.inicio.cv_texto")}</Parrafo>
       </ConIcono>
       <FilaDeBotones>
@@ -181,30 +193,34 @@ function PuertaDelCv() {
   );
 }
 
-/** Lo que va bajo la portada: los avisos, o que no se pudieron mostrar, y la puerta, que no depende de ellos. */
-function ConLaPuertaDelCv({ children }: { readonly children: ReactNode }) {
+/** Los avisos no se pudieron mostrar; la puerta no depende de ellos. */
+function SinAvisos() {
   return (
     <Pila espacio="grande">
-      {children}
+      <ListaQueNoCarga />
       <PuertaDelCv />
     </Pila>
   );
 }
 
+/**
+ * La puerta va debajo de «Trabajos publicados», donde se ve sin bajar toda la lista. Si los avisos llegaron antes que la
+ * cuenta, va al final y ahí se queda: los avisos no la esperan, y ponerla arriba después los empujaría (EX-20).
+ */
 function Avisos() {
   const { trabajos, cat } = inicio.useLoaderData();
+  const seSabeQuienMira = useDelMarco() !== null;
+  const [arriba] = useState(seSabeQuienMira);
+  if (!trabajos || !cat) return <SinAvisos />;
   return (
-    <ConLaPuertaDelCv>
-      {trabajos && cat ? <ListaDeAvisos inicial={trabajos} cat={cat} /> : <ListaQueNoCarga />}
-    </ConLaPuertaDelCv>
-  );
-}
-
-function AvisosQueFallan() {
-  return (
-    <ConLaPuertaDelCv>
-      <ListaQueNoCarga />
-    </ConLaPuertaDelCv>
+    <Pila espacio="grande">
+      <ListaDeAvisos
+        inicial={trabajos}
+        cat={cat}
+        puerta={arriba ? <PuertaDelCv nivel={3} /> : null}
+      />
+      {arriba ? null : <PuertaDelCv />}
+    </Pila>
   );
 }
 
@@ -231,7 +247,7 @@ export const inicio = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
-  errorComponent: AvisosQueFallan,
+  errorComponent: SinAvisos,
   // Al arrancar, «Cargando» sale con la portada, no un segundo después, y se va apenas llega la lista.
   pendingMs: 0,
   pendingMinMs: 0,

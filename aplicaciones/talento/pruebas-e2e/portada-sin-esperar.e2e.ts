@@ -171,12 +171,12 @@ for (const [donde, tamano] of [
 // La puerta del CV (R17) no va del lado de un negocio (RF-TAL-59), así que espera a saber quién mira; y el pie, con ella.
 for (const quien of ["una visita", "quien tiene un negocio"] as const)
   for (const tamano of [TELEFONO, COMPUTADORA])
-    test(`EX-20, RF-TAL-29: a ${tamano.width} px, si la cuenta de ${quien} llega al final, ni la puerta del CV ni el pie se mueven`, async ({
+    test(`EX-20, RF-TAL-29: a ${tamano.width} px, si la cuenta de ${quien} llega al final, ni los avisos, ni la puerta del CV, ni el pie se mueven`, async ({
       page,
     }) => {
       const negocioActivo = quien === "una visita" ? null : crypto.randomUUID();
       await page.setViewportSize(tamano);
-      await conAvisos(page, 0);
+      await conAvisos(page, 3);
       let soltar = () => {};
       const espera = new Promise<void>((r) => {
         soltar = r;
@@ -207,7 +207,9 @@ for (const quien of ["una visita", "quien tiene un negocio"] as const)
         }),
       );
       await page.goto("/", { waitUntil: "commit" });
-      await expect(page.getByText(texto("talento.publico.vacio"))).toBeVisible();
+      const primero = page.getByRole("link", { name: "Ayudante 1" });
+      await expect(primero).toBeVisible();
+      const donde = await primero.boundingBox();
       await vigilar(page);
       const puerta = page.getByRole("link", { name: texto("talento.inicio.cv_boton") });
       const pie = page.getByRole("contentinfo");
@@ -216,6 +218,7 @@ for (const quien of ["una visita", "quien tiene un negocio"] as const)
       soltar();
       await expect(pie).toBeVisible();
       await expect(puerta).toHaveCount(negocioActivo === null ? 1 : 0);
+      expect(await primero.boundingBox(), "los avisos siguen donde estaban").toEqual(donde);
       expect((await loVisto(page)).saltos).toEqual([]);
     });
 

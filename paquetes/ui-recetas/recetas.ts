@@ -414,8 +414,9 @@ export const listaParaElegir = tv({
 });
 
 export const titulo = tv({
-  // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18).
-  base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
+  // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18). Y a
+  // quien llega a él por un enlace no le queda pegado al borde de la ventana.
+  base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word scroll-mt-6",
   variants: {
     nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo

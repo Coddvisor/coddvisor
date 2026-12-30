@@ -260,13 +260,13 @@
     const cuerpo = `
       <section class="bloque" aria-labelledby="lista-titulo">
         <div class="resultado"><h2 id="lista-titulo" tabindex="-1">${esc(tituloLista)}</h2></div>
+        ${E.rol === 'negocio' ? '' : puertaCv}
         ${buscador}
         ${resultado ? `<div class="resultado" id="lista-resultado" role="status"><p><b>${esc(resultado)}</b></p>${l.length ? quitar : ''}</div>` : '<div id="lista-resultado" hidden></div>'}
         ${aviso}
         <div class="lista-av">${C.aLaVista(l, D.paginaDeTrabajos).map((a) => C.tarjetaTrabajo(a)).join('') || vacio}</div>
         ${C.verMas(l, D.paginaDeTrabajos, 'mas-trabajos', 'Ver más avisos')}
-      </section>
-      ${E.rol === 'negocio' ? '' : puertaCv}`;
+      </section>`;
     // Para quien tiene un negocio, la portada dice cómo encontrar gente. A quien busca trabajo lo saluda. Quien no entró
     // va a «Para negocios», como desde el menú; quien ya entró, a su cuenta, y entonces nada va en ámbar.
     const pasos = [['Registre su negocio', 'Con su RUC y la dirección de su local.'], ['Publique su aviso', 'Diga el puesto, el sueldo y las horas.'], ['Responda a quienes postulan', 'Invite a una entrevista a quien le interese.']];

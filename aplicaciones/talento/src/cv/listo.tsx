@@ -14,6 +14,7 @@ import {
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useState } from "react";
+import { TRABAJOS } from "../ancla-de-los-trabajos.ts";
 import { bajarElPdf } from "./bajar.ts";
 import type { CvDePais } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
@@ -75,8 +76,9 @@ export function Listo({
       {/* En otra pestaña, para no perder lo escrito, y sin decir de dónde viene: a Talento no llega nada del CV. */}
       <Apartado titulo={texto("talento.cv.final.titulo")}>
         <Parrafo>{texto("talento.cv.final.texto")}</Parrafo>
+        <Parrafo tono="suave">{texto("talento.cv.final.otra_pestana")}</Parrafo>
         <Parrafo>
-          <Enlace href="/" target="_blank" rel="noreferrer">
+          <Enlace href={`/#${TRABAJOS}`} target="_blank" rel="noreferrer">
             {texto("talento.cv.final.enlace")}
           </Enlace>
         </Parrafo>
