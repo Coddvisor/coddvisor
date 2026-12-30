@@ -289,6 +289,16 @@ async function mensajeA(db: PGlite, cuenta: string): Promise<{ id: string; texto
   return { id: r.rows[0]?.id as string, texto };
 }
 
+/** Cada dueña vio las novedades de su negocio (RF-TAL-63). Una base de antes no lo guarda. */
+async function novedadesVistas(db: PGlite, negocios: readonly Negocio[]): Promise<void> {
+  const r = await db.query<{ hay: boolean }>(
+    "select to_regclass('empleo.novedades_vistas') is not null as hay",
+  );
+  if (!r.rows[0]?.hay) return;
+  for (const g of negocios)
+    await enNegocio(db, g, () => db.query("select empleo.marcar_novedades_vistas(now())"));
+}
+
 /**
  * Cada negocio guarda su ficha, y el nombre y la frase nuevos quedan esperando al
  * equipo (R46), si la base ya los tiene. Devuelve el cambio que espera.
@@ -377,6 +387,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     );
     assert.lengthOf(primerosAvisos, 2, "falta el caso del primer aviso de A o de B");
   }
+  await novedadesVistas(db, [a, b]);
   const fichaDeA = await fichaEnEspera(db, a);
   const fichaDeB = await fichaEnEspera(db, b);
   const revisorDeB = await integrante(db, b, "encargado");
@@ -805,6 +816,9 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
   "identidad.corregir_nombre_del_equipo": PIDE_QUIENES("equipo-administrar.test.ts"),
   "identidad.personas_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
   "identidad.invitaciones_al_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.roles_que_se_dan_al_invitar": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.numeros_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.ya_hizo_en_el_equipo": PIDE_SUMAR("equipo-listas.test.ts"),
   "identidad.historial_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
   "identidad.ver_invitacion_al_equipo": PIDE_UNA_INVITACION,
   "identidad.aceptar_invitacion_al_equipo": PIDE_UNA_INVITACION,

@@ -151,6 +151,10 @@ fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
 con su columna, el puesto se partía a media palabra.)
 
+Las novedades de una campana no son registros: son avisos de algo que está en otra
+parte, y van en filas que se tocan enteras, con una frase y su día. (Cambio del
+30-dic-2026, R56 de Talento.)
+
 Una sola lista es distinta en el teléfono: «Postulantes», también de
 Talento (hasta el 28-dic-2026, «Quienes postulan»). En el teléfono, cada
 postulación es una tarjeta, con sus etapas arriba, como en la maqueta: quién
@@ -254,7 +258,9 @@ Una excepción: un aviso de trabajo lleva en una sola tarjeta una cifra por
 cada opción de sueldo (la tarjeta de la lista y el panel del aviso). Son la
 misma medida, lo que paga el mismo puesto, y la persona las compara para
 elegir a cuál postular; en tarjetas separadas parecerían avisos distintos.
-(Cambio del 25-dic-2026, ronda R36 de Talento.)
+(Cambio del 25-dic-2026, ronda R36 de Talento. Cambio del 30-dic-2026, R59: la
+tarjeta de la lista muestra la primera opción y dice cuántas más hay, como la
+maqueta; las cifras juntas quedan en el aviso abierto.)
 
 La comparación con el período anterior, dicha en palabras y con su porcentaje
 («Sube 12 % frente al martes pasado»), acompaña a su cifra y no cuenta como
@@ -354,12 +360,19 @@ marcaba siempre «Más». La web del sistema lleva la cuenta como último lugar 
 la barra, como Talento, y lo que no tiene fila es casi siempre de la cuenta.
 La maqueta del ERP no tiene cuenta en la barra y conserva «Más».)
 
+(Cambio del 30-dic-2026, R56 de Talento: en Novedades la marca va en la campana de
+la cabecera, que se ve también en el celular, y la barra de abajo no marca nada.
+Antes habría marcado la cuenta, que es otro lugar.)
+
 **EX-33. La cabecera no se mueve al cambiar de pantalla.** El logotipo, el
 menú, el botón de la derecha y el pie están en el mismo lugar en todas las
 pantallas. Lo que cambia de ancho es el contenido: una lista ocupa la página
 entera, y un formulario corto o la tarjeta de entrar van al centro, más
-angostos. Una página con portada usa la página entera, para que su título
-empiece justo debajo del logotipo. La barra de desplazamiento está siempre,
+angostos. En Talento, la cabecera y el pie van de borde a borde de la pantalla
+y el contenido, centrado, como en su maqueta: por eso el título ya no empieza
+siempre debajo del logotipo. (Cambio del 30-dic-2026, R59, decisión de FA: manda
+la maqueta. Antes, una página con portada usaba la página entera para que
+empezara ahí.) La barra de desplazamiento está siempre,
 también en una pantalla que entra entera: donde ocupa lugar, si apareciera y
 desapareciera, correría la cabecera. No cuentan las
 pantallas sin menú, como la entrada del sistema y los documentos legales: su

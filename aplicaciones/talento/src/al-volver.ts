@@ -21,6 +21,9 @@ export function huellaDe(r: Respuesta<CuentaActual>): string | null {
   return r.estado === 401 ? "" : null;
 }
 
+/** La cuenta de una huella, para decir en un pedido de quién es (cliente.ts, `deLaCuenta`). */
+export const cuentaDe = (huella: string): string => huella.split(" ", 1)[0] ?? "";
+
 /** Si los permisos ya responden: con la lista, o con un 404 (ya no hay lado del negocio que ofrecer). */
 async function yaRespondenLosPermisos(): Promise<boolean> {
   const r = await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true });
