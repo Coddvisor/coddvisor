@@ -25,12 +25,17 @@ const ICONO = {
 export function Pastilla({
   tono = "espera",
   forma = "pastilla",
+  icono,
   children,
-}: { readonly children: ReactNode } & PropsDePastilla) {
+}: {
+  readonly children: ReactNode;
+  /** Otro ícono que el de su tono, si dice mejor lo que pasa: el reloj de un plazo por vencer. */
+  readonly icono?: ReactNode;
+} & PropsDePastilla) {
   const Icono = ICONO[tono];
   return (
     <span className={pastilla({ tono, forma })}>
-      <Icono />
+      {icono ?? <Icono />}
       {children}
     </span>
   );

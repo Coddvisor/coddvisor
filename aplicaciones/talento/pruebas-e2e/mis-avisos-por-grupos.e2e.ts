@@ -325,6 +325,29 @@ test("RF-TAL-39, EX-08: en el teléfono, los postulantes van debajo del puesto, 
   ).toBeVisible();
 });
 
+test("RF-TAL-51, RF-TAL-39, EX-08: la fila dice la jornada antes que el pago, cuántas opciones más hay y si nadie espera", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.goto("/avisos?grupo=todos");
+  await expect(
+    fila(page, "Ayudante de panadería").getByText(
+      "48 horas por semana, en 6 días. S/ 1,300.00 al mes, y 1 opción más",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    fila(page, "Cajera").getByText("48 horas por semana, en 6 días. S/ 1,300.00 al mes", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  // Con postulantes y nadie que espere, lo dice; sin ninguno, el cero basta.
+  const nadie = texto("talento.avisos.nadie_espera");
+  await expect(fila(page, "Hornero").getByRole("cell").getByText(nadie)).toBeVisible();
+  await expect(fila(page, "Cajera").getByText(nadie)).toHaveCount(0);
+});
+
 test("RF-TAL-39: al volver a Mis avisos, los que esperan se leen de nuevo", async ({ page }) => {
   let esperan = 3;
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -382,7 +405,7 @@ test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «P
     fila(page, "Hornero").getByText(texto("talento.situaciones.cerrado"), { exact: true }),
   ).toBeVisible();
   await expect(
-    fila(page, "Ayudante").getByText(texto("talento.situaciones.publicado"), { exact: true }),
+    fila(page, "Ayudante").getByText(texto("talento.avisos.abierto"), { exact: true }),
   ).toBeVisible();
 });
 

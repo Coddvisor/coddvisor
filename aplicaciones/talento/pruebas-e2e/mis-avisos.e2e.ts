@@ -66,7 +66,10 @@ test("RF-TAL-18, EX-18: cada situación dice su estado con un ícono, y cada fil
   ).toHaveCount(SITUACIONES.length - 1);
   for (const s of SITUACIONES) {
     const fila = page.getByRole("row").filter({ hasText: puesto(s) });
-    const estado = fila.getByText(texto(`talento.situaciones.${s}`), { exact: true });
+    const estado = fila.getByText(
+      texto(s === "publicado" ? "talento.avisos.abierto" : `talento.situaciones.${s}`),
+      { exact: true },
+    );
     await expect(estado).toBeVisible();
     await expect(estado.locator("svg")).toHaveCount(1);
     await expect(

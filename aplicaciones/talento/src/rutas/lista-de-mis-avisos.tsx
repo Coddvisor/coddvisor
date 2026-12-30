@@ -24,9 +24,15 @@ import {
   Dialogo,
   Eleccion,
   Encabezado,
+  IconoBandeja,
+  IconoCopiar,
   IconoCorrecto,
+  IconoCorregir,
   IconoMaletin,
+  IconoMas,
   IconoOpciones,
+  IconoReloj,
+  IconoVer,
   Menu,
   Parrafo,
   Pastilla,
@@ -50,7 +56,7 @@ import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { dia, fecha, frase, numero } from "../formato.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
-import { resumenDeOpcion } from "../opciones.ts";
+import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
 import { vioElGrupo } from "../vuelta-a-mis-avisos.ts";
 
@@ -70,14 +76,18 @@ const VENCIO: ClavesDeFecha = {
   otro: "talento.avisos.vencio_el",
 };
 
-/** El estado que se lee: el plazo, si vence pronto o ya venció; si no, su situación. */
+/** El estado que se lee: el plazo, si vence pronto o ya venció; si no, su situación. Va en texto: la fila ya es una caja. */
 function Estado({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   if (a.vencido && a.venceEn)
-    return <Pastilla tono="cerrado">{frase(VENCIO, a.venceEn, {}, a.zonaHoraria)}</Pastilla>;
+    return (
+      <Pastilla forma="texto" tono="cerrado" icono={<IconoReloj />}>
+        {frase(VENCIO, a.venceEn, {}, a.zonaHoraria)}
+      </Pastilla>
+    );
   if (a.porVencer && a.diasParaVencer !== null) {
     const n = a.diasParaVencer;
     return (
-      <Pastilla tono="aviso">
+      <Pastilla forma="texto" tono="aviso" icono={<IconoReloj />}>
         {n === 0
           ? texto("talento.avisos.vence_hoy")
           : n === 1
@@ -86,7 +96,12 @@ function Estado({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
       </Pastilla>
     );
   }
-  return <Pastilla tono={TONOS[a.situacion]}>{texto(SITUACIONES[a.situacion])}</Pastilla>;
+  return (
+    <Pastilla forma="texto" tono={TONOS[a.situacion]}>
+      {/* Aquí se llama como su filtro: «Abierto» bajo «Abiertos». */}
+      {texto(a.situacion === "publicado" ? "talento.avisos.abierto" : SITUACIONES[a.situacion])}
+    </Pastilla>
+  );
 }
 
 const enPlural = (n: number, una: string, varias: string): string =>
@@ -95,13 +110,16 @@ const enPlural = (n: number, una: string, varias: string): string =>
 const cuantosPostularon = (n: number): string =>
   enPlural(n, "talento.avisos.postulo_una", "talento.avisos.postularon");
 
-/** Lo que espera al negocio en un aviso, en frases (RF-TAL-39). Vacío si nadie espera. */
+/** Lo que espera al negocio en un aviso, en frases (RF-TAL-39). Con postulantes y nadie que espere, también lo dice. */
 const loQueEspera = (a: AvisoEnMisAvisos): string[] => [
   ...(a.esperanRespuesta
     ? [enPlural(a.esperanRespuesta, "talento.avisos.espera_una", "talento.avisos.esperan")]
     : []),
   ...(a.leEscribieron
     ? [enPlural(a.leEscribieron, "talento.avisos.escribio_una", "talento.avisos.escribieron")]
+    : []),
+  ...(a.postularon && a.esperanRespuesta === 0 && !a.leEscribieron
+    ? [texto("talento.avisos.nadie_espera")]
     : []),
 ];
 
@@ -149,11 +167,27 @@ function PostulantesEnElTelefono({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   );
 }
 
-/** La jornada y lo que paga su primera opción, y si hay más. Vacío si el borrador todavía no lo dice. */
+/**
+ * La jornada y lo que paga su primera opción, y cuántas más hay. Vacío si el borrador todavía no lo dice. La jornada
+ * va en horas y días, que es lo que Talento guarda: no se le pone un nombre («Tiempo completo») que nadie eligió.
+ */
 function loQuePaga(a: Aviso): string {
-  const [primera] = a.opciones;
-  const suyo = primera ? resumenDeOpcion({ ...primera, personas: null }) : "";
-  return a.opciones.length > 1 && suyo ? texto("talento.enlace.hay_mas", { opciones: suyo }) : suyo;
+  const [primera, ...otras] = a.opciones;
+  if (!primera) return "";
+  const jornada = detalleDeOpcion({ ...primera, personas: null });
+  const sueldo = sueldoDeOpcion(primera);
+  const opcion =
+    jornada && sueldo
+      ? texto("talento.avisos.jornada_y_sueldo", { jornada, sueldo })
+      : (sueldo ?? jornada ?? "");
+  if (!opcion || otras.length === 0) return opcion;
+  return texto(
+    claveSegunCantidad(otras.length, {
+      una: "talento.avisos.una_opcion_mas",
+      varias: "talento.avisos.opciones_mas",
+    }),
+    { opcion, n: numero(otras.length) },
+  );
 }
 
 /** El enlace público de un aviso a la vista, o null: los demás no tienen página. */
@@ -163,40 +197,45 @@ const enlacePublico = (a: AvisoEnMisAvisos): string | null =>
 function opciones(a: AvisoEnMisAvisos, permisos: MisPermisos, alCopiar: () => void) {
   const publico = enlacePublico(a);
   return [
-    { texto: texto("talento.avisos.abrir"), href: `/avisos/${a.id}` },
+    {
+      texto: texto("talento.avisos.abrir"),
+      href: `/avisos/${a.id}`,
+      icono: <IconoCorregir />,
+    },
     ...(CON_POSTULACIONES.has(a.situacion) &&
     puede(permisos, REVISAR_POSTULANTES, a.establecimientoId)
-      ? [{ texto: texto("talento.postulantes.ver"), href: `/avisos/${a.id}/postulaciones` }]
+      ? [
+          {
+            texto: texto("talento.postulantes.ver"),
+            href: `/avisos/${a.id}/postulaciones`,
+            icono: <IconoBandeja />,
+          },
+        ]
       : []),
     ...(publico
       ? [
-          { texto: texto("talento.avisos.como_lo_ven"), href: publico },
-          { texto: texto("talento.avisos.copiar"), alElegir: alCopiar },
+          { texto: texto("talento.avisos.como_lo_ven"), href: publico, icono: <IconoVer /> },
+          { texto: texto("talento.avisos.copiar"), alElegir: alCopiar, icono: <IconoCopiar /> },
         ]
       : []),
   ];
 }
 
 /** Cuántas publicaciones usó y cuántas trae su plan; si no le queda ninguna, el día en que vuelven (RF-TAL-51). */
-function UsoDelPlan({ uso }: { uso: PublicacionesDelMes }) {
+function usoDelPlan(uso: PublicacionesDelMes): string {
   const datos = {
     plan: texto(uso.plan),
     usadas: numero(uso.usadas),
     total: numero(uso.delMes),
   };
   // Un plan que no trae ninguna no promete que vuelvan.
-  const completo = uso.delMes > 0 && uso.usadas >= uso.delMes;
-  return (
-    <BarraDeAvance valor={uso.usadas} maximo={uso.delMes}>
-      {completo
-        ? texto("talento.avisos.uso_del_plan_completo", {
-            ...datos,
-            // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
-            fecha: fecha(`${uso.vuelven}T12:00:00Z`, "UTC"),
-          })
-        : texto("talento.avisos.uso_del_plan", datos)}
-    </BarraDeAvance>
-  );
+  return uso.delMes > 0 && uso.usadas >= uso.delMes
+    ? texto("talento.avisos.uso_del_plan_completo", {
+        ...datos,
+        // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
+        fecha: fecha(`${uso.vuelven}T12:00:00Z`, "UTC"),
+      })
+    : texto("talento.avisos.uso_del_plan", datos);
 }
 
 const GRUPOS = [
@@ -281,6 +320,9 @@ export function ListaDeMisAvisos({
   // Quien no revisa postulantes en ningún local de la lista no ve la columna: es un dato que no le toca (RF-TAL-18).
   const revisa = puede(permisos, REVISAR_POSTULANTES);
 
+  // Sin avisos, la pantalla enseña a publicar y no habla del plan (EX-14).
+  const dicho = publica && uso && !sinNinguno ? usoDelPlan(uso) : undefined;
+
   /**
    * Otro filtro: se lee sin salir de la pantalla, que sigue a la vista y dice que está trabajando. La dirección
    * cambia después, en el mismo lugar del historial: tocar filtros no suma páginas para volver ni visitas (RF-TAL-24).
@@ -332,10 +374,12 @@ export function ListaDeMisAvisos({
     <>
       <Encabezado
         titulo={texto("talento.avisos.titulo")}
+        bajada={dicho}
         acciones={
           // Sin avisos, «Publicar» es el primer paso de la pantalla vacía: una sola acción principal (EX-10, EX-14).
           publica && !sinNinguno ? (
             <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
+              <IconoMas />
               {texto("talento.avisos.nuevo")}
             </BotonALaPagina>
           ) : null
@@ -352,15 +396,16 @@ export function ListaDeMisAvisos({
         >
           {publica ? (
             <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
+              <IconoMas />
               {texto("talento.avisos.nuevo")}
             </BotonALaPagina>
           ) : null}
         </Vacio>
       ) : (
         <>
-          {publica && uso ? <UsoDelPlan uso={uso} /> : null}
+          {dicho && uso ? <BarraDeAvance valor={uso.usadas} maximo={uso.delMes} /> : null}
           <Eleccion
-            forma="pildoras"
+            forma="filtro"
             leyenda={texto("talento.avisos.mostrar")}
             name="grupo"
             elegida={tocado ?? lista.grupo}
@@ -420,11 +465,15 @@ export function ListaDeMisAvisos({
                     postulantes: <Postulantes aviso={a} />,
                     vence:
                       a.venceEn && (a.situacion === "publicado" || a.situacion === "pausado") ? (
-                        dia(a.venceEn, a.zonaHoraria)
+                        <CeldaConDetalle>{dia(a.venceEn, a.zonaHoraria)}</CeldaConDetalle>
                       ) : (
                         <Parrafo tono="suave">{texto("talento.avisos.sin_fecha")}</Parrafo>
                       ),
-                    estado: <Estado aviso={a} />,
+                    estado: (
+                      <CeldaConDetalle>
+                        <Estado aviso={a} />
+                      </CeldaConDetalle>
+                    ),
                     opciones: (
                       <Menu
                         etiqueta={texto("talento.avisos.opciones", { puesto: a.puesto })}

@@ -696,7 +696,7 @@ export const areaDeTexto = tv({
 export const grupo = tv({
   slots: {
     raiz: "flex flex-col gap-2 border-0 p-0 m-0 min-w-0",
-    opciones: "flex flex-col gap-2",
+    opciones: "flex flex-col",
     leyenda: "text-body font-medium text-foreground mb-2 p-0",
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
@@ -714,7 +714,7 @@ export const grupo = tv({
     // Cuántas lleva de cuántas puede.
     alcance: "text-small text-muted-foreground",
     // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
-    cuenta: "ms-1 font-regular tabular-nums",
+    cuenta: "font-regular tabular-nums",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
@@ -722,9 +722,10 @@ export const grupo = tv({
     // Las fichas (R12): las mismas casillas, en fila y redondas, como los oficios de Mi perfil. Siguen
     // midiendo lo que un control (EX-18) y la marca sigue a la vista: no dependen solo del color.
     forma: {
-      filas: {},
+      filas: { opciones: "gap-2", cuenta: "ms-1" },
       fichas: {
-        opciones: "flex-row flex-wrap",
+        cuenta: "ms-1",
+        opciones: "flex-row flex-wrap gap-2",
         // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
         // hundía en el modo oscuro (revisión de pantallas, T56).
         fila: "items-center rounded-pill px-4 py-2",
@@ -732,11 +733,22 @@ export const grupo = tv({
       // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
-        opciones: "flex-row flex-wrap",
+        cuenta: "ms-1",
+        opciones: "flex-row flex-wrap gap-2",
         // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
         fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
         control: "absolute inset-0 size-full m-0 opacity-0",
         texto: "font-medium text-inherit",
+      },
+      // Las píldoras que filtran la lista de abajo (R43): más juntas y con la letra chica. Lo que filtran ya se
+      // ve, así que su leyenda solo la oye quien no las ve. Cada una sigue midiendo lo que un control (EX-18).
+      filtro: {
+        leyenda: "sr-only",
+        opciones: "flex-row flex-wrap gap-1",
+        fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
+        control: "absolute inset-0 size-full m-0 opacity-0",
+        texto: "text-small leading-small font-medium text-inherit",
+        cuenta: "text-label",
       },
     },
   },
@@ -1733,13 +1745,17 @@ export type PropsDePagina = VariantProps<typeof pagina>;
 /** Una celda con su dato y, debajo, lo que lo explica, más suave. */
 export const celdaConDetalle = tv({
   slots: {
-    raiz: "flex flex-col items-start gap-1 text-left",
-    // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
-    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start",
-    detalle: "text-small leading-small font-regular text-muted-foreground",
+    raiz: "flex flex-col items-start text-left text-small leading-small",
+    // Su enlace va en tinta y subrayado, como el nombre de la fila. Mide lo que un control (EX-18) sin separar los
+    // renglones: el aire de arriba y abajo se le resta por fuera. A los lados, sin el margen no empieza donde el de abajo.
+    dato: [
+      "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start [&>a]:text-small [&>a]:text-foreground",
+      "[&>a]:py-4 [&>a]:-my-4",
+    ],
+    detalle: "text-label leading-label font-regular text-muted-foreground",
     // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
     telefono:
-      "[&>a]:-ms-1 tablet:hidden flex flex-col items-start gap-1 text-small leading-small font-regular text-muted-foreground",
+      "[&>a]:-ms-1 [&>a]:py-4 [&>a]:-my-2 [&>a]:text-small [&>a]:text-foreground tablet:hidden flex flex-col items-start text-small leading-small font-regular text-muted-foreground",
   },
 });
 
@@ -1820,7 +1836,11 @@ export const tabla = tv({
         nota: "@max-[theme(--breakpoint-tablet)]:p-0",
       },
     },
-    { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
+    {
+      enAngosto: "deslizar",
+      primera: true,
+      class: { titulo: "tablet:ps-6", celda: "sticky left-0 z-1 bg-card tablet:ps-6" },
+    },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
     // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
     // renglón. El nombre de la fila pesa como un enlace; no en negrita, como un título de la tabla.
