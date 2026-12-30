@@ -103,10 +103,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
   Hecho cuando: la respuesta y la mediana de 30 pedidos son iguales con cuenta, sin cuenta y
   sin invitación. (hecha por FA, 2026-12-28)
-- [ ] T24 El trabajo diario `limpiar_codigos`. Espera a la T25 de `../r44-el-equipo-se-invita/`,
+- [x] T24 El trabajo diario `limpiar_codigos`. Espera a la T25 de `../r44-el-equipo-se-invita/`,
   que deja que un trabajo no sea de `empleo`; si no llegó, la hace antes en un commit que solo
   ordena. Necesita: T12. Cumple: RF-TAL-55.
-  Hecho cuando: corre en su vuelta y el ensayo cuenta una tarea más.
+  Hecho cuando: corre en su vuelta y el ensayo cuenta una tarea más. (hecha por FA, 2026-12-30)
 - [x] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
   salen. Necesita: T18. Cumple: RF-TAL-55.
   Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale». (hecha por FA, 2026-12-28)
@@ -115,10 +115,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
   T18. Cumple: RNF-PRI-03, RNF-PRI-06.
   Hecho cuando: las pruebas de la lista y del inventario pasan. (hecha por FA, 2026-12-28)
-- [ ] T28 La revisión adversaria del servidor y `arquitectura/modulos/identidad.md`. Necesita:
+- [x] T28 La revisión adversaria del servidor y `arquitectura/modulos/identidad.md`. Necesita:
   T21, T22, T23, T24, T25, T26, T27. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: no queda un hallazgo sin su prueba y la página dice cómo se entra con un
-  código.
+  código. (hecha por FA, 2026-12-30)
 
 ## Solicitud 4: las pantallas
 

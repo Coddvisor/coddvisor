@@ -291,7 +291,8 @@ identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
 hay pendientes, despierta la función `trabajos` (pg_net), con su propio
 secreto. (Cambio del 30-dic-2026, R44: antes, cada 5 minutos. Encola también los
 dos de identidad, `cuidar_el_equipo` cada hora y `enviar_correos` cada minuto,
-este solo si hay un correo por mandar.) La función corre una corrida de 100 s: toma un mensaje a la vez,
+este solo si hay un correo por mandar; y, desde R47, `limpiar_codigos` cada
+hora.) La función corre una corrida de 100 s: toma un mensaje a la vez,
 oculto 180 s, lo corre y lo termina. Lo que un trabajo encola mientras corre
 entra al terminarlo, en la misma transacción que borra su mensaje. Un trabajo
 con clave fija corre uno a la vez: mientras corre no se encola otro, y lo que

@@ -16,7 +16,7 @@ import { baseDeTrabajos } from "./trabajos.ts";
 export const TAMANO_MAXIMO_DE_LA_BASE = 6 * 1024 ** 3;
 /** Los trabajos se toman cada pocos minutos: dos horas listos es que nadie los toma. */
 const HORAS_DE_UN_TRABAJO_ATASCADO = 2;
-/** El vaciado corre cada hora: se miran los abandonados de estos días. */
+/** Los vaciados corren cada hora: se miran los abandonados de estos días. */
 const DIAS_DE_VACIADOS_ABANDONADOS = 2;
 
 /** La vigía corre una vez al día: cuenta los códigos desde la vuelta anterior. */
@@ -37,7 +37,7 @@ export async function revisarConLaVigia(
               (select count(*)::int from pgmq.q_trabajos
                 where vt < now() - make_interval(hours => $4)) as atascados,
               (select count(*)::int from pgmq.a_trabajos
-                where message ->> 'nombre' = 'anonimizar_vencidos'
+                where message ->> 'nombre' in ('anonimizar_vencidos', 'limpiar_codigos')
                   and archived_at > now() - make_interval(days => $5)) as abandonados,
               pg_database_size(current_database())::text as bytes`,
       [
