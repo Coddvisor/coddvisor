@@ -9,8 +9,8 @@ import { leerDocumentos } from "../documentos.ts";
 // La entrada de pruebas junta todos los espacios del catálogo: también el de la
 // app (movil), que la entrada de la web no trae.
 import { existe, todas } from "../pruebas.ts";
+import { archivosDelCodigo, RAIZ } from "./archivos-del-codigo.ts";
 
-const RAIZ = join(import.meta.dirname, "..", "..", "..");
 // Además de los módulos y las aplicaciones, lo usa el propio paquete: la raya de
 // lo que falta («formato.dato.falta») la pone el formateador de importes y de números.
 // También el repartidor de Cloudflare, que vive en sistema/: el Worker de Talento
@@ -29,19 +29,9 @@ const DONDE_SE_USAN = [
   "sistema/aplicaciones/repartidor",
 ];
 
-function archivos(dir: string): string[] {
-  let salida: string[] = [];
-  for (const nombre of readdirSync(dir)) {
-    if (nombre === "node_modules" || nombre.startsWith(".")) continue;
-    const ruta = join(dir, nombre);
-    if (statSync(ruta).isDirectory()) salida = salida.concat(archivos(ruta));
-    else if (/\.(ts|tsx|sql)$/.test(nombre) && !/\.test\.tsx?$/.test(nombre)) salida.push(ruta);
-  }
-  return salida;
-}
-
-const codigo = DONDE_SE_USAN.flatMap((d) => archivos(join(RAIZ, d)))
-  .map((f) => readFileSync(f, "utf8"))
+const codigo = archivosDelCodigo(DONDE_SE_USAN)
+  .filter((ruta) => /\.(ts|tsx|sql)$/.test(ruta) && !/\.test\.tsx?$/.test(ruta))
+  .map((ruta) => readFileSync(join(RAIZ, ruta), "utf8"))
   .join("\n");
 
 /**

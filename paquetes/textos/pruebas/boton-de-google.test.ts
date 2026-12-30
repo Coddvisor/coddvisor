@@ -5,26 +5,24 @@
 // código de las webs, los módulos y los paquetes, toma su texto del catálogo (o tal cual, como en
 // las historias) y pide esa frase. Lee todo el repositorio: por eso las pruebas de este paquete no
 // tienen memoria en turbo.json, como reglas-del-catalogo.test.ts.
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { assert, describe, it } from "vitest";
 import { todas } from "../pruebas.ts";
+import { archivosDelCodigo, RAIZ } from "./archivos-del-codigo.ts";
 
-const RAIZ = join(import.meta.dirname, "..", "..", "..");
 const CARPETAS = ["aplicaciones", "modulos", "paquetes"];
-const FUERA = new Set(["node_modules", "dist", "pruebas", "pruebas-e2e", "pruebas-navegador"]);
+const FUERA = new Set(["dist", "pruebas", "pruebas-e2e", "pruebas-navegador"]);
 const TEXTO_DEL_BOTON = "Continuar con Google";
 
-function pantallas(dir: string): string[] {
-  let salida: string[] = [];
-  for (const nombre of readdirSync(dir)) {
-    if (FUERA.has(nombre) || nombre.startsWith(".")) continue;
-    const ruta = join(dir, nombre);
-    if (statSync(ruta).isDirectory()) salida = salida.concat(pantallas(ruta));
-    else if (nombre.endsWith(".tsx") && !/\.test\.tsx$/.test(nombre)) salida.push(ruta);
-  }
-  return salida;
-}
+/** Las pantallas y los componentes de unas carpetas, sin sus pruebas. */
+const pantallas = (carpetas: readonly string[]): string[] =>
+  archivosDelCodigo(carpetas).filter(
+    (ruta) =>
+      ruta.endsWith(".tsx") &&
+      !ruta.endsWith(".test.tsx") &&
+      !ruta.split("/").some((parte) => FUERA.has(parte)),
+  );
 
 /** Lo que va entre la etiqueta de apertura y la de cierre de cada BotonDeGoogle de un archivo. */
 function dentroDelBoton(fuente: string): string[] {
@@ -58,9 +56,9 @@ function frase(dentro: string, textos: Record<string, string>): string {
 describe("EX-18: lo que dice el botón de Google", () => {
   it(`todo BotonDeGoogle dice «${TEXTO_DEL_BOTON}», una de las frases de las reglas de marca de Google`, () => {
     const textos = todas();
-    const dicen = CARPETAS.flatMap((c) => pantallas(join(RAIZ, c))).flatMap((f) =>
-      dentroDelBoton(readFileSync(f, "utf8")).map(
-        (d) => `${relative(RAIZ, f)}: ${frase(d, textos)}`,
+    const dicen = pantallas(CARPETAS).flatMap((ruta) =>
+      dentroDelBoton(readFileSync(join(RAIZ, ruta), "utf8")).map(
+        (d) => `${ruta}: ${frase(d, textos)}`,
       ),
     );
     assert.isNotEmpty(dicen, "ningún BotonDeGoogle: la búsqueda no encontró las pantallas");
