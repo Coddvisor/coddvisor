@@ -91,7 +91,13 @@ describe("textos: las reglas del catálogo", () => {
   });
 
   it("RF-TAL-19: el catálogo no tiene claves huérfanas: cada clave la usa el código o la base", () => {
-    const huerfanas = Object.keys(todas()).filter((clave) => !codigo.includes(clave));
+    // Una sola pasada junta lo que tiene forma de clave. Buscar cada clave en todo
+    // el código crece con los dos y, con la máquina cargada, se pasaba del tope de
+    // la prueba. Solo lo que no salga en esa pasada se busca letra por letra.
+    const escritas = new Set(codigo.match(/[\w-]+(?:\.[\w-]+)+/g));
+    const huerfanas = Object.keys(todas()).filter(
+      (clave) => !escritas.has(clave) && !codigo.includes(clave),
+    );
     assert.deepStrictEqual(huerfanas, []);
   });
 
