@@ -75,9 +75,11 @@ export function Listo({
       {/* En otra pestaña, para no perder lo escrito, y sin decir de dónde viene: a Talento no llega nada del CV. */}
       <Apartado titulo={texto("talento.cv.final.titulo")}>
         <Parrafo>{texto("talento.cv.final.texto")}</Parrafo>
-        <Enlace href="/" target="_blank" rel="noreferrer">
-          {texto("talento.cv.final.enlace")}
-        </Enlace>
+        <Parrafo>
+          <Enlace href="/" target="_blank" rel="noreferrer">
+            {texto("talento.cv.final.enlace")}
+          </Enlace>
+        </Parrafo>
       </Apartado>
     </>
   );

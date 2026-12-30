@@ -10,6 +10,7 @@
     "037c01ff6946": "inline-flex relative",
     "03ade72da380": "[&>*]:min-w-0 gap-4 grid grid-cols-1 tablet:grid-cols-3",
     "04a4af0c4554": "[&>svg]:size-icon-sm font-medium gap-1 inline-flex items-center ms-auto text-body text-link",
+    "04dced8d745d": "font-medium m-0 text-balance text-foreground text-lead",
     "04f588f5c042": "flex flex-1 flex-col min-w-0",
     "05f5e892481d": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control text-foreground text-lead",
     "0631f66890c5": "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground duration-(--duration-hover-out) ease-ui focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium hover:bg-secondary hover:duration-(--duration-hover-in) hover:text-foreground inline-flex items-center min-h-control no-underline px-3 rounded-control text-body text-subtle-foreground transition-[background-color,color] whitespace-nowrap",
@@ -37,7 +38,6 @@
     "11d70ab9b56e": "align-middle hidden px-3 py-3 tablet:table-cell tablet:whitespace-nowrap",
     "131cf7bcc988": "desktop:col-start-2 desktop:row-span-2 desktop:row-start-1 desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents min-w-0",
     "13a34a629501": "font-sans text-body text-muted-foreground",
-    "146646e4b608": "flex gap-3 items-start min-w-0",
     "151227c43595": "bg-card border-(length:--line-selected) border-link grid place-items-center rounded-pill shrink-0 size-3 text-background",
     "15312cd24aec": "bg-card border border-border-control cursor-pointer flex forced-colors:has-checked:border-4 gap-3 has-aria-busy:cursor-progress has-checked:bg-foreground has-checked:border-foreground has-checked:text-background has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring has-focus-visible:outline-solid items-center items-start min-h-control px-3 px-4 py-2 py-3 relative rounded-control rounded-pill text-foreground",
     "155bf8bb26fa": "desktop:col-start-2 desktop:row-span-2 desktop:row-start-1 desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents max-desktop:hidden min-w-0",
@@ -275,7 +275,6 @@
     "9153416fbb30": "bg-warning-surface flex gap-3 items-start p-4 rounded-panel text-foreground",
     "927614b78632": "flex flex-col focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid list-none m-0 p-0",
     "92fb089fb51b": "desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents min-w-0",
-    "9373e9cc9968": "flex flex-col gap-1 min-w-0 wrap-anywhere",
     "939fec276a8d": "[&>input]:flex-1 [&>input]:min-w-0 [&>input]:rounded-s-none flex items-stretch",
     "945d52300106": "flex flex-wrap gap-x-1 gap-y-2 items-center max-w-content-wide min-h-masthead-phone mx-auto pe-2 ps-4 tablet:gap-4 tablet:min-h-masthead tablet:px-6 w-full wide:px-8",
     "94fa40349602": "flex flex-col gap-6 max-w-column mx-auto px-4 py-6 w-full",
@@ -432,6 +431,7 @@
     "e2a78426bb4a": "bg-card border border-border flex flex-col gap-4 p-6 rounded-card shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
     "e2b830598b61": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-medium font-sans gap-2 leading-body text-lead text-muted-foreground text-pretty wrap-anywhere",
     "e33cec426df9": "focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid min-w-0",
+    "e35af3022b7f": "flex flex-wrap gap-3 items-start min-w-0",
     "e3b0c44298fc": "",
     "e4cc9a761e37": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-muted-foreground text-small",
     "e5507ec223dd": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-success-surface font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-small text-success",
@@ -450,6 +450,7 @@
     "ea13dc209652": "border-border border-t first:border-t-0 flex flex-col gap-1 py-2 wrap-anywhere",
     "eaf9817b7747": "font-mono leading-[1.1] text-[3.8cqw] wrap-anywhere",
     "eb017b104cf6": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-pill select-none shrink-0 size-control text-foreground text-lead",
+    "eb99fc5fa6fb": "basis-32 flex flex-col gap-1 grow min-w-0 wrap-anywhere",
     "ec7a9ddbb824": "bg-muted leading-body px-4 py-3 rounded-panel text-body text-foreground whitespace-pre-wrap wrap-anywhere",
     "ec96958ddcd9": "[&>svg]:size-icon-sm bg-card border-(length:--line-selected) border-border-control grid place-items-center rounded-pill shrink-0 size-icon-lg text-background",
     "ecac9f6ab2e4": "[&>svg]:size-icon-md border border-primary-foreground grid place-items-center rounded-control self-start shrink-0 size-control-md tablet:self-center",
@@ -727,11 +728,18 @@
       "(de fábrica)": "3addeca138a8"
     },
     "conIcono": {
-      "(de fábrica)": {
+      "esTitulo=true": {
         "base": "e3b0c44298fc",
-        "cuerpo": "9373e9cc9968",
+        "cuerpo": "eb99fc5fa6fb",
         "icono": "6e16b18b4d1e",
-        "raiz": "146646e4b608",
+        "raiz": "e35af3022b7f",
+        "titulo": "04dced8d745d"
+      },
+      "esTitulo=false": {
+        "base": "e3b0c44298fc",
+        "cuerpo": "eb99fc5fa6fb",
+        "icono": "6e16b18b4d1e",
+        "raiz": "e35af3022b7f",
         "titulo": "0fcf486a178f"
       }
     },

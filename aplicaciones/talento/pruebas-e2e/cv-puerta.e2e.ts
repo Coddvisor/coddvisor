@@ -65,6 +65,39 @@ test("RF-TAL-29: si los avisos no cargan, la puerta del CV sigue ahí", async ({
   await expect(irAlCv(page)).toBeVisible();
 });
 
+test("RF-TAL-29: si los avisos llegan y no se pueden dibujar, la puerta del CV también sigue", async ({
+  page,
+}) => {
+  await page.route(/\/api\/talento\/publico\/avisos(\?|$)/, (r) =>
+    r.fulfill({ json: { avisos: [{ id: "uno", oficio: "no_existe" }], siguiente: null } }),
+  );
+  await page.goto("/");
+  await expect(page.getByText(texto("talento.publico.no_carga"))).toBeVisible();
+  await expect(irAlCv(page)).toBeVisible();
+});
+
+test("RF-TAL-29, EX-18: con la letra del navegador al doble, la puerta no parte sus palabras", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  await page.goto("/");
+  // Cada palabra, en un solo renglón: una partida ocupa dos.
+  const partidas = await puerta(page).evaluate((h) => {
+    const nodo = h.firstChild as Text;
+    return [...nodo.data.matchAll(/\S+/g)]
+      .filter((m) => {
+        const r = document.createRange();
+        r.setStart(nodo, m.index);
+        r.setEnd(nodo, m.index + m[0].length);
+        return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size > 1;
+      })
+      .map((m) => m[0]);
+  });
+  expect(partidas).toEqual([]);
+});
+
 test("RF-TAL-29, RF-TAL-59: quien busca trabajo con su cuenta la ve; quien está del lado de su negocio, no", async ({
   page,
 }) => {
@@ -89,6 +122,11 @@ test("RF-TAL-29: la invitación del final abre Talento en otra pestaña, sin nad
     delCv("talento.cv.final.texto"),
   );
   await revisar(page, "«Su CV está listo», con la invitación");
+  // Empieza donde su texto, y se toca solo en lo que dice, no en toda la fila.
+  const parrafo = await page.getByText(delCv("talento.cv.final.texto")).boundingBox();
+  const enlace = await invitacion(page).boundingBox();
+  expect(enlace?.x).toBe(parrafo?.x);
+  expect(enlace?.width ?? 0).toBeLessThan(parrafo?.width ?? 0);
   const [otra] = await Promise.all([context.waitForEvent("page"), invitacion(page).click()]);
   await otra.waitForLoadState();
   // Ni en la dirección, ni en de dónde viene, ni por la ventana que la abrió.

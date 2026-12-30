@@ -31,7 +31,7 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, Outlet, redirect } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
@@ -180,13 +180,30 @@ function PuertaDelCv() {
   );
 }
 
+/** Lo que va bajo la portada: los avisos, o que no se pudieron mostrar, y la puerta, que no depende de ellos. */
+function ConLaPuertaDelCv({ children }: { readonly children: ReactNode }) {
+  return (
+    <Pila espacio="grande">
+      {children}
+      <PuertaDelCv />
+    </Pila>
+  );
+}
+
 function Avisos() {
   const { trabajos, cat } = inicio.useLoaderData();
   return (
-    <Pila espacio="grande">
+    <ConLaPuertaDelCv>
       {trabajos && cat ? <ListaDeAvisos inicial={trabajos} cat={cat} /> : <ListaQueNoCarga />}
-      <PuertaDelCv />
-    </Pila>
+    </ConLaPuertaDelCv>
+  );
+}
+
+function AvisosQueFallan() {
+  return (
+    <ConLaPuertaDelCv>
+      <ListaQueNoCarga />
+    </ConLaPuertaDelCv>
   );
 }
 
@@ -213,7 +230,7 @@ export const inicio = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
-  errorComponent: ListaQueNoCarga,
+  errorComponent: AvisosQueFallan,
   // Al arrancar, «Cargando» sale con la portada, no un segundo después, y se va apenas llega la lista.
   pendingMs: 0,
   pendingMinMs: 0,

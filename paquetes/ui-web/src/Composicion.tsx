@@ -165,7 +165,7 @@ export function ConIcono({
   readonly nivel?: 2 | 3 | undefined;
   readonly children: ReactNode;
 }) {
-  const s = conIcono();
+  const s = conIcono({ esTitulo: nivel !== undefined });
   const Nombre = nivel === undefined ? "p" : (`h${nivel}` as const);
   return (
     <div className={s.raiz()}>
