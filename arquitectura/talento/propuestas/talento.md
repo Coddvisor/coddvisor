@@ -2850,7 +2850,14 @@ dos maquetas, y las instrucciones de Talento mandaban a partir de la otra. FA de
 
 Queda sin efecto lo que R36 decidió arriba donde la navegable dice otra cosa.
 
-Por responder: si `prototipos/talento-rediseno/` se retira o queda como archivo.
+3. **`prototipos/talento-rediseno/` queda como archivo,** con el aviso de que ya no
+   manda. Se descartó borrarla: la navegable copia de ella parte de sus estilos y
+   varias pruebas la abren.
+4. **La portada del Inicio sigue oscura,** como en la navegable, y le habla a quien
+   busca trabajo. La ficha de un trabajo pasa a fondo claro.
+5. **El Inicio sale sin buscador** y lo suma cuando R31 esté lista.
+6. **Vuelve el aviso elegido al lado de la lista,** en la computadora. Deshace lo que
+   R36 decidió el 22-dic-2026.
 
 La regla completa, con lo que pasa si la maqueta choca con otra regla: `../CLAUDE.md`,
 «La maqueta que manda».

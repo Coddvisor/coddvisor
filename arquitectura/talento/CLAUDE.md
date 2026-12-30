@@ -67,9 +67,9 @@ Lo decidió FA el 29-dic-2026 (hora del Perú).
 - **Si producción resuelve algo distinto a propósito**, cambia también la
   navegable, para que no vuelva a haber dos diseños.
 - **`prototipos/talento-rediseno/` ya no manda.** No se parte de ella ni se le
-  suman pantallas. Todavía no se borra: `prototipos/talento/vitrina.css` copia
-  de ahí parte de sus estilos y varias pruebas de `sistema/herramientas/` la
-  abren. Si se retira o queda como archivo lo decide FA; está por responder.
+  suman pantallas. Queda como archivo (FA, 29-dic-2026). Se descartó borrarla:
+  `prototipos/talento/vitrina.css` copia de ahí parte de sus estilos y varias
+  pruebas de `sistema/herramientas/` la abren.
   Las rondas y los requerimientos escritos antes la nombran como «la maqueta
   aprobada»: son la historia de lo que se decidió entonces.
 

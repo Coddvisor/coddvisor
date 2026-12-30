@@ -3,7 +3,7 @@
 **Esta maqueta ya no manda.** Desde el 29-dic-2026, por decisión de FA, el diseño de
 toda pantalla de Talento sale de la navegable, `prototipos/talento/`
 (`arquitectura/talento/CLAUDE.md`, «La maqueta que manda»). No parta de esta ni le sume
-pantallas. Sigue aquí porque `prototipos/talento/vitrina.css` copia parte de sus
+pantallas. Queda como archivo porque `prototipos/talento/vitrina.css` copia parte de sus
 estilos y varias pruebas de `sistema/herramientas/` la abren.
 
 Una maqueta para tocar, antes de construir, cómo se vería y funcionaría cada
