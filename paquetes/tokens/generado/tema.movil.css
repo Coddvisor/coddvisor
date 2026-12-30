@@ -15,6 +15,7 @@
     --breakpoint-desktop: 61.25rem;
     --breakpoint-tabbar: 13.5rem;
     --breakpoint-tabbar-four: 16.5rem;
+    --breakpoint-table-short: 14rem;
     --breakpoint-tablet: 47.5rem;
     --breakpoint-wide: 75rem;
     --default-font-family: "Geist";
@@ -80,6 +81,7 @@
     --spacing-table-header: 2.5rem;
     --spacing-table-row: 3rem;
     --spacing-tax-id-field: 15rem;
+    --spacing-text-beside: 10rem;
     --spacing-tile-min: 4.75rem;
     --spacing-topbar: 4.5rem;
     --spacing-touch: 3rem;
@@ -307,6 +309,7 @@
     --size-table-header: 2.5rem;
     --size-table-row: 3rem;
     --size-tax-id-field: 15rem;
+    --size-text-beside: 10rem;
     --size-tile-min: 4.75rem;
     --size-topbar: 4.5rem;
     --size-touch: 3rem;

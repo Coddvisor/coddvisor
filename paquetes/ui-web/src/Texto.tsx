@@ -5,6 +5,7 @@ import {
   type PropsDeParrafo,
   type PropsDeTitulo,
   parrafo,
+  resaltado,
   titulo,
 } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
@@ -29,6 +30,11 @@ export function Parrafo({
       {icono ? <span>{children}</span> : children}
     </p>
   );
+}
+
+/** Lo que hay que comprobar dentro de un párrafo: el correo al que se mandó algo. */
+export function Resaltado({ children }: { readonly children: ReactNode }) {
+  return <strong className={resaltado()}>{children}</strong>;
 }
 
 /** Un pedazo de una cifra ya escrita. El orden es del país: el símbolo puede ir detrás. */

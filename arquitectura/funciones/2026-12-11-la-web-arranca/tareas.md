@@ -14,7 +14,8 @@ Lo que esperan de otros planes, dicho en cada tarea:
 - Las de la ruta (T21 a T23) tampoco: esperaban a que las pruebas del servidor del
   sistema corrieran sobre la base del ERP, y ya corren ahí (solicitud 690, 23-dic-2026).
 - Las de los componentes (T29 a T37) esperan a T16, T18, T20 y T21 de «El
-  tema y los primeros componentes de la app».
+  tema y los primeros componentes de la app». T20 y T21 van en su segunda
+  entrega, que espera a que se retome el ERP (29-dic-2026).
 - Las de la web (T38 a T56) esperan a T22, T23, T24 o T27 de «Entrar con
   Google», según cada una.
 - Las que prueban el cambio de régimen (T24 y T55) esperan a T4 de «Dar acceso

@@ -87,6 +87,7 @@ const LO_DEL_NEGOCIO = [
   "/api/negocio/permisos",
   "/api/negocio/integrantes",
   "/api/talento/avisos",
+  "/api/talento/negocio/inicio",
 ] as const;
 
 describe("RF-TAL-02: lo primero que pide una sesión nueva puede ser de su negocio", () => {
