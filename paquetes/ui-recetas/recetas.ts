@@ -1292,6 +1292,12 @@ export const listaDeTareas = tv({
 });
 
 /**
+ * Las que caben en cada renglón, todas del mismo ancho: el mínimo va en rem y crece con la letra de la persona, así
+ * que con la letra grande van de a una y ninguna palabra se parte (EX-18). La última de un renglón lo llena.
+ */
+const LAS_QUE_CABEN = "flex flex-wrap [&>*]:grow [&>*]:basis-32";
+
+/**
  * Lo que más se hace, arriba de un inicio (EX-07, R51): dos o tres accesos grandes, cada uno con su ícono, su
  * nombre y una línea que dice cómo va. Uno solo va en ámbar (EX-10), con el mismo filete y el mismo hundido del
  * botón principal. Se reparten la fila; en el teléfono van de a dos y, si sobra uno, el primero ocupa su renglón.
@@ -1299,13 +1305,13 @@ export const listaDeTareas = tv({
 export const accesos = tv({
   slots: {
     raiz: [
-      "grid grid-cols-2 gap-3 m-0 p-0 list-none",
-      "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
-      "[&>:first-child:nth-last-child(odd)]:col-span-2 desktop:[&>:first-child:nth-last-child(odd)]:col-auto",
+      LAS_QUE_CABEN,
+      "gap-3 m-0 p-0 list-none",
+      "[&>:first-child:nth-last-child(odd)]:basis-full tablet:[&>:first-child:nth-last-child(odd)]:basis-32",
     ],
     elemento: "grid min-w-0",
     enlace: [
-      "flex flex-col gap-3 min-w-0 rounded-card border p-4 no-underline tablet:flex-row tablet:items-center",
+      "flex flex-col gap-3 min-w-0 rounded-card border p-3 no-underline tablet:flex-row tablet:items-center tablet:p-4",
       "transition-[translate,scale,background-color,border-color,box-shadow] duration-(--duration-press) ease-ui",
       FOCO,
     ],
@@ -1348,9 +1354,8 @@ export const accesos = tv({
 export const bandaDeCifras = tv({
   slots: {
     raiz: [
-      "grid grid-cols-2 m-0 p-0 list-none overflow-hidden rounded-card border border-border bg-border gap-px",
-      "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
-      "[&>:last-child:nth-child(odd)]:col-span-2 desktop:[&>:last-child:nth-child(odd)]:col-auto",
+      LAS_QUE_CABEN,
+      "m-0 p-0 list-none overflow-hidden rounded-card border border-border bg-border gap-px",
     ],
     // Con los colores forzados se pierde el fondo que hace de línea: cada cifra lleva su contorno (EX-18).
     cifra: "flex flex-col gap-1 min-w-0 bg-card px-4 py-4 desktop:px-6 forced-colors:outline",
@@ -1717,6 +1722,7 @@ export const vacio = tv({
     nivel: {
       1: { titulo: "text-h1" },
       2: {},
+      3: {},
     },
   },
   defaultVariants: { nivel: 2 },
