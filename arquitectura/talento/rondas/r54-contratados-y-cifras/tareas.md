@@ -59,8 +59,8 @@ esté en `main`. Cada tarea empieza por su prueba.
 - [ ] T18 La carrera de contratar y publicar, y la medida con 10,000 postulaciones y 300
   avisos. Necesita: T17. Cumple: RF-TAL-61. Hecho cuando: ninguna contratada se pierde, y
   la solicitud dice el tiempo, bajo 200 ms.
-- [ ] T19 La revisión adversaria de la S3, `empleo.md`, y el aviso a R51, R55, R57 y R58
-  de qué puerta leer. Necesita: T18. Cumple: RF-TAL-61. Hecho cuando: cada hallazgo está
+- [ ] T19 La revisión adversaria de la S3, `empleo.md`, y el aviso a R51, R55, R56, R57
+  y R58 de qué puerta leer. Necesita: T18. Cumple: RF-TAL-61. Hecho cuando: cada hallazgo está
   corregido o anotado.
 - [ ] T20 Contratar y corregir desde la ficha, cada uno con su confirmación. Necesita:
   T14. Cumple: RF-TAL-61, EX-04. Hecho cuando: la confirmación dice qué leerá la persona,
