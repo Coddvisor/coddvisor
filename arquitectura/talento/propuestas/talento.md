@@ -258,7 +258,8 @@ Lo técnico:
 - R8, antes de abrir al público y no antes de las tandas.
 - La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
-  maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
+  maqueta navegable, `prototipos/talento/`, salvo los datos (cambio del
+  29-dic-2026, abajo; antes, `prototipos/talento-rediseno/`). Sin esto, el
   público abriría otro diseño que el del prototipo.
 - Sacar Zod de la web real (R23, `../rondas/r23-la-web-sin-zod/`). El 17-dic-2026
   pesaba 895 KiB y sin Zod, unos 505: el techo pasa a 570 KiB, y los 300 de
@@ -2836,6 +2837,30 @@ maqueta, y decidió:
 
 El plan: `../rondas/r52-menu-separado/`.
 
+## Lo que se decidió el 29 de diciembre de 2026: una sola maqueta
+
+FA comparó lo publicado con la maqueta navegable y vio que no se parecían. Había
+dos maquetas, y las instrucciones de Talento mandaban a partir de la otra. FA decidió:
+
+1. **Manda la navegable, `prototipos/talento/`, en todas las pantallas.** Se descartó
+   que cada pantalla siguiera la maqueta con que se construyó, que deja dos diseños.
+   Se paga rehacer pantallas ya publicadas, como las de R36.
+2. **Lo publicado se acerca por partes,** en la ronda R59: primero lo común y después
+   el lado de quien busca trabajo.
+3. **`prototipos/talento-rediseno/` queda como archivo,** con el aviso de que ya no
+   manda. Se descartó borrarla: la navegable copia de ella parte de sus estilos y
+   varias pruebas la abren.
+4. **La portada del Inicio sigue oscura,** como en la navegable, y le habla a quien
+   busca trabajo. La ficha de un trabajo pasa a fondo claro.
+5. **El Inicio sale sin buscador** y lo suma cuando R31 esté lista.
+6. **Vuelve el aviso elegido al lado de la lista,** en la computadora. Deshace lo que
+   R36 decidió el 22-dic-2026.
+
+Queda sin efecto lo que R36 decidió arriba donde la navegable dice otra cosa.
+
+La regla completa, con lo que pasa si la maqueta choca con otra regla: `../CLAUDE.md`,
+«La maqueta que manda».
+
 ## Lo que se decidió el 29 de diciembre de 2026: una cuenta para cada lado (R53)
 
 FA completó lo que decidió el 28-dic-2026:
@@ -2849,3 +2874,47 @@ FA completó lo que decidió el 28-dic-2026:
 4. **Rige cuando Talento esté abierto al público.** Cerrado, el otro correo no podría entrar.
 
 El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: a quién contrató y las cifras del aviso (R54)
+
+FA comparó Talento con la maqueta `prototipos/talento/`, pidió las funciones que faltan
+y decidió:
+
+1. **Contratar es solo confirmar.** El primer día va en su propia ronda.
+2. **Se puede corregir**, y la persona vuelve a Me interesa. En la maqueta no se podía.
+3. **Las cifras las ven todos mientras un plan no se pueda contratar.** Después vuelven
+   al plan Contrata seguido (`talento-planes-y-pagos.md`).
+4. **Las vistas se dicen hasta ayer y de 10 en 10.** Se descartó el número exacto: quien
+   le manda el aviso a una sola persona sabría si lo abrió.
+
+El plan: `../rondas/r54-contratados-y-cifras/`.
+
+## Lo que se decidió el 30 de diciembre de 2026: cómo responde el negocio (R58)
+
+FA comparó lo publicado con la maqueta, pidió las señales de confianza que faltan y
+decidió:
+
+1. **La cifra se muestra alta o baja,** desde 5 personas. Se descartó mostrar solo las
+   buenas, que esconde a quien no responde.
+2. **De un RUC de persona sale solo «Responde rápido»,** sin porcentaje ni días: la
+   cifra permitiría unir sus avisos y es un dato personal.
+3. **Cerrar el aviso sin contestar cuenta como sin respuesta.** Cambia lo escrito el
+   3-dic-2026.
+4. **Las valoraciones van después, en su propio plan,** cuando se sepa a quién se
+   contrató (R54), y no salen al público sin la lectura de un abogado.
+
+El plan: `../rondas/r58-responde-y-valoraciones/`.
+
+## Lo que se decidió el 30 de diciembre de 2026: la página de los planes (R55)
+
+FA pidió la página «Planes» de la maqueta y decidió:
+
+1. **Los planes que no se pueden contratar se muestran, sin precio.** Dicen qué traen y
+   que todavía no se pueden contratar. Precisa lo de R43 y R51: informar no es ofrecer.
+   Los precios de «Los planes» siguen siendo una hipótesis por aprobar.
+2. **Pedir otro plan es un mensaje a Coddvisor,** con el plan anotado. No cambia el plan
+   ni cobra. Se descartó, por ahora, el piloto gratis de 90 días.
+3. **«Ver planes» acompaña a lo que se usó del plan,** no a las vistas de los avisos, que
+   Talento no cuenta.
+
+El plan: `../rondas/r55-planes/`.

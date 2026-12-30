@@ -59,7 +59,9 @@ Reglas de uso:
    Coddvisor. Ahí el nombre es texto, no el logo: la regla 2 sigue igual. Las medidas están en la
    guía, «La firma de un producto». (Decidido por la fundadora el 7-dic-2026. Cambio del
    10-dic-2026: antes, en el celular decía solo «Talento»; cada página dice el nombre completo,
-   RF-TAL-19.)
+   RF-TAL-19.) Cómo se ve cada pantalla de Talento lo dice su maqueta navegable,
+   `prototipos/talento/`; si choca con una regla de la marca, manda la regla. (Cambio del
+   29-dic-2026, decisión de FA; `arquitectura/talento/CLAUDE.md`, «La maqueta que manda».)
 
 Desde la versión 6 de la guía (12-dic-2026), la marca se ve con calma. La guía lo enseña
 y una prueba del sistema (`paginas.test.ts`, «la guía de marca enseña la calma que pide»)

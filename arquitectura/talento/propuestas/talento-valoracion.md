@@ -240,3 +240,21 @@ Se quita si casi nadie la usa o si genera más reportes que decisiones.
 - **Simulado:** la otra parte (un botón valora por ella), el equipo que
   resuelve una disputa (un botón) y que la regla corra en el navegador y no en
   la base.
+
+## Antes de construirla de verdad (30-dic-2026)
+
+FA decidió el 30-dic-2026, con R58, que las valoraciones van en su propio plan,
+después de R54 (a quién se contrató), y que nada sale al público sin la lectura de un
+abogado. Ese plan tiene que resolver tres choques, que hoy siguen abiertos:
+
+1. **Cuántas opiniones y cómo se dicen.** La maqueta muestra «5 de 6 dicen que…»
+   desde 3. [talento.md](talento.md), «Las calificaciones», pide 5 y decirlo en
+   franjas, sin «todos» ni «nadie», porque la cifra exacta delata a quien opinó.
+2. **El principio 9 de `../RF-TAL.md`** dice que la valoración la ven solo la persona
+   y ese negocio. Sumar un resumen público lo cambia.
+3. **Quién opina.** La maqueta deja opinar también a quien solo postuló; esta
+   propuesta, solo a quien trabajó 30 días.
+
+Los riesgos que FA conoce: es un dato personal de quien se valora, una frase falsa
+puede ser difamación, un negocio puede juntar cuentas amigas y puede tomar represalia
+contra quien opinó mal.

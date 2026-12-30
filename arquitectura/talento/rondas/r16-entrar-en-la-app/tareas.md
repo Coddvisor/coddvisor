@@ -26,7 +26,7 @@ todos los cimientos de la app. Con este cambio en `main`:
   T1: T9, T12, T15, T31, T32, T33, T35 y T36. Detrás de T15 van T16, T17 y
   T18. Cada una lo repite.
 - **Esperan a los componentes del teléfono,** `paquetes/ui-movil`, que nace en
-  la parte S3 de «Tema y componentes de la app»: T27 a T31 y T34 a T36, y con
+  la primera entrega de «Tema y componentes de la app»: T27 a T31 y T34 a T36, y con
   ellas T37 y T38. Cada una dice qué pieza de ese plan espera.
 - **Esperan a R47,** «Entrar con el correo y un código»
   (`../r47-entrar-con-el-correo/`): las de S3, T32 a T36. Cada una dice de qué
@@ -135,7 +135,7 @@ ser T37 y T38: van después.
   (Cambio del 23-dic-2026: decía «las claves `talento.app.*` en `catalogo/es-PE/talento.json`». Van en su propio archivo, como las del CV, y las de error las trae T11 con el contrato. El catálogo no admite claves sin uso: cada clave de pantalla entra con la pantalla que la usa, T28 a T30.)
 - [ ] T27 Lo que falte en `paquetes/ui-movil`, con su par en `ui-web`: el botón de Google con su logo oficial, el marco de la entrada, el aviso de error, la tarjeta y la lista de datos. Cumple: RF-TAL-28, EX-17, EX-18.
   Hecho cuando: la prueba de paridad entre `ui-movil` y `ui-web` pasa, y cada componente tiene su historia en claro y en oscuro.
-  (Cambio del 23-dic-2026) Espera a la parte S3 de «Tema y componentes de la app»: `paquetes/ui-movil` nace en su T26, y la prueba de paridad es su «prueba de la misma lista», `herramientas/paridad-de-componentes.test.ts`, de su T33. Espera también sus recetas partidas (sus T10 a T12) y `Tema`, `Titulo`, `Parrafo` y `Boton` (sus T27 y T28). Los cinco pares de la web ya existen: falta el lado del teléfono.
+  (Cambio del 23-dic-2026) Espera a la primera entrega de «Tema y componentes de la app»: `paquetes/ui-movil` nace en su T26, y la prueba de paridad es su «prueba de la misma lista», `herramientas/paridad-de-componentes.test.ts`, de su T33. Espera también sus recetas partidas (sus T10 a T12) y `Tema`, `Titulo`, `Parrafo` y `Boton` (sus T27 y T28). Los cinco pares de la web ya existen: falta el lado del teléfono.
 - [ ] T28 La pantalla de entrada: título, línea y el botón de Google, única acción; los errores con su texto y el mismo botón para reintentar. Necesita: T20, T24, T25, T26, T27. Cumple: RF-TAL-28, EX-04, EX-10, EX-18.
   Hecho cuando: las pruebas de jest-expo de los casos 3, 4 y 13 del plan pasan, y la de «un solo botón».
   (Cambio del 23-dic-2026) Con esta pantalla la app conecta el tema de Talento: el tema del teléfono, sus letras y `Tema` en la raíz, como hace la T35 de «Tema y componentes de la app» con la app del ERP. Ninguna tarea lo decía. Espera de ese plan el tema del teléfono de Talento y sus letras (sus T5 a T7) y `Tema`, `Titulo`, `Parrafo` y `Boton` (sus T27 y T28). El botón de Google es su única acción hasta T35, que le suma el correo y el código.
@@ -147,7 +147,7 @@ ser T37 y T38: van después.
   (Cambio del 23-dic-2026) La capa y su pantalla de prueba esperan a `paquetes/ui-movil`, de donde salen su botón y su campo (las T28 y T29 de «Tema y componentes de la app»). La marca de primera vez del iPhone, no.
 - [ ] T31 Los cinco flujos de Maestro (entra, sigue dentro, Salir, Google caído, app vieja), con capturas en claro y en oscuro, y `revisar-tienda` frena una versión para las tiendas con el Google falso. Necesita: T6, T28, T29, T30. Cumple: RF-TAL-28, EX-18.
   Hecho cuando: en su solicitud el trabajo «App en Android» corre los cinco flujos y el informe por ola los muestra, y corridos en el simulador de iPhone de una Mac del equipo pasan, con el resultado en «Cómo se comprobó».
-  (Cambio del 23-dic-2026: decía «lanzados a mano pasan en el simulador de iPhone». Ya no se lanzan en GitHub: se corren en una Mac, como dice la decisión 8 de «La app arranca».) Espera el punto 8 de «Lo que todavía no se sabe» del plan: quién arranca en GitHub el servidor de prueba que piden los flujos, y cómo suben las capturas. Las capturas en oscuro esperan la T39 de «Tema y componentes de la app». `herramientas/revisar-tienda.ts` prohíbe hoy los textos de Talento a toda app: con esta tarea, lo prohibido se dice por app.
+  (Cambio del 23-dic-2026: decía «lanzados a mano pasan en el simulador de iPhone». Ya no se lanzan en GitHub: se corren en una Mac, como dice la decisión 8 de «La app arranca».) Espera el punto 8 de «Lo que todavía no se sabe» del plan: quién arranca en GitHub el servidor de prueba que piden los flujos, y cómo suben las capturas. Las capturas en oscuro esperan la T39 de «Tema y componentes de la app», que trae cómo pedirlas. (Cambio del 29-dic-2026) Esta tarea suma la corrida de Talento en oscuro y con la letra al máximo, y la lista de corridas dice de qué app es cada una: una corrida con etiqueta falla en la app que no tenga flujos con ella. `herramientas/revisar-tienda.ts` prohíbe hoy los textos de Talento a toda app: con esta tarea, lo prohibido se dice por app.
 
 ## S3, la entrada con el correo y un código
 

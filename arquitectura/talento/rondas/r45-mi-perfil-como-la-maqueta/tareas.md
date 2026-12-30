@@ -7,6 +7,11 @@ Van en tres solicitudes de código. Antes va la lista oficial de distritos, que 
 T19 de R20 y se marca allá. La 1 y la 2 pueden ir a la vez. Antes de cada migración se
 mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
 
+Todas están hechas y publicadas desde el 30-dic-2026 (#800, #825, #798 y #806). Quedan
+dos pendientes que no son de código: probar Mi perfil en un teléfono de verdad y que el
+abogado revise, antes de abrir al público, el texto que se acepta y que la persona declare
+su carné de sanidad (los riesgos del plan; R18, T19).
+
 ## Solicitud 1: la base y el servidor
 
 - [x] T1 Las pruebas de base del perfil a toques, con un país de ensayo que tiene otras
@@ -50,10 +55,12 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
 
 ## Solicitud 2: la maqueta y las piezas
 
-- [ ] T11 La maqueta dice lo mismo que producción: con la fecha de nacimiento, «Sobre
+- [x] T11 La maqueta dice lo mismo que producción: con la fecha de nacimiento, «Sobre
   usted» y las listas del CV, y sin documentos, CV, sueldo ni «Escríbalo». Cumple:
   RF-TAL-53.
-  Hecho cuando: sus pruebas pasan y FA la vio a 375 px y en computadora.
+  Hecho cuando: sus pruebas pasan y FA la vio a 375 px y en computadora. Al verla junto a
+  la web, FA eligió seguir `prototipos/talento` para el dibujo (30-dic-2026); los campos
+  siguen siendo los de la especificación. (hecha por FA, 2026-12-30)
 - [x] T12 Ordenar: leer el perfil sale de la pantalla, y la pantalla baja aparte. Cumple:
   EX-20.
   Hecho cuando: las pruebas de hoy pasan sin cambiarlas y la solicitud dice cuánto bajó
@@ -90,10 +97,14 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
   el avance y guardar. Necesita: T18, T19. Cumple: RF-TAL-53, EX-12.
   Hecho cuando: al cambiar de oficio lo marcado sigue a la vista, y el sexto distrito no
   se deja sumar. (hecha por FA, 2026-12-28)
-- [ ] T21 La versión 2 empieza a regir, con el recorrido de Carlos y Rosa. Antes: la
+- [x] T21 La versión 2 empieza a regir, con el recorrido de Carlos y Rosa. Antes: la
   solicitud 1 publicada en verde. Necesita: T9, T20. Cumple: RF-TAL-08, RF-TAL-53.
-  Hecho cuando: todo «Terminado cuando» pasa en el navegador.
-- [ ] T22 El peso, la revisión adversaria, el revisor de pantallas y abrir la solicitud.
+  Hecho cuando: todo «Terminado cuando» pasa en el navegador. La #798 se publicó en verde
+  antes de unir la #806, y las dos ya están publicadas. (hecha por FA, 2026-12-30)
+- [x] T22 El peso, la revisión adversaria, el revisor de pantallas y abrir la solicitud.
   Necesita: T16, T21. Cumple: RF-TAL-53, EX-18, EX-20.
   Hecho cuando: la web junto a la maqueta se ven iguales a 375 y 1280 px, en claro y en
-  oscuro, y no queda ningún hallazgo sin corregir.
+  oscuro, y no queda ningún hallazgo sin corregir. FA aprobó el dibujo junto a
+  `prototipos/talento`, a 375 y 1440 px en claro, con las diferencias a la vista; en oscuro lo
+  revisan las pruebas. Los detalles menores sin corregir están en la #806, cada uno con su
+  motivo. (hecha por FA, 2026-12-30)
