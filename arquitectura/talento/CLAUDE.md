@@ -17,10 +17,8 @@ aquí se suma a eso; no lo reemplaza.
    principal.
 3. `rondas/`: la especificación, el plan y las tareas de cada ronda, en el
    formato común de todo el repositorio (`../funciones/LEEME.md`).
-4. La maqueta `prototipos/talento-rediseno/`: el diseño que aprobó la
-   fundadora el 7-dic-2026. Toda pantalla parte de ella. Si producción
-   resuelve algo distinto, la maqueta cambia también, para que no haya dos
-   diseños.
+4. La maqueta navegable, `prototipos/talento/`: manda en el diseño de toda
+   pantalla de Talento. Abajo, «La maqueta que manda».
 
 ## Qué es de Talento
 
@@ -34,12 +32,49 @@ aquí se suma a eso; no lo reemplaza.
 | Las rutas del servidor | `aplicaciones/servidor/src/talento.ts` |
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json`, y los del CV a toques (`/cv`), en `talento-cv.json` |
 | Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones-talento-comunidad/`, que llegan solo a la base de Talento (cambio del 20-dic-2026; antes, `paquetes/base/migraciones/`, que ya no recibe ninguna) |
-| El diseño aprobado | `prototipos/talento-rediseno/` |
-| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). Publica solo si «Cimientos del monorepo» de esa versión terminó en verde: tarda unos 15 minutos más que antes, y más si se unen muchas solicitudes seguidas (cambio del 22-dic-2026). La maqueta de `prototipos/talento/` ya no se publica |
+| El diseño que manda | `prototipos/talento/`, la maqueta navegable (cambio del 29-dic-2026; antes, `prototipos/talento-rediseno/`) |
+| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). Publica solo si «Cimientos del monorepo» de esa versión terminó en verde: tarda unos 15 minutos más que antes, y más si se unen muchas solicitudes seguidas (cambio del 22-dic-2026). La maqueta de `prototipos/talento/` ya no se publica: es el diseño a seguir, no la web |
 
 `../modulos/empleo.md` se queda junto a los demás módulos: todo módulo se
 explica en `../modulos/`, y así lo esperan la skill `modulo` y el subagente
 `arquitecto`.
+
+## La maqueta que manda
+
+**Manda `prototipos/talento/`, la maqueta navegable, en todas las pantallas.**
+Lo decidió FA el 29-dic-2026 (hora del Perú).
+
+- **Por qué.** Había dos maquetas. Esta página mandaba a partir de
+  `prototipos/talento-rediseno/`, y las pantallas se construyeron con ella o
+  con el lienzo de R36. FA comparó lo publicado con la navegable y no se
+  parecían. Con dos maquetas, cada ronda elegía la suya.
+- **Qué cambia.** Una pantalla nueva o rehecha se pone al lado de la
+  navegable, a 375 y a 1440 px, en claro y en oscuro, y FA ve las dos antes de
+  unir. Lo ya publicado se acerca por partes, en la ronda R59. Donde el lienzo
+  de R36 y la navegable dicen algo distinto, manda la navegable.
+- **La maqueta manda en cómo se ve, no en lo que hace.** Una función que la
+  maqueta dibuja y Talento no tiene espera su ronda: la pantalla no la
+  promete ni pone datos de ejemplo.
+- **Una regla le gana a la maqueta** si chocan en accesibilidad, privacidad,
+  una ley o las reglas de marca. Se construye lo que dice la regla y la
+  solicitud dice el choque a la vista. Los que ya se conocen:
+  - el ícono de Google va con su logo oficial, no con el dibujo de la maqueta
+    (`CLAUDE.md` de la raíz, «Idioma y trato»);
+  - las fechas van como pide EX-19 («07/01/2027»), no «7 de enero»;
+  - el borde de una píldora sin elegir llega a 3 a 1 (EX-18), aunque en la
+    maqueta sea más claro;
+  - «Volver» suelto es el botón discreto, sin subrayado (EX-18).
+- **Si producción resuelve algo distinto a propósito**, cambia también la
+  navegable, para que no vuelva a haber dos diseños.
+- **`prototipos/talento-rediseno/` ya no manda.** No se parte de ella ni se le
+  suman pantallas. Todavía no se borra: `prototipos/talento/vitrina.css` copia
+  de ahí parte de sus estilos y varias pruebas de `sistema/herramientas/` la
+  abren. Si se retira o queda como archivo lo decide FA; está por responder.
+  Las rondas y los requerimientos escritos antes la nombran como «la maqueta
+  aprobada»: son la historia de lo que se decidió entonces.
+
+(Cambio del 29-dic-2026, decisión de FA. Antes mandaba
+`prototipos/talento-rediseno/`, aprobada por la fundadora el 7-dic-2026.)
 
 ## Qué se comparte con el sistema
 

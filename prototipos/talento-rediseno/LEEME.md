@@ -1,5 +1,11 @@
 # Talento: maqueta del rediseño
 
+**Esta maqueta ya no manda.** Desde el 29-dic-2026, por decisión de FA, el diseño de
+toda pantalla de Talento sale de la navegable, `prototipos/talento/`
+(`arquitectura/talento/CLAUDE.md`, «La maqueta que manda»). No parta de esta ni le sume
+pantallas. Sigue aquí porque `prototipos/talento/vitrina.css` copia parte de sus
+estilos y varias pruebas de `sistema/herramientas/` la abren.
+
 Una maqueta para tocar, antes de construir, cómo se vería y funcionaría cada
 pestaña de Talento, de los dos lados: quien busca trabajo y quien contrata.
 
@@ -23,11 +29,9 @@ de la tarjeta que flota van en celeste, aprobado por la fundadora el 7-dic-2026.
 Antes iban en ámbar, que es solo del gato, del botón principal y del punto de
 la i. El título ya no destella: el resalte es un color liso.
 
-**Es el diseño a seguir.** La fundadora aprobó esta maqueta el 7-dic-2026: lo
-próximo que cambie en Talento sigue este diseño, que une la estética del sitio
-con lo que se conservó de producción. Una pantalla nueva o un cambio en
-`prototipos/talento/` se mira primero aquí. Si algo se resuelve distinto en
-producción, se cambia también aquí, para que no haya dos diseños de Talento.
+**Fue el diseño a seguir del 7 al 29-dic-2026.** La fundadora la aprobó el
+7-dic-2026: une la estética del sitio con lo que se conservó de producción. (Cambio
+del 29-dic-2026: antes decía que toda pantalla se miraba primero aquí.)
 
 **Las medidas son las del sistema de diseño** desde el 11-dic-2026 (EX-08,
 EX-17, EX-18 y EX-26, la ronda R12): todo lo que se toca mide 48 px, los títulos

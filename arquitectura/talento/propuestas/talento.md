@@ -258,7 +258,8 @@ Lo técnico:
 - R8, antes de abrir al público y no antes de las tandas.
 - La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
-  maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
+  maqueta navegable, `prototipos/talento/`, salvo los datos (cambio del
+  29-dic-2026, abajo; antes, `prototipos/talento-rediseno/`). Sin esto, el
   público abriría otro diseño que el del prototipo.
 - Sacar Zod de la web real (R23, `../rondas/r23-la-web-sin-zod/`). El 17-dic-2026
   pesaba 895 KiB y sin Zod, unos 505: el techo pasa a 570 KiB, y los 300 de
@@ -2835,3 +2836,21 @@ maqueta, y decidió:
 3. **Quien tiene un negocio ve primero su negocio.**
 
 El plan: `../rondas/r52-menu-separado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: una sola maqueta
+
+FA comparó lo publicado con la maqueta navegable y vio que no se parecían. Había
+dos maquetas, y las instrucciones de Talento mandaban a partir de la otra. FA decidió:
+
+1. **Manda la navegable, `prototipos/talento/`, en todas las pantallas.** Se descartó
+   que cada pantalla siguiera la maqueta con que se construyó, que deja dos diseños.
+   Se paga rehacer pantallas ya publicadas, como las de R36.
+2. **Lo publicado se acerca por partes,** en la ronda R59: primero lo común y después
+   el lado de quien busca trabajo.
+
+Queda sin efecto lo que R36 decidió arriba donde la navegable dice otra cosa.
+
+Por responder: si `prototipos/talento-rediseno/` se retira o queda como archivo.
+
+La regla completa, con lo que pasa si la maqueta choca con otra regla: `../CLAUDE.md`,
+«La maqueta que manda».
