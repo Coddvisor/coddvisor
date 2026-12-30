@@ -9,7 +9,7 @@
 -- 2. empleo.anotar_vista_del_aviso: la llama la ruta pública, sin cuenta.
 -- 3. empleo.vistas_de_avisos: la lee el negocio, contada hasta ayer y redondeada
 --    hacia abajo. El número exacto no sale por ninguna puerta.
--- 4. De a cuántas se dicen: una política con fecha.
+-- 4. De a cuántas se dicen (una política con fecha) y qué plan las trae (un derecho).
 --
 -- El contador de visitas del equipo (empleo.anotar_visita) queda igual: solo toma
 -- de un mismo lugar qué navegador no se cuenta.
@@ -79,7 +79,7 @@ grant select (aviso_publicado_id, fecha_local, vistas_del_dia, vistas_de_antes, 
   on control.vistas_del_aviso to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
--- De a cuántas se dicen
+-- De a cuántas se dicen, y qué plan las trae
 -- ---------------------------------------------------------------------------
 alter table empleo.politica
   add constraint politica_vistas_de_a_desde_dos
@@ -91,8 +91,12 @@ insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuent
   (nucleo.uuid_nuevo(), null, 'talento.vistas_de_a', '2026-12-01', 10,
    'RF-TAL-61 y decisión 4 del plan de R54 de Talento, aprobado por FA el 29-dic-2026');
 
--- Qué plan las trae es un derecho, en 20270214090100_el_derecho_de_las_cifras.sql:
--- configuracion.derecho está en las dos bases, y sus filas van en una común.
+-- Mientras un plan no se pueda contratar, los tres las traen (FA, 29-dic-2026).
+-- Al ponerlos a la venta, una migración deja en 0 el que no.
+insert into configuracion.derecho (plan_codigo, clave, valor) values
+  ('gratis', 'talento.cifras_del_aviso', 1),
+  ('contrata_seguido', 'talento.cifras_del_aviso', 1),
+  ('varias_sedes', 'talento.cifras_del_aviso', 1);
 
 -- ---------------------------------------------------------------------------
 -- El día del país de un aviso
