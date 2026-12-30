@@ -83,18 +83,20 @@ function enUnaCopia(archivos: Record<string, string>): { carpeta: string; violac
 }
 
 describe("RF-TAL-27: el CV a toques no entra a la web de Talento", () => {
-  it("RF-TAL-27, RF-TAL-29: importar los textos de la web o una de sus rutas frena; los suyos y el contador, no", () => {
+  it("RF-TAL-27, RF-TAL-29: importar los textos de la web o una de sus rutas frena; los suyos, el contador y a dónde lleva su invitación, no", () => {
     const { violaciones } = enUnaCopia({
       "paquetes/textos/publico.ts": "export const texto = 1;\n",
       "paquetes/textos/cv.ts": "export const texto = 1;\n",
       "aplicaciones/talento/src/contador.ts": "export const contar = 1;\n",
+      "aplicaciones/talento/src/ancla-de-los-trabajos.ts": "export const TRABAJOS = 1;\n",
       "aplicaciones/talento/src/rutas/cuenta.tsx": "export const cuenta = 1;\n",
       "aplicaciones/talento/src/cv/pagina.tsx": [
         'import { texto as deLaWeb } from "../../../../paquetes/textos/publico.ts";',
         'import { texto } from "../../../../paquetes/textos/cv.ts";',
         'import { contar } from "../contador.ts";',
+        'import { TRABAJOS } from "../ancla-de-los-trabajos.ts";',
         'import { cuenta } from "../rutas/cuenta.tsx";',
-        "export const x = [deLaWeb, texto, contar, cuenta];\n",
+        "export const x = [deLaWeb, texto, contar, TRABAJOS, cuenta];\n",
       ].join("\n"),
     });
     const regla = "cv-entra-a-la-web-de-talento: aplicaciones/talento/src/cv/pagina.tsx →";
