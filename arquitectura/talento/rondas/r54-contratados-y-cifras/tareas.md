@@ -19,9 +19,9 @@ esté en `main`. Cada tarea empieza por su prueba.
 - [x] T4 La ruta que recibe la vista, con su freno. Necesita: T2. Cumple: RF-TAL-61,
   RF-TAL-24. Hecho cuando: responde 204 siempre, también con la base caída o un aviso que
   no existe. (hecha por FA, 2026-12-30)
-- [ ] T5 El contador manda la vista al abrir un aviso, desde su página o al lado de la
+- [x] T5 El contador manda la vista al abrir un aviso, desde su página o al lado de la
   lista. Necesita: T4. Cumple: RF-TAL-61. Hecho cuando: una recarga o quien está del lado
-  de un negocio no mandan nada, y `contador-privado` comprueba que no viaja la sesión.
+  de un negocio no mandan nada, y `contador-privado` comprueba que no viaja la sesión. (hecha por FA, 2026-12-30)
 - [ ] T6 La revisión adversaria de la S1 y `empleo.md` al día. Necesita: T3, T5. Cumple:
   RF-TAL-61, RF-TAL-24. Hecho cuando: cada hallazgo está corregido o anotado.
 - [ ] T7 La situación contratada, sus pasos y su índice. Cumple: RF-TAL-61, RF-TAL-12.

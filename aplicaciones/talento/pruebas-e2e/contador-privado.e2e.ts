@@ -50,6 +50,56 @@ test("RF-TAL-24: la visita sale sin la dirección de la página (qué aviso, qu�
   expect(referer).not.toContain("rosa-quispe");
 });
 
+/** Junta cada vista de un aviso que sale de la página (RF-TAL-61). */
+function vistasDeAvisos(page: Page): Request[] {
+  const salidas: Request[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/talento\/publico\/avisos\/[^/]+\/vista$/.test(r.url())) salidas.push(r);
+  });
+  return salidas;
+}
+
+test("RF-TAL-61: la vista de un aviso dice qué aviso, y nada de quién lo abrió", async ({
+  page,
+}) => {
+  await comoPersona(page);
+  await entrarComo(page, perfilDe(PERSONAS.abreUnAviso));
+  const salidas = vistasDeAvisos(page);
+  await page.goto(`/trabajos/${AVISO}?de=cartel&q=rosa-quispe`);
+  await expect.poll(() => salidas.length).toBe(1);
+  const pedido = salidas[0] as Request;
+  expect(new URL(pedido.url()).pathname).toBe(`/api/talento/publico/avisos/${AVISO}/vista`);
+  expect(pedido.postData()).toBeNull();
+  const encabezados = await pedido.allHeaders();
+  expect(encabezados.cookie ?? "").not.toContain("coddvisor-talento");
+  expect(encabezados.referer ?? "").not.toContain("rosa-quispe");
+  // Recargar no la cuenta otra vez.
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  expect(salidas).toHaveLength(1);
+});
+
+test("RF-TAL-61: quien está del lado de un negocio abre un aviso y no cuenta", async ({ page }) => {
+  await comoPersona(page);
+  await entrarComo(page, perfilDe(PERSONAS.duenaQueMira));
+  // La cuenta responde como la de una dueña: lo que se prueba es lo que la web manda con eso.
+  await page.route("**/api/cuenta", async (ruta) => {
+    const r = await ruta.fetch();
+    await ruta.fulfill({
+      response: r,
+      json: { ...(await r.json()), negocioActivo: crypto.randomUUID() },
+    });
+  });
+  await page.route("**/api/negocio/permisos", (ruta) => ruta.fulfill({ json: { permisos: [] } }));
+  const salidas = vistasDeAvisos(page);
+  const deTalento = visitas(page);
+  await page.goto(`/trabajos/${AVISO}`);
+  await expect.poll(() => deTalento.length).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(salidas).toHaveLength(0);
+});
+
 test("RF-TAL-24: el panel del equipo no se cuenta aunque su dirección venga con mayúsculas", async ({
   page,
 }) => {

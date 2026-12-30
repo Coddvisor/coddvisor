@@ -186,6 +186,9 @@ export const PERSONAS = {
   encargadaEquipo: { correo: "encargada-de-local@example.com", nombre: "Encargada de Prueba" },
   // RF-TAL-24: quien visita con su sesión abierta, y quien del equipo abre el panel, para el contador.
   visitaConSesion: { correo: "persona-que-visita@example.com", nombre: "Persona de Prueba" },
+  // RF-TAL-61: quien abre un aviso, y quien lo abre desde el lado de su negocio.
+  abreUnAviso: { correo: "persona-que-abre-un-aviso@example.com", nombre: "Persona de Prueba" },
+  duenaQueMira: { correo: "duena-que-mira-un-aviso@example.com", nombre: "Dueña de Prueba" },
   equipoContador: { correo: "equipo-del-contador@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-03: la dueña que escribe su aviso en el editor, con horas y días.
   duenaEditor: { correo: "duena-del-editor@example.com", nombre: "Dueña de Prueba" },
