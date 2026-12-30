@@ -4,8 +4,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { Boton, BotonEnlace } from "./Boton.tsx";
 import { CampoDeTexto, Casilla } from "./Campos.tsx";
-import { Formulario } from "./Composicion.tsx";
-import { IconoEntrar, IconoQuitar, IconoSalir } from "./Iconos.tsx";
+import { FilaDeBotones, Formulario } from "./Composicion.tsx";
+import { IconoCorazon, IconoEntrar, IconoEstrella, IconoQuitar, IconoSalir } from "./Iconos.tsx";
 
 const meta: Meta<typeof Boton> = {
   title: "Botones/Boton",
@@ -18,8 +18,22 @@ type Historia = StoryObj<typeof Boton>;
 export const Principal: Historia = { args: { intent: "principal" } };
 export const Secundario: Historia = { args: { intent: "secundario" } };
 export const Contorno: Historia = { args: { intent: "contorno" } };
-export const Compacto: Historia = { args: { intent: "compacto" } };
-export const Interes: Historia = { args: { intent: "interes" } };
+/** Los de una tarjeta (R41): uno por respuesta, juntos, con «me interesa» en rojo. */
+export const Compactos: Historia = {
+  render: () => (
+    <FilaDeBotones juntos>
+      <Boton intent="interes" icono={<IconoCorazon />}>
+        Me interesa
+      </Boton>
+      <Boton intent="compacto" icono={<IconoEstrella />}>
+        Para la próxima
+      </Boton>
+      <Boton intent="compacto" icono={<IconoQuitar />}>
+        Esta vez no
+      </Boton>
+    </FilaDeBotones>
+  ),
+};
 export const Enlace: Historia = { args: { intent: "enlace" } };
 export const Discreto: Historia = {
   render: () => (

@@ -13,6 +13,7 @@ import {
   sembrarEscenario,
 } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { prefiereLaLista } from "./postulantes-simulados.ts";
 
 const COMPUTADORA = { width: 1280, height: 800 } as const;
 
@@ -36,8 +37,9 @@ test.beforeAll(async ({ browser }) => {
   await contexto.close();
 });
 
-/** La dueña adentro, en la lista de quienes postulan, con lo que se pide a /leer anotado. */
+/** La dueña adentro, que prefiere la lista a las columnas, donde están quienes postulan, con lo que se pide a /leer anotado. */
 async function enLaLista(page: Page) {
+  await prefiereLaLista(page);
   await entrarComo(page, e.duena);
   const leidas: string[] = [];
   page.on("request", (p) => {
@@ -78,7 +80,10 @@ test("RF-TAL-10: pasar el puntero por una fila no gasta una lectura; tocarla abr
   await page.waitForTimeout(800);
   expect(leidas).toEqual([]);
   const { id } = e.postulaciones.enviada;
-  await page.locator(`a[href="${fichaDe(id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(id)}"]`)
+    .first()
+    .click();
   await expect(page).toHaveURL(`${ORIGEN}${fichaDe(id)}`);
 });
 
@@ -131,7 +136,12 @@ test("RF-TAL-10: en el teléfono, entrar directo a una ficha no pide la lista; s
   ).toBeVisible();
   expect(listas).toEqual([]);
   await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
-  await expect(enlaces(page)).toHaveCount(4);
+  // En el celular abre en Nuevos: la suya, que se acaba de abrir, sigue ahí, con su nombre y su «Ver».
+  await expect(
+    page
+      .getByRole("tabpanel")
+      .getByRole("link", { name: e.postulaciones.enviada.persona.name, exact: true }),
+  ).toBeVisible();
   // Una vez: las de cada etapa con cuántas son, y las de todas juntas.
   expect(listas.map((u) => new URL(u).search).sort()).toEqual(["", "?por=etapa"]);
 });
@@ -141,7 +151,13 @@ test("RF-TAL-10: en el teléfono la ficha va en un panel, y Escape en su confirm
 }) => {
   await entrarComo(page, e.duena);
   await page.goto(`/avisos/${e.aviso}/postulaciones`);
-  await page.locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`).click();
+  await page
+    .getByRole("tab", { name: new RegExp(`^${texto("talento.postulantes.etapa.entrevista")} `) })
+    .click();
+  await page
+    .locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`)
+    .first()
+    .click();
   const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
   await expect(panel).toBeVisible();
   // Con la entrevista aceptada, responder pregunta antes.
@@ -209,7 +225,10 @@ test("RF-TAL-10, EX-08: la ficha dice quién es, después su respuesta y despué
 }) => {
   await enLaLista(page);
   const { id, persona } = e.postulaciones.enviada;
-  await page.locator(`a[href="${fichaDe(id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(id)}"]`)
+    .first()
+    .click();
   const ficha = alLado(page);
   const nombreDe = ficha.getByRole("heading", { name: persona.name });
   const respuesta = ficha.getByRole("region", { name: texto("talento.postulante.responder") });
@@ -229,6 +248,7 @@ test("RF-TAL-10: girar la tableta con una ficha abierta no la vuelve a leer", as
   page.on("request", (p) => {
     if (p.url().endsWith("/leer")) leidas.push(p.url());
   });
+  await prefiereLaLista(page);
   await page.setViewportSize(TABLETA_PARADA);
   await page.goto(fichaDe(e.postulaciones.enviada.id));
   await expect(
@@ -236,8 +256,11 @@ test("RF-TAL-10: girar la tableta con una ficha abierta no la vuelve a leer", as
   ).toBeVisible();
   expect(leidas).toHaveLength(1);
   await page.setViewportSize(TABLETA_ECHADA);
-  // La lista, que no se había pedido, llega; la ficha no se pide otra vez.
-  await expect(enlaces(page)).toHaveCount(4);
+  // La lista, que no se había pedido, llega, en la etapa en que estaba; la ficha no se pide otra vez.
+  await expect(
+    page.getByRole("tab", { name: new RegExp(`^${texto("talento.postulantes.etapa.todas")} `) }),
+  ).toHaveText(`${texto("talento.postulantes.etapa.todas")}4`);
+  await expect(filas(page)).toHaveCount(1);
   await page.waitForTimeout(800);
   expect(leidas).toHaveLength(1);
 });
@@ -258,7 +281,10 @@ test("RF-TAL-10, EX-08: en la computadora, las piezas de la ficha al lado van se
   page,
 }) => {
   await enLaLista(page);
-  await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`)
+    .first()
+    .click();
   const ficha = alLado(page);
   const respuesta = ficha.getByRole("region", { name: texto("talento.postulante.responder") });
   const estado = ficha.getByText(texto("talento.situacion_negocio.enviada"), { exact: true });
@@ -273,7 +299,10 @@ test("RF-TAL-10, EX-08: en el teléfono, cerrar la ficha y volver atrás no la a
   await entrarComo(page, e.duena);
   const { id } = e.postulaciones.enviada;
   await page.goto(`/avisos/${e.aviso}/postulaciones`);
-  await page.locator(`a[href="${fichaDe(id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(id)}"]`)
+    .first()
+    .click();
   const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
@@ -300,12 +329,18 @@ test("RF-TAL-10, EX-08: en el teléfono, «Cerrar» sigue a la vista al bajar po
 test("RF-TAL-10: al elegir a otra persona, su ficha al lado empieza arriba", async ({ page }) => {
   await enLaLista(page);
   await page.setViewportSize({ width: 1280, height: 500 });
-  await page.locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`)
+    .first()
+    .click();
   const lado = alLado(page);
   await expect(lado.getByText(e.postulaciones.meInteresa.persona.name)).toBeVisible();
   await lado.evaluate((a) => a.scrollTo(0, a.scrollHeight));
   expect(await lado.evaluate((a) => a.scrollTop)).toBeGreaterThan(0);
-  await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`)
+    .first()
+    .click();
   await expect(lado.getByText(e.postulaciones.enviada.persona.name)).toBeAttached();
   await expect.poll(() => lado.evaluate((a) => a.scrollTop)).toBe(0);
 });
@@ -318,8 +353,13 @@ test("RF-TAL-10, EX-04: si la lista no se puede volver a leer, lo dice y deja re
   const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
   const cerrar = panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") });
   await cerrar.click();
-  await expect(enlaces(page)).toHaveCount(4);
-  await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
+  await expect(page.getByRole("tabpanel").getByRole("link").first()).toHaveText(
+    e.postulaciones.enviada.persona.name,
+  );
+  await page
+    .locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`)
+    .first()
+    .click();
   await expect(panel).toBeVisible();
   // La lista se vuelve a leer tras responder; aquí esa lectura falla.
   await page.route(`**/negocio/avisos/${e.aviso}/postulaciones*`, (r) => r.abort());
@@ -358,9 +398,19 @@ test("RF-TAL-10: en el teléfono, con la red lenta, tocar una fila y luego otra:
     await r.continue().catch(() => {});
   });
   const { enviada, paraLaProxima } = e.postulaciones;
-  await page.locator(`a[href="${fichaDe(enviada.id)}"]`).click();
+  // Las dos están en etapas distintas: se tocan en la pestaña que las tiene a todas.
+  await page
+    .getByRole("tab", { name: new RegExp(`^${texto("talento.postulantes.etapa.todas")} `) })
+    .click();
+  await page
+    .locator(`a[href="${fichaDe(enviada.id)}"]`)
+    .first()
+    .click();
   await page.waitForTimeout(150);
-  await page.locator(`a[href="${fichaDe(paraLaProxima.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(paraLaProxima.id)}"]`)
+    .first()
+    .click();
   const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
   await expect(panel.getByRole("heading", { name: paraLaProxima.persona.name })).toBeVisible();
   await panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
@@ -374,7 +424,10 @@ test("RF-TAL-12: si se pasa a otra ficha y la respuesta no entra, se dice, y no 
 }) => {
   const leidas = await enLaLista(page);
   const { enviada, estaVezNo } = e.postulaciones;
-  await page.locator(`a[href="${fichaDe(enviada.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(enviada.id)}"]`)
+    .first()
+    .click();
   const boton = alLado(page).getByRole("button", {
     name: texto("talento.postulante.me_interesa"),
   });
@@ -389,7 +442,10 @@ test("RF-TAL-12: si se pasa a otra ficha y la respuesta no entra, se dice, y no 
     await r.fulfill({ status: 409, json: { clave: "talento.errores.postulacion_cambio" } });
   });
   await boton.click();
-  await page.locator(`a[href="${fichaDe(estaVezNo.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(estaVezNo.id)}"]`)
+    .first()
+    .click();
   await expect(alLado(page).getByText(estaVezNo.persona.name)).toBeVisible();
   const antes = leidas.length;
   soltar();
@@ -419,7 +475,10 @@ test("RF-TAL-12: responder y pasar a otra ficha pone al día la fila sin volver 
   await alLado(page)
     .getByRole("button", { name: texto("talento.postulante.me_interesa") })
     .click();
-  await page.locator(`a[href="${fichaDe(estaVezNo.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(estaVezNo.id)}"]`)
+    .first()
+    .click();
   await expect(alLado(page).getByText(estaVezNo.persona.name)).toBeVisible();
   const antes = leidas.length;
   await expect(
@@ -478,7 +537,10 @@ test("RF-TAL-09, RF-TAL-21: la que retira su postulación sale de la lista al vo
   await suya.context().close();
 
   // La dueña responde a otra: la lista se vuelve a leer.
-  await page.locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`).click();
+  await page
+    .locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`)
+    .first()
+    .click();
   await alLado(page)
     .getByRole("button", { name: texto("talento.postulante.para_la_proxima") })
     .click();

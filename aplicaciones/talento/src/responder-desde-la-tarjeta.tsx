@@ -122,19 +122,24 @@ export function ResponderDesdeLaTarjeta({
   const yaSalio = useRef(false);
   const sigueIgual = seguimiento !== null && !cambio(fila, seguimiento);
   const elToque = pasos.find((p) => p.toque === toque);
-  useEffect(() => {
-    if (!elToque || !sigueIgual || yaSalio.current) return;
-    yaSalio.current = true;
-    tocar(elToque.toque);
-  });
+  // Con motivo, o con una entrevista que se cancela, se pregunta antes de que salga.
+  const pregunta =
+    elToque?.requiereMotivo === true || enPie(seguimiento?.entrevista?.situacion) !== null;
   // Hay algo que mostrar o que preguntar. Una vez abierto, sigue abierto hasta que se cierra.
   const hayQueVerlo =
     toque === null ||
     preguntando ||
     error !== null ||
-    (leido !== null && (!leido.ok || !sigueIgual || !elToque || elToque.requiereMotivo));
+    (leido !== null && (!leido.ok || !sigueIgual || !elToque || pregunta));
   const [aLaVista, setALaVista] = useState(hayQueVerlo);
   if (hayQueVerlo && !aLaVista) setALaVista(true);
+  useEffect(() => {
+    if (!elToque || !sigueIgual || yaSalio.current) return;
+    // Primero el diálogo y después su pregunta: al revés, quedaría tapada por él y no se podría contestar.
+    if (pregunta && !aLaVista) return;
+    yaSalio.current = true;
+    tocar(elToque.toque);
+  });
   // Lo que se tocó pudo irse con lo que llegó: el foco vuelve al título del diálogo, no a la página (EX-18).
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {

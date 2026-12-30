@@ -18,23 +18,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("RF-TAL-49: cómo se ve Postulantes", () => {
-  it("RF-TAL-49: de fábrica, en lista; lo elegido sigue al volver a entrar", async () => {
+  it("RF-TAL-49: de fábrica, en columnas, como la maqueta; lo elegido sigue al volver a entrar", async () => {
     const antes = await alAbrir();
-    expect(antes.vistaElegida()).toBe("lista");
-    antes.recordarVista("columnas");
-    expect((await alAbrir()).vistaElegida()).toBe("columnas");
+    expect(antes.vistaElegida()).toBe("columnas");
+    antes.recordarVista("lista");
+    expect((await alAbrir()).vistaElegida()).toBe("lista");
   });
 
   it("RF-TAL-49: lo que no es una vista no vale, y sin poder guardar dura lo que la página", async () => {
     guardado.set(CLAVE_DE_LA_VISTA, "mosaico");
-    expect((await alAbrir()).vistaElegida()).toBe("lista");
+    expect((await alAbrir()).vistaElegida()).toBe("columnas");
     const falla = () => {
       throw new Error("sin permiso");
     };
     vi.stubGlobal("localStorage", { getItem: falla, setItem: falla });
     const sinGuardar = await alAbrir();
-    expect(sinGuardar.vistaElegida()).toBe("lista");
-    sinGuardar.recordarVista("columnas");
     expect(sinGuardar.vistaElegida()).toBe("columnas");
+    sinGuardar.recordarVista("lista");
+    expect(sinGuardar.vistaElegida()).toBe("lista");
   });
 });

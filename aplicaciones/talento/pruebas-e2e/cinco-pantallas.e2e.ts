@@ -48,6 +48,7 @@ import {
   sembrarEscenario,
 } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { prefiereLaLista } from "./postulantes-simulados.ts";
 import { revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
 
 const ELENCO: ElencoDelEscenario = {
@@ -573,12 +574,20 @@ test.describe("Quienes postulan", () => {
     filas(page).filter({ has: page.locator(`a[href^="${fichaDe("")}"]`) });
   const columna = (page: Page, name: string) =>
     page.getByRole("columnheader", { name, exact: true });
+  /** En el teléfono no hay tabla: una tarjeta por postulación. */
+  const tarjetas = (page: Page) =>
+    page
+      .getByRole("list", { name: texto("talento.postulantes.etapa.todas"), exact: true })
+      .locator(":scope > li");
 
   /**
    * Las cuatro postulaciones del escenario, como las ve la dueña, y dos cosas que el escenario no trae: una suya, de
    * antes de sumarse al negocio, y otra página por pedir. Devuelve lo que se pide a /leer, que gasta una lectura.
    */
   async function abrir(page: Page) {
+    // Con todas en la lista, que es lo que se mide aquí; las columnas, en postulantes-por-etapa.e2e.ts.
+    await prefiereLaLista(page);
+    await page.setViewportSize({ width: COMPUTADORA, height: 900 });
     await entrarComo(page, e.duena);
     const leidas: string[] = [];
     page.on("request", (p) => {
@@ -608,9 +617,7 @@ test.describe("Quienes postulan", () => {
       },
     );
     await page.goto(`/avisos/${e.aviso}/postulaciones`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      texto("talento.postulantes.titulo"),
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(e.puesto);
     await expect(filas(page)).toHaveCount(5);
     await expect(seAbren(page)).toHaveCount(4);
     return leidas;
@@ -629,8 +636,21 @@ test.describe("Quienes postulan", () => {
     expect(await loQueNoCabeAlDoble(page)).toEqual([]);
     for (const ancho of [COMPUTADORA, TELEFONO]) {
       await aLoAncho(page, ancho);
-      expect(await dondeNoSeToca(seAbren(page), "la postulación")).toEqual([]);
-      expect((await medir(page)).sueltos, "ningún enlace suelto subrayado").toEqual([]);
+      if (ancho === COMPUTADORA)
+        expect(await dondeNoSeToca(seAbren(page), "la postulación")).toEqual([]);
+      else await expect(tarjetas(page)).toHaveCount(5);
+      // «Cerrar aviso», y en el teléfono el título de cada tarjeta, van sueltos y sin ícono: se subrayan, como en
+      // la maqueta (EX-18).
+      const titulos =
+        ancho === TELEFONO
+          ? await tarjetas(page).evaluateAll((ts) =>
+              ts.map((x) => x.querySelector("a")?.textContent),
+            )
+          : [];
+      const otros = (await medir(page)).sueltos.filter((x) => !titulos.includes(x));
+      expect(otros, "ningún otro enlace suelto subrayado").toEqual([
+        texto("talento.postulantes.cerrar_aviso"),
+      ]);
     }
     await cumpleLoComun(page, "Quienes postulan");
     expect(leidas, "ninguna lectura sin tocar «Abrir»").toEqual([]);
@@ -651,13 +671,21 @@ test.describe("Quienes postulan", () => {
     const { faltas, pide, suma } = apuntes();
 
     await aLoAncho(page, COMPUTADORA);
+    // Su encabezado es el del aviso, como en la maqueta: el puesto, su sueldo, compartirlo y cerrarlo.
     suma(
-      await leFaltaALaPortada(page, {
-        tamano: "baja",
-        dice: [texto("talento.postulantes.titulo"), e.puesto],
-        volver: { texto: texto("talento.postulantes.volver"), href: `/avisos/${e.aviso}` },
-      }),
+      await leFaltaParaDiscreto(
+        page.getByRole("link", { name: texto("talento.postulantes.a_mis_avisos") }).last(),
+        "Mis avisos",
+      ),
     );
+    pide((await page.locator("[data-portada]").count()) === 0, "todavía lleva la portada oscura");
+    for (const clave of ["compartir", "cerrar_aviso"])
+      pide(
+        (await page
+          .getByRole("link", { name: texto(`talento.postulantes.${clave}`), exact: true })
+          .count()) === 1,
+        `falta «${texto(`talento.postulantes.${clave}`)}»`,
+      );
     suma(sinAnchos(await medir(page)));
     pide(
       (await page.getByRole("button", { name: "Ver más postulaciones", exact: true }).count()) ===
@@ -704,36 +732,44 @@ test.describe("Quienes postulan", () => {
       "«Para la próxima» lleva el ícono de lo que está pendiente",
     );
 
-    // En el teléfono, una fila por postulación, de borde a borde y sin los títulos de las columnas (EX-29).
+    // En el teléfono, una tarjeta por postulación, todas del mismo ancho y sin los títulos de las columnas.
     await aLoAncho(page, TELEFONO);
     for (const c of COLUMNAS)
       pide((await cajasDe(columna(page, c))).length === 0, `a 375 todavía se ve la columna «${c}»`);
+    const cajas = await cajasDe(tarjetas(page));
+    pide(cajas.length === 5, `a 375 hay ${cajas.length} tarjetas y no 5`);
     pide(
-      (await cajasDe(filas(page))).every((f) => f.izquierda <= 1 && f.derecha >= TELEFONO - 1),
-      "a 375 las postulaciones no van de borde a borde",
+      new Set(cajas.map((c) => `${c.izquierda} ${c.derecha}`)).size === 1 &&
+        cajas.every((c) => c.izquierda > 0 && c.derecha < TELEFONO),
+      "a 375 las tarjetas no van con el margen de la página",
     );
     expect(leidas, "ninguna lectura sin tocar «Abrir»").toEqual([]);
 
     expect(faltas).toEqual([]);
   });
 
-  test("EX-19, EX-29, RF-TAL-10: cuándo se abrió dice el día, con el nombre de su columna en las filas, y la fila se ve tocable", async ({
+  test("EX-19, EX-29, RF-TAL-10: cuándo se abrió dice el día, y en el teléfono cada tarjeta dice cómo se abre", async ({
     page,
   }) => {
     await abrir(page);
     const { paraLaProxima, enviada } = e.postulaciones;
-    const COLUMNA = "Abierta por primera vez";
     await aLoAncho(page, COMPUTADORA);
     // Después de esa va la de «Responder» (R41), vacía en la que ya no tiene respuestas.
     const celdas = filaDe(page, paraLaProxima.id).getByRole("cell");
     await expect(celdas.nth(1)).toHaveText(/Hoy$/);
     await expect(page.locator("main")).not.toContainText("La abrió");
     await aLoAncho(page, TELEFONO);
-    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
-    for (const fila of [filaDe(page, enviada.id), laSuya])
-      await expect(fila.getByText(COLUMNA, { exact: true })).toBeVisible();
-    await expect(filaDe(page, enviada.id).locator('a svg[data-icono="ir"]')).toBeVisible();
-    await expect(laSuya.locator('svg[data-icono="ir"]')).toHaveCount(0);
+    const de = (id: string) =>
+      tarjetas(page).filter({ has: page.locator(`a[href="${fichaDe(id)}"]`) });
+    await expect(
+      de(enviada.id).getByText(texto("talento.postulantes.abrir"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      de(paraLaProxima.id).getByText(texto("talento.postulantes.ver_ficha"), { exact: true }),
+    ).toBeVisible();
+    const laSuya = tarjetas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    await expect(laSuya).toHaveCount(1);
+    await expect(laSuya.getByRole("link")).toHaveCount(0);
   });
 
   /** En cuántos renglones se dibuja el texto de lo que se le dé, y dónde empieza a la izquierda. */
@@ -768,14 +804,18 @@ test.describe("Quienes postulan", () => {
   }) => {
     await abrir(page);
     await aLoAncho(page, TELEFONO);
-    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
-    const nota = page
-      .locator("main [role=cell]")
-      .filter({ hasText: texto("talento.postulantes.es_suya_texto") });
-    const margen = (await dibujo(filaDe(page, e.postulaciones.enviada.id).getByRole("rowheader")))
-      .izquierda;
-    expect(margen, "las demás filas no van pegadas al borde").toBeGreaterThan(0);
-    expect((await dibujo(laSuya.getByRole("rowheader"))).izquierda, "la suya").toBe(margen);
+    // Su título y su nota, contra el título y los datos de la de otra persona.
+    const laSuya = tarjetas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    const otra = tarjetas(page).filter({
+      has: page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`),
+    });
+    const titulo = (t: Locator) => t.getByText(/^Postulación de hoy$/).first();
+    const margen = (await dibujo(otra.getByText(/^Espera su respuesta/))).izquierda;
+    expect(margen, "las demás tarjetas no van pegadas al borde").toBeGreaterThan(0);
+    expect((await dibujo(titulo(laSuya))).izquierda, "la suya").toBe(
+      (await dibujo(titulo(otra))).izquierda,
+    );
+    const nota = laSuya.getByText(texto("talento.postulantes.es_suya_texto"));
     expect((await dibujo(nota)).izquierda, "su nota").toBe(margen);
   });
 });

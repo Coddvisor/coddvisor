@@ -341,3 +341,7 @@ export const otraPersonaRespondio = (toque: string) => (r: Route, p: Postulante)
   responderle(p, toque);
   return problema(r, 409, "talento.errores.postulacion_cambio");
 };
+
+/** La computadora abre Postulantes en columnas; quien eligió la lista, en este navegador, la encuentra así. */
+export const prefiereLaLista = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("coddvisor.talento.postulantes", "lista"));

@@ -973,7 +973,7 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
       abiertaEn: new Date().toISOString(),
       entrevista: loSeguido ? (e && e.situacion !== "olvidada" ? e : null) : undefined,
       nombre: abierta.copia?.nombre ?? null,
-      pasos: abierta.pasos,
+      pasos: loSeguido?.pasos ?? abierta.pasos,
       distrito: abierta.copia?.distrito ?? null,
       experiencia: abierta.copia?.aniosDeExperiencia ?? null,
     });

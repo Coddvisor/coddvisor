@@ -11,6 +11,7 @@ import {
   cuantasSon,
   etapasALaVista,
   filasCargadas,
+  type LoAnotado,
   leerHastaDondeEstaba,
   NOMBRE_DE_LA_ETAPA,
   nadiePostulo,
@@ -88,16 +89,25 @@ describe("RF-TAL-49: las etapas de Postulantes", () => {
       abiertaEn: "2026-12-03T10:00:00Z",
       entrevista: null,
       nombre: "Carlos Mendoza",
-      sePuedeResponder: true,
-    } as const;
+      distrito: "Los Olivos, Lima",
+      experiencia: "De 1 a 3 años",
+      pasos: [{ toque: "me_interesa", requiereMotivo: false }],
+    } satisfies LoAnotado;
     const con = conLoAnotado(l, abierta);
     expect(con.etapas?.[0]?.filas).toMatchObject([
-      { id: "a", nombre: "Carlos Mendoza", sePuedeResponder: true },
+      {
+        id: "a",
+        nombre: "Carlos Mendoza",
+        distrito: "Los Olivos, Lima",
+        experiencia: "De 1 a 3 años",
+        sePuedeResponder: true,
+        pasos: [{ toque: "me_interesa" }],
+      },
       { id: "b", nombre: null, sePuedeResponder: false },
     ]);
     expect(cambioDeEtapa(l, abierta)).toBe(false);
     // Lo que sí la cambia se vuelve a pedir: la web no adivina la etapa.
-    const respondida = { ...abierta, situacion: "me_interesa" } as const;
+    const respondida: LoAnotado = { ...abierta, situacion: "me_interesa" };
     expect(cambioDeEtapa(l, respondida)).toBe(true);
     expect(ids(conLoAnotado(l, respondida), "nuevos")).toEqual(["a", "b"]);
     expect(cambioDeEtapa(l, { ...respondida, id: "otra" })).toBe(false);

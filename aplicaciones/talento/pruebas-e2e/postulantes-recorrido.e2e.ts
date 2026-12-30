@@ -63,10 +63,8 @@ test("RF-TAL-49, RF-TAL-10, RF-TAL-12, EX-22: Rosa abre a una nueva, le responde
     .getByRole("link", { name: t("talento.postulantes.titulo") })
     .click();
   await expect(page).toHaveURL(new RegExp(`/avisos/${e.aviso}/postulaciones$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("talento.postulantes.titulo"));
-  await page
-    .getByRole("radio", { name: t("talento.postulantes.vista.columnas") })
-    .check({ force: true });
+  // El título es el puesto, y abre en columnas, como la maqueta.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(e.puesto);
   // Quien retiró su postulación no está en ninguna.
   for (const [clave, n] of [
     ["nuevos", 1],
@@ -83,7 +81,7 @@ test("RF-TAL-49, RF-TAL-10, RF-TAL-12, EX-22: Rosa abre a una nueva, le responde
   expect(leidas).toEqual([]);
 
   // La abre con el teclado; al cerrarla, su tarjeta ya dice quién es y sigue en Nuevos.
-  const tarjeta = columna(page, "nuevos").getByRole("link");
+  const tarjeta = columna(page, "nuevos").getByRole("link").first();
   await tarjeta.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog").getByText(enviada.persona.name)).toBeVisible();
@@ -92,18 +90,17 @@ test("RF-TAL-49, RF-TAL-10, RF-TAL-12, EX-22: Rosa abre a una nueva, le responde
   await cuantas(page, "nuevos", 1);
   expect(leidas).toHaveLength(1);
 
-  // Desde la tarjeta: «Responder» y «Me interesa».
+  // Desde la tarjeta, un solo toque: «Me interesa».
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", {
-      name: t("talento.postulantes.responder_a", { nombre: enviada.persona.name }),
+      name: t("talento.postulantes.toque_a", {
+        toque: t("talento.postulante.me_interesa"),
+        nombre: enviada.persona.name,
+      }),
     }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: t("talento.postulante.me_interesa") })
-    .press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(columna(page, "me_interesan")).toContainText(enviada.persona.name);
   await cuantas(page, "nuevos", 0);
@@ -124,7 +121,7 @@ test("RF-TAL-49, RF-TAL-10, RF-TAL-21: después, en el celular, la encuentra por
   await pestana("me_interesan").click();
   const { enviada } = e.postulaciones;
   await expect(
-    page.getByRole("tabpanel").getByRole("link", { name: enviada.persona.name }),
+    page.getByRole("tabpanel").getByRole("link", { name: enviada.persona.name, exact: true }),
   ).toBeVisible();
   expect(leidas).toEqual([]);
   // Lo que dice el servidor: las cantidades de las etapas suman la lista.

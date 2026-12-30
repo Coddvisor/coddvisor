@@ -44,8 +44,8 @@ describe("EX-17: las clases de cada receta no cambian", () => {
     assert.deepStrictEqual(Object.keys(congeladas).sort(), Object.keys(deHoy).sort());
     const variantes = Object.values(deHoy).reduce((n, v) => n + Object.keys(v).length, 0);
     assert.isAtLeast(variantes, 300);
-    // El botón, en sus cuatro intenciones y sus dos anchos.
-    assert.lengthOf(Object.keys(deHoy.boton ?? {}), 8);
+    // El botón, en sus siete intenciones y sus dos anchos.
+    assert.lengthOf(Object.keys(deHoy.boton ?? {}), 14);
     // Una variante que solo se enciende también se congela apagada.
     assert.property(deHoy.parrafo, "tono=normal");
     assert.property(deHoy.parrafo, "conIcono=true tono=normal");
