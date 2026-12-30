@@ -5,7 +5,7 @@ import { Marco, Pagina } from "@coddvisor/ui-web";
 import { useState } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
-import { enlacesDelPie, FraseDelPie, HUECOS, type TextosDelPie } from "../piezas/pie.tsx";
+import { enlacesDelPie, FraseDelPie, HUECOS, type TextosDelPie } from "../pie.tsx";
 import { useElCv } from "./el-cv.ts";
 import { useGuardado } from "./guardado.ts";
 import { AvisoDelCambio } from "./guardar.tsx";

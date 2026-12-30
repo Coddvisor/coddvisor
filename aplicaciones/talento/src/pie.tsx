@@ -1,8 +1,9 @@
 // El pie de Talento (RF-TAL-66, RF-TAL-19): qué es y de quién es parte, y sus enlaces. Lo comparten la web y el CV a
-// toques, que se arma aparte y trae su propio catálogo: por eso los textos llegan escritos.
+// toques, que se arma aparte y trae su propio catálogo: por eso los textos llegan escritos, y aquí no entran el
+// catálogo, el enrutador ni nada más de la web (.dependency-cruiser.cjs).
 import { type EnlaceDelPieDelMarco, EnlaceEnFrase, IconoLibro, Resaltado } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
-import { MARCA_DE_PRIVACIDAD } from "../../paginas-legales/marca.ts";
+import { MARCA_DE_PRIVACIDAD } from "../paginas-legales/marca.ts";
 
 /** Lo que va en los huecos de la frase del catálogo, para partirla ahí. */
 export const HUECOS = { producto: "[producto]", empresa: "[empresa]" } as const;

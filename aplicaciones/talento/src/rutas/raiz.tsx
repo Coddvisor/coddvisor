@@ -57,7 +57,7 @@ import {
 import { NOVEDADES } from "../mis-novedades.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES, veSuEquipo } from "../negocio.ts";
 import { loQueDiceLaCampana, useNumeroDeNovedades } from "../numero-de-novedades.ts";
-import { enlacesDelPie, FraseDelPie, HUECOS, type TextosDelPie } from "../piezas/pie.tsx";
+import { enlacesDelPie, FraseDelPie, HUECOS, type TextosDelPie } from "../pie.tsx";
 
 const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   avisos: <IconoBuscar />,
