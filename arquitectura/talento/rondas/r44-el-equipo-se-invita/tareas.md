@@ -155,9 +155,7 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   sin cuenta que vuelve con error, vencida, cancelada y usada. (hecha por FA, 2026-12-30)
 - [x] T43 La accesibilidad y `revisor-de-pantallas`. Necesita: T39, T40, T41, T42.
   Cumple: RF-TAL-52, RNF-USA-01. Hecho cuando: axe pasa a 375 y a 1280 px, en claro
-  y en oscuro. FA aprobó las pantallas el
-  30-dic-2026, y el mismo diseño quedó en la maqueta que manda, `prototipos/talento/equipo.js`, en lugar de «Quién lo
-  ve». (hecha por FA, 2026-12-30)
+  y en oscuro. (hecha por FA, 2026-12-30)
 
 ## Solicitud 4: encender
 
