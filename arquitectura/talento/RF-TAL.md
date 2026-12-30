@@ -425,7 +425,10 @@ reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
-También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
+Con el primer aviso ya aprobado, si una empresa suma un local o cambia la
+dirección, el distrito, la ubicación o la referencia de uno, el equipo lo mira en un caso aparte y
+dice si vale; el aviso no espera (RF-TAL-60). (Cambio del 29-dic-2026, R53,
+decidido por FA: antes, la dirección se miraba solo con el primer aviso.) También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
 aprobar por la fundadora.) El caso del primer aviso de una empresa muestra, al
 lado del nombre escrito, su RUC y la razón social del padrón (RF-TAL-04), y no
 se aprueba antes de que la carga del padrón la mire; si la miró y no la pudo
@@ -965,7 +968,8 @@ fuera de la base, y restaurar una copia no termina hasta volver a olvidar a
 quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.) Si
 quien lo pide es la única persona de su negocio, puede pedir además que se borre
 la dirección de sus locales: sus avisos se cierran, se vacían la calle, el
-distrito, el código del distrito y el nombre de cada local, que queda eliminado
+distrito, el código del distrito, el nombre, la referencia, el punto y la zona de
+cada local (los tres últimos, desde el 29-dic-2026, R53), que queda eliminado
 con el día en que se olvidó, y ninguna pantalla muestra la dirección guardada
 del local. Los avisos ya cerrados guardan su distrito solo para quien postuló,
 sin mostrarlo al público, y sus enlaces siguen abriendo. Se vacían también las
@@ -1003,7 +1007,9 @@ direcciones que dejó de dar por verificadas (RF-TAL-14); y cancela las
 invitaciones pendientes. (Cambio del 29-dic-2026, R21, decidido por FA: antes,
 un aviso retirado después de la copia volvía a la vista, el negocio volvía a
 leer a quienes postularon, y una dirección que el equipo ya no daba por buena
-volvía a servir para la primera entrevista.) La lista no guarda por qué se retiró un aviso: al
+volvía a servir para la primera entrevista.) Tampoco vuelve a publicarse la zona de un
+local cuya ubicación se quitó, o que se corrigió a «en una casa», después de la
+copia. (Cambio del 29-dic-2026, R53, aprobado por FA.) La lista no guarda por qué se retiró un aviso: al
 restaurar, el negocio lee que el equipo ya lo había retirado. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
 identificador, su tipo y su día, y quien se dio de baja no recupera su
@@ -2045,10 +2051,11 @@ Ola: 5
 
 **La regla.** Un negocio tiene uno o varios locales, cada uno con su nombre, su
 dirección y su distrito. Quien administra todo el negocio los ve, suma,
-corrige, quita y vuelve a activar en «Sus locales». Un negocio queda sin
+corrige, quita y vuelve a activar en Mi negocio. (Cambio del 29-dic-2026, R53,
+decidido por FA: antes, en una página aparte, «Sus locales».) Un negocio queda sin
 locales en un solo caso: cuando su única persona pide que la olviden y borra la
 dirección de sus locales (RF-TAL-16). Entonces no publica ningún aviso hasta
-sumar uno, y lo suma en «Sus locales». En todo lo demás, quitar el último local
+sumar uno, y lo suma en Mi negocio. En todo lo demás, quitar el último local
 activo sigue prohibido. (Cambio del 21-dic-2026, R21, decidido por la
 fundadora: antes, un negocio tenía siempre al menos un local.) El distrito se
 elige de la lista oficial del país, no se escribe, y donde se muestra va con su
@@ -3801,3 +3808,90 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
   su menú.
 - Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
   oscuro, es oscuro y se lee.
+
+## RF-TAL-60 El local y la zona que ve el público
+
+Ola: 5
+
+**La regla.** Quien administra todo el negocio dice en Mi negocio cómo es cada
+local (a la calle; dentro de un mercado, galería o centro comercial; en una casa
+o departamento) y puede dejar una referencia y su ubicación, que se pega como un
+enlace largo de Google Maps o dos coordenadas. Lo que se pega se lee en Talento,
+sin preguntarle a nadie de fuera.
+
+De la ubicación sale la zona: un círculo que contiene el local. El centro no es
+el local, y ningún lugar del círculo es más probable que otro. La zona no cambia
+con cada visita, ni mientras el local siga dentro de ella, ni al quitar y volver
+a poner la misma ubicación. El público la ve en la página del aviso, dibujada, y
+puede abrirla en Google Maps, centrada en la zona. Nunca viajan a quien solo mira
+la dirección, la referencia, el punto ni a cuánto queda del centro. La lista de
+avisos no trae la zona.
+
+Un local en una casa, con RUC de empresa, lleva un círculo más grande. Con RUC de
+persona, o si todavía no se sabe de quién es el RUC, no lleva zona: el público lee
+el distrito y que el negocio funciona en una casa.
+
+La referencia y el punto los ve quien aceptó una entrevista en ese local, con las
+mismas reglas que la dirección (RF-TAL-11 y RF-TAL-14); en la primera entrevista,
+solo si el equipo ya los miró. Una ubicación ya puesta no se mueve con una
+entrevista en el local que aún no pasó, como la dirección (RF-TAL-32); ponerla por
+primera vez, quitarla, y corregir la referencia o el tipo, sí se puede. Si un
+negocio con RUC de empresa, con su primer aviso ya aprobado, suma un local o cambia
+la dirección, el distrito, la ubicación o la referencia de uno, entra a la cola del
+equipo, que dice si vale, con un motivo si no (RF-TAL-06). El negocio lee en ese
+local cómo va y, si no valió, por qué. Olvidar el local los borra, también en sus avisos y al
+restaurar una copia (RF-TAL-16). (Escrito el 29-dic-2026 con R53, aprobado por
+FA.)
+
+**De fábrica.** Los tres tipos de local, con los metros de su círculo (300, 300 y
+600), los límites del país, con su fuente, para rechazar un punto que cae fuera, y, con
+fecha, cuántas zonas nuevas puede pedir un local por día (20).
+
+**Casos que cubre su prueba:**
+
+- Dado un local a la calle con su ubicación, cuando cualquiera abre un aviso de
+  ese local, entonces recibe un centro y 300 m, el local está dentro y nada de la
+  respuesta trae el punto, la dirección, la referencia ni la distancia.
+- Dado muchos locales con la misma ubicación, entonces el lugar del punto dentro
+  de su círculo se reparte por todo el círculo, no en un anillo.
+- Dado un local con su zona, cuando la ubicación se quita y se vuelve a poner
+  igual, se corrige sin salir del círculo, o se prueba otra sin guardarla, entonces
+  la zona es la misma.
+- Dado un local que pasa de un círculo de 300 m a uno de 600, entonces el grande
+  contiene entero al chico.
+- Dado un local en una casa con RUC de empresa, entonces el círculo es de 600 m;
+  con RUC de persona o sin revisar, no hay zona y el aviso dice que funciona en
+  una casa.
+- Dado un negocio cuya consulta del RUC pasa a decir que es de una persona, con su
+  local en una casa, entonces la zona deja de verse en sus avisos.
+- Dado un local sin ubicación, entonces el aviso dice el distrito, sin dibujo.
+- Dado un enlace corto, un texto sin coordenadas o un punto fuera del país,
+  entonces no se guarda, y la pantalla dice por qué y cómo conseguirlo.
+- Dado una entrevista en el local que aún no pasó, cuando se intenta mover la
+  ubicación, entonces se rechaza y se dice por qué; ponerla por primera vez,
+  quitarla, y cambiar la referencia, el tipo o el nombre sí se puede.
+- Dado una entrevista en el local aceptada, entonces la persona ve la referencia y
+  el punto; propuesta, por llamada, cancelada o con la dirección por revisar, no.
+- Dado una ubicación corregida, entonces los avisos a la vista muestran la zona de
+  ahora sin gastar una publicación.
+- Dado un local olvidado, entonces no queda su referencia, su punto ni su zona,
+  tampoco en sus avisos ni después de restaurar una copia.
+- Dado un encargado o un vendedor, entonces lee sus locales sin poder cambiarlos,
+  y si lo intenta, se rechaza; un local de otro negocio responde 404.
+- Dado dos personas que corrigen el mismo local, entonces la segunda no pisa a la
+  primera, lee que cambió y no pierde lo escrito.
+- Dado que lo del local no pasa, cuando se guardan los cambios, entonces la ficha
+  tampoco se guarda, el error sale en su campo y lo escrito sigue.
+- Dado un local sin tipo elegido, entonces no hay zona, aunque tenga ubicación.
+- Dado una primera entrevista aceptada en el local con un punto que el equipo no
+  miró, entonces la persona ve la dirección y no el punto ni la referencia.
+- Dado un negocio con RUC de empresa ya aprobado que cambia su dirección, entonces
+  el equipo lo ve en su cola; si dice que vale, la primera entrevista puede volver
+  a ser en el local. Si el local cambió mientras lo leía, no se aprueba.
+- Dado un negocio con RUC de empresa ya aprobado que suma un local, entonces
+  también entra a la cola.
+- Dado un local que el equipo dijo que no vale, entonces el negocio lee el motivo
+  en ese local, y al corregirlo vuelve a la cola.
+- Dado un negocio con RUC de persona que cambia su dirección, entonces no hay caso.
+- Dado una ubicación quitada, o un local corregido a «en una casa», después de la
+  última copia, cuando se restaura esa copia, entonces la zona no se publica.
