@@ -7,7 +7,11 @@
 // RUC, que el negocio baja con su clave y que Talento revisa en el servidor),
 // llegará con su propio requerimiento y esta prueba se ajustará a la vista.
 import { assert, describe, it } from "vitest";
-import { todas } from "../publico.ts";
+import { todas as delCv } from "../cv.ts";
+import { todas as deLaWeb } from "../publico.ts";
+
+/** Los de la web y los del CV a toques, que es una página aparte con su propia entrada (R17). */
+const todas = () => ({ ...deLaWeb(), ...delCv() });
 
 /** Sin tildes y en minúsculas: «Selfie» y «CLAVE SOL» se leen igual que «selfie» y «clave sol». */
 const llano = (texto: string) =>
@@ -56,12 +60,16 @@ function loQuePide(texto: string): string[] {
 
 /**
  * Las únicas frases que nombran el DNI: lo hacen para decir lo contrario, que
- * la persona no lo comparta o que el negocio no lo pida. Cada una dice con qué
- * empieza para que la excepción no valga para otra frase que la reemplace.
+ * la persona no lo comparta, que el negocio no lo pida o que su CV no lo lleva.
+ * Cada una dice lo que no puede cambiar, para que la excepción no valga para
+ * otra frase que la reemplace.
  */
 const ADVERTENCIAS_DEL_DNI: Record<string, RegExp> = {
   "talento.conversacion.aviso_datos": /^No comparta su DNI/,
   "talento.conversacion.aviso_datos_negocio": /^No pida el DNI/,
+  "talento.cv.consejo": /No ponga salud, religión ni su DNI\.$/,
+  "talento.cv.inicio.no_lleva": /^No lleva foto, edad ni DNI/,
+  "talento.cv.listo.ayuda": /sin foto, edad ni DNI\./,
 };
 
 describe("RNF-SEG-07: Talento no pide la clave del negocio ni el DNI para probar quién publica", () => {
@@ -85,10 +93,10 @@ describe("RNF-SEG-07: Talento no pide la clave del negocio ni el DNI para probar
 
   it("RNF-SEG-07: lo único que nombra el DNI es la advertencia de que nadie lo comparta ni lo pida", () => {
     const catalogo = todas();
-    for (const [clave, empieza] of Object.entries(ADVERTENCIAS_DEL_DNI)) {
+    for (const [clave, dice] of Object.entries(ADVERTENCIAS_DEL_DNI)) {
       const frase = catalogo[clave];
       assert.isDefined(frase, `${clave} ya no existe: quite su excepción`);
-      assert.match(frase ?? "", empieza, clave);
+      assert.match(frase ?? "", dice, clave);
       assert.deepStrictEqual(loQuePide(frase ?? ""), ["el DNI o un documento de identidad"], clave);
     }
     // Y ninguna otra frase que lee la persona en Talento lo nombra.

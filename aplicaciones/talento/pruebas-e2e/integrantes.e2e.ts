@@ -10,7 +10,7 @@
 // las de reportar.e2e.ts.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -135,7 +135,9 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
 
   // Desde sus avisos llega a su equipo: solo ella, sin invitaciones.
   await page.goto("/avisos");
-  await page.getByRole("link", { name: texto("talento.avisos.equipo") }).click();
+  // Su equipo va en el menú de la cuenta (R52).
+  await page.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
+  await page.getByRole("link", { name: texto("talento.integrantes.titulo") }).click();
   await expect(page).toHaveURL(/\/negocio\/equipo$/);
   await expect(
     page.getByRole("heading", { level: 1, name: texto("talento.integrantes.titulo") }),
@@ -281,7 +283,12 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(suya).toHaveURL(/\/avisos$/);
   await expect(suya.getByRole("row").filter({ hasText: avisoDelLocal })).toBeVisible();
   await expect(suya.getByRole("row").filter({ hasText: avisoDeLaCasa })).toHaveCount(0);
-  await expect(suya.getByRole("link", { name: texto("talento.avisos.equipo") })).toHaveCount(0);
+  await suya.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
+  await expect(suya.getByRole("link", { name: texto("talento.menu.mi_cuenta") })).toBeVisible();
+  await expect(suya.getByRole("link", { name: texto("talento.integrantes.titulo") })).toHaveCount(
+    0,
+  );
+  await suya.keyboard.press("Escape");
 
   // La dueña la ve en su equipo y la suspende.
   await page.reload();

@@ -3314,11 +3314,14 @@ Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
 pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
 negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
 de nacimiento, y lo que no llenó no se menciona. La copia lleva solo lo que dice
-la versión del consentimiento que la persona aceptó. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+la versión del consentimiento que la persona aceptó, y ese texto nombra el
+carné de sanidad y la licencia de conducir, que viajan con lo que sabe hacer. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
 del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
 Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
 esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45; lo
-aprobó FA.)
+aprobó FA. Cambio del 29-dic-2026, decidido por FA: el texto que se acepta nombra
+esos documentos, y con «Sin experiencia» no viaja lo que la persona escribió antes
+de sus trabajos.)
 
 **De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
 solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
@@ -3363,6 +3366,8 @@ que dura «Puedo empezar ya» (14).
   suyo y guarda todo lo demás.
 - Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
   completo sin trabajos anteriores, y si tenía alguno, no viaja en la copia.
+  Tampoco viaja lo que escribió antes sobre sus trabajos: lo sigue viendo en su
+  pantalla hasta que lo quite, y vuelve a viajar si cambia su respuesta.
 - Dado lo que una persona escribió en «Dónde trabajó antes» antes de este cambio,
   entonces lo ve y viaja en su copia, y cuando lo quita deja de viajar.
 - Dado una página abierta desde antes de este cambio, cuando guarda, entonces nada
@@ -3759,22 +3764,23 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 Ola: 5
 
 **La regla.** El menú de las iniciales lleva solo lo del lado de quien mira. El
-negocio: Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
+negocio: Mi negocio, Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
 perfil, Mi cuenta y Salir. Ninguno ofrece el otro lado. Quien tiene un negocio está
 del lado de su negocio al abrir Talento y en toda página que valga para los dos,
 también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
 cuenta pueda tener los dos, Mi cuenta lleva al final una fila para pasar al otro, solo
 para quien tiene negocio; lo elegido dura en esa pestaña del navegador y vale solo
-para esa cuenta. El panel tiene los colores de la página, no los de la cabecera. El
+para esa cuenta con ese negocio. El panel tiene los colores de la página, no los de la cabecera. El
 menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
-R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.)
+R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
+«Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)
 
 **De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
 
 **Casos que cubre su prueba:**
 
-- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Su
-  equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
+- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Mi
+  negocio, Su equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
 - Dado un encargado que no ve Su equipo, entonces su menú no lo lleva.
 - Dada una persona sin negocio, entonces lee Mi perfil, Mi cuenta y Salir, y nada de un
   negocio, tampoco en Mi cuenta el paso al otro lado.

@@ -72,13 +72,17 @@ export {
   ListaConBarras,
 } from "./Graficos.tsx";
 export {
+  IconoAjustes,
   IconoAlerta,
+  IconoBajar,
   IconoBandeja,
+  IconoBasura,
   IconoBillete,
   IconoBuscar,
   IconoCandado,
   IconoCasa,
   IconoCorrecto,
+  IconoCorregir,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -111,6 +115,7 @@ export {
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
 export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
+export { ListaDePuntos, type PropsDeLaListaDePuntos } from "./ListaDePuntos.tsx";
 export {
   ListaDeTareas,
   type PropsDeListaDeTareas,

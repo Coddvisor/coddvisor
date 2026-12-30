@@ -50,6 +50,10 @@ const NACIDAS_DESPUES = [
   // R34 (RF-TAL-17).
   "control.version_del_caso",
   "empleo.asunto_de_mensaje",
+  // R45 (RF-TAL-53 y RF-TAL-30).
+  "empleo.opcion_de_perfil",
+  "empleo.requisito",
+  "empleo.requisito_de_oficio",
   // R21 (RF-TAL-34).
   "empleo.terminos_aceptados",
   "empleo.terminos_aceptados_por_negocio",
