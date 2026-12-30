@@ -1,6 +1,7 @@
 // La página de un aviso (RF-TAL-07): se ve sin cuenta. Lo que muestra está en piezas/aviso.tsx.
 import { Pagina } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect } from "@tanstack/react-router";
+import { laVistaQueSigueEsUnaVuelta } from "../contador.ts";
 import { AvisoNoEsta } from "../estados.tsx";
 import { AvisoAbierto, leerAviso, PortadaDelAviso } from "../piezas/aviso.tsx";
 import { siguePostulando } from "../regreso.ts";
@@ -64,7 +65,9 @@ export const fichaDeAntes = createRoute({
   validateSearch: (s: Record<string, unknown>): { postular?: 1 } =>
     s.postular === 1 ? { postular: 1 } : {},
   beforeLoad: ({ params, search }) => {
-    if (search.postular === 1) siguePostulando(params.id);
+    if (search.postular !== 1) return;
+    siguePostulando(params.id);
+    laVistaQueSigueEsUnaVuelta();
   },
   loader: async ({ params }) => {
     const leido = await leerAviso(params.id);

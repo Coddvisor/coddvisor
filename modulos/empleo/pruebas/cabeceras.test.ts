@@ -119,6 +119,15 @@ describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
     assert.strictEqual(await r.text(), "");
   });
 
+  it("RF-TAL-61: contar una vista responde 204 sin cuerpo y sin guardarse, aunque no se cuente", async () => {
+    for (const id of [crypto.randomUUID(), "cocinero-lima-abc234", "x"]) {
+      const r = await s.pedir(`/api/talento/publico/avisos/${id}/vista`, null, { metodo: "POST" });
+      assert.strictEqual(r.status, 204, id);
+      assert.strictEqual(r.headers.get("cache-control"), "private, no-store");
+      assert.strictEqual(await r.text(), "");
+    }
+  });
+
   it("RF-TAL-07: lo privado del módulo no pide guardarse: sin cache-control, o «private, no-store»", async () => {
     // La app del servidor le pone «private, no-store» a todo lo que está fuera
     // de /api/talento/publico (aplicaciones/servidor); aquí se comprueba que el

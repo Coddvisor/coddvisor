@@ -1,11 +1,15 @@
 // El contador de visitas del navegador (RF-TAL-24; R13, fila O y decisión 2).
 // Después de pintar cada página, manda al servidor su tipo (portada, aviso…),
-// de dónde llegó y la marca del enlace, si la trae. Nunca quién visita ni qué
-// aviso: no usa cookies ni guarda nada en el navegador.
+// de dónde llegó y la marca del enlace, si la trae. Nunca quién visita; y con la
+// visita, tampoco qué aviso. No usa cookies ni guarda nada en el navegador.
 //
 // No cuenta una recarga, volver atrás o adelante, un navegador manejado por
 // un programa ni el panel del equipo. El servidor descarta además los robots
 // que se reconocen por su navegador y lo que no viene de la web real.
+//
+// Si lo que se abrió es un aviso, manda además una vista de ese aviso (RF-TAL-61), que solo lee su negocio. Va en otro
+// pedido, sin nada más que el aviso: juntos, el aviso, el origen y el equipo señalarían a alguien. Se cuenta igual que
+// la visita, y no cuenta quien está del lado de un negocio: eso lo sabe la web, y el servidor nunca se entera.
 //
 // Manda con fetch y keepalive, no con sendBeacon: la ruta recibe JSON, y
 // sendBeacon no manda ese tipo sin una consulta previa del navegador. Si mandar
@@ -83,6 +87,53 @@ export function visitaDe(a: Apertura): AnotarVisita | null {
   };
 }
 
+/** Las direcciones que abren un aviso: su página, por identificador o por la dirección que se comparte. */
+const DE_UN_AVISO = /^\/(?:trabajos|aviso)\/([^/]+)$/;
+/** La forma de una referencia: un identificador o las palabras y el código. Lo demás no es un aviso. */
+const REFERENCIA = /^[A-Za-z0-9-]{1,200}$/;
+
+/** El aviso que se abrió, como lo dice la dirección, o null si no fue un aviso o la apertura no se cuenta. */
+export function vistaDe(a: Apertura): string | null {
+  if (visitaDe(a) === null) return null;
+  const referencia =
+    a.ruta === "/"
+      ? new URLSearchParams(a.busqueda).get("aviso")
+      : (DE_UN_AVISO.exec(a.ruta)?.[1] ?? null);
+  return referencia !== null && REFERENCIA.test(referencia) ? referencia : null;
+}
+
+/** Lo que falta saber para contar una vista: de qué lado está quien mira, y a dónde se manda. */
+export interface CuentaDeVistas {
+  /** Si quien mira está del lado de un negocio. null: no se supo, y entonces no se cuenta. */
+  readonly delLadoDeUnNegocio: () => Promise<boolean | null> | boolean | null;
+  readonly enviar?: (referencia: string) => unknown | Promise<unknown>;
+}
+
+/** Manda la vista de un aviso, si se cuenta. Como la visita, lo que falle se traga. */
+export async function contarVista(
+  a: Apertura,
+  { delLadoDeUnNegocio, enviar = enviarVistaAlServidor }: CuentaDeVistas,
+): Promise<void> {
+  const referencia = vistaDe(a);
+  if (referencia === null) return;
+  try {
+    if ((await delLadoDeUnNegocio()) !== false) return;
+    await enviar(referencia);
+  } catch {
+    // La página ya se vio: no hay nada que hacer.
+  }
+}
+
+/** Manda la vista sin la cookie de la sesión ni la dirección de la página, igual que la visita. */
+export function enviarVistaAlServidor(referencia: string): Promise<unknown> {
+  return fetch(`/api/talento/publico/avisos/${referencia}/vista`, {
+    method: "POST",
+    keepalive: true,
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+  });
+}
+
 /**
  * Manda la visita de esta apertura, si se cuenta. Lo que falle al mandar se
  * traga: contar nunca rompe ni cambia la página.
@@ -147,6 +198,17 @@ export interface EnrutadorQueSeCuenta {
   subscribe(evento: "onResolved", cb: (e: { toLocation: Ubicacion }) => void): () => void;
 }
 
+/** Si el aviso que está por abrirse es una vuelta, no otra vista (RF-TAL-61). */
+let esUnaVuelta = false;
+
+/**
+ * La persona vuelve al aviso que ya había abierto, después de entrar o de completar su perfil para postular: esa
+ * apertura no es otra vista. Lo dice la ruta de vuelta, porque su dirección ya no lo dice al terminar de abrir.
+ */
+export function laVistaQueSigueEsUnaVuelta(): void {
+  esUnaVuelta = true;
+}
+
 /** La última página contada: una página no se cuenta dos veces aunque el efecto corra dos. */
 let ultimaContada: string | null = null;
 
@@ -160,6 +222,8 @@ let ultimaContada: string | null = null;
 export function seguirLasVisitas(
   router: EnrutadorQueSeCuenta,
   enviar: (v: AnotarVisita) => unknown = enviarAlServidor,
+  /** Sin esto, no se cuentan las vistas de cada aviso. */
+  vistas?: CuentaDeVistas,
 ): () => void {
   let navegacion: Navegacion = navegacionAlCargar();
   let referente = document.referrer;
@@ -177,7 +241,12 @@ export function seguirLasVisitas(
       navegacion,
       automatizado: navigator.webdriver === true,
     };
-    despuesDePintar(() => contarVisita(a, enviar));
+    const vuelta = esUnaVuelta;
+    esUnaVuelta = false;
+    despuesDePintar(() => {
+      contarVisita(a, enviar);
+      if (vistas && !vuelta) void contarVista(a, vistas);
+    });
     // Lo que sigue llega desde esta misma página.
     referente = location.href;
   };

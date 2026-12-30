@@ -112,6 +112,8 @@ export interface DependenciasDeEmpleo {
   readonly cabeceraDeLaIp: string;
   /** El freno por IP de las visitas, con el tope que da el entorno. */
   readonly frenoDeVisitas?: FrenoPorIp;
+  /** El de las vistas de cada aviso (RF-TAL-61): aparte, para que abrir avisos no gaste el de las visitas. */
+  readonly frenoDeVistas?: FrenoPorIp;
   /**
    * La web real cuyas visitas se cuentan (RF-TAL-24): su origen y el país
    * donde opera Talento, los dos del entorno. Sin ellos, o sin freno, no se
@@ -119,6 +121,13 @@ export interface DependenciasDeEmpleo {
    */
   readonly visitas?: { readonly origen: string; readonly pais?: string | undefined };
 }
+
+/** Lo que responde contar una visita o una vista, se haya contado o no. */
+const recibida = () =>
+  new Response(null, {
+    status: 204,
+    headers: { "cache-control": "private, no-store" },
+  }) as never;
 
 const LIMITE_PUBLICO = 20;
 const LIMITE_MAXIMO = 50;
@@ -266,6 +275,18 @@ const rutaVisitas = createRoute({
         "Recibida. No dice si se contó: un robot, una ráfaga o la base caída no se cuentan",
     },
     400: problema("Datos inválidos"),
+  },
+});
+const rutaVista = createRoute({
+  method: "post",
+  path: "/api/talento/publico/avisos/{id}/vista",
+  request: { params: ConReferencia },
+  responses: {
+    204: {
+      description:
+        "Recibida. No dice si se contó: un robot, una ráfaga, un aviso que no está a la vista o la base caída no se cuentan",
+    },
+    400: problema("La referencia no tiene la forma de un aviso"),
   },
 });
 const rutaMisAvisos = createRoute({
@@ -1150,11 +1171,6 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   // caída) se pierde en silencio.
   app.openapi(rutaVisitas, async (c) => {
     const { pagina, referente, marca } = c.req.valid("json");
-    const recibida = () =>
-      new Response(null, {
-        status: 204,
-        headers: { "cache-control": "private, no-store" },
-      }) as never;
     const web = d.visitas;
     const freno = d.frenoDeVisitas;
     if (!web?.pais || !freno || c.req.header("origin") !== web.origen) return recibida();
@@ -1184,6 +1200,33 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       });
     } catch {
       // Una visita que no se pudo anotar se pierde (RF-TAL-24).
+    }
+    return recibida();
+  });
+
+  // RF-TAL-61: cuántas veces se abrió un aviso, solo para su negocio. Va aparte de la visita: juntos, el aviso, la hora
+  // y el equipo señalarían a alguien. No mira la sesión ni recibe nada más que el aviso, y también responde siempre 204.
+  app.openapi(rutaVista, async (c) => {
+    const { id } = c.req.valid("param");
+    const web = d.visitas;
+    const freno = d.frenoDeVistas;
+    // Cuenta donde cuentan las visitas: en la web real.
+    if (!web?.pais || !freno || c.req.header("origin") !== web.origen) return recibida();
+    // La IP solo se usa aquí, en memoria: nunca se guarda ni se anota.
+    if (!freno.permitir(c.req.header(d.cabeceraDeLaIp) ?? null)) return recibida();
+    try {
+      await d.base.enTransaccion(async (tx) => {
+        // Como la visita: espera un candado a lo sumo 200 ms, también al buscar el aviso.
+        await tx.consultar("select pg_catalog.set_config('lock_timeout', '200ms', true)");
+        const aviso = await avisoDe(tx, id);
+        if (!aviso) return;
+        await tx.consultar("select empleo.anotar_vista_del_aviso($1, $2)", [
+          aviso,
+          c.req.header("user-agent") ?? "",
+        ]);
+      });
+    } catch {
+      // Una vista que no se pudo anotar se pierde (RF-TAL-61).
     }
     return recibida();
   });

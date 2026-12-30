@@ -42,7 +42,7 @@ export interface Escenario {
  */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
-  extra: Pick<DependenciasDelServidor, "ahora" | "frenoDeReportes" | "correo"> & {
+  extra: Pick<DependenciasDelServidor, "ahora" | "frenoDeReportes" | "frenoDeVistas" | "correo"> & {
     consultasDeVerdad?: boolean;
     entorno?: Parameters<typeof servidorEnPGlite>[0] extends infer P
       ? P extends { entorno?: infer E }

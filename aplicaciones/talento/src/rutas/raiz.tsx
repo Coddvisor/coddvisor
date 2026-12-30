@@ -42,7 +42,7 @@ import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo
 import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
-import { enCamino, loQueFalta, useLoQueLlego } from "../en-camino.ts";
+import { enCamino, loQueFalta, loQueLlego, useLoQueLlego } from "../en-camino.ts";
 import { Cargando } from "../estados.tsx";
 import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
@@ -51,6 +51,7 @@ import {
   type ClaveDePestana,
   type DatosDeLaRuta,
   type FilaDeLaCuenta,
+  ladoDelMenu,
   ladoQuePone,
   menuDeLaRuta,
   type Quien,
@@ -137,6 +138,17 @@ async function leerQuienMira(): Promise<DelMarco> {
   }
 }
 
+/**
+ * Si quien mira está del lado de un negocio, para no contar su vista de un aviso (RF-TAL-61). Espera a la cuenta si
+ * sigue en camino; null si no respondió.
+ */
+export async function delLadoDeUnNegocio(leido: unknown): Promise<boolean | null> {
+  const marco = (loQueLlego(leido) ?? (await loQueFalta(leido))) as DelMarco | null;
+  if (!marco || marco.huella === null) return null;
+  const lado = ladoDelMenu({ lado: "ninguno" }, marco.quien, pasoABuscarTrabajo(marco.huella));
+  return lado === "negocio";
+}
+
 const SIN_DATOS: DatosDeLaRuta = { lado: "ninguno", pestana: null, ancho: "columna" };
 
 /** Lo que la página abierta espera para mostrarse: la cuenta, si se llegó desde la portada antes que ella. */
@@ -157,7 +169,13 @@ function Disposicion() {
   const listaEnCamino = useMatches({
     select: (m) => m.some((ruta) => ruta.status === "pending"),
   });
-  useEffect(() => seguirLasVisitas(router), [router]);
+  useEffect(
+    () =>
+      seguirLasVisitas(router, undefined, {
+        delLadoDeUnNegocio: () => delLadoDeUnNegocio(router.state.matches[0]?.loaderData),
+      }),
+    [router],
+  );
   // Entró otra cuenta en otra pestaña: hasta que llega lo suyo, no se ve nada de la primera (RF-TAL-10).
   const [cambiando, setCambiando] = useState(false);
   useEffect(

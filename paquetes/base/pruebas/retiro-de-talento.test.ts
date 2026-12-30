@@ -49,6 +49,8 @@ const NACIDAS_DESPUES = [
   "control.mensaje_a_coddvisor",
   // R34 (RF-TAL-17).
   "control.version_del_caso",
+  // R54 (RF-TAL-61).
+  "control.vistas_del_aviso",
   "empleo.asunto_de_mensaje",
   // R45 (RF-TAL-53 y RF-TAL-30).
   "empleo.opcion_de_perfil",
@@ -162,6 +164,8 @@ const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = {
   "identidad.regla": 23,
   // «mensajes», de quien revisa y de quien administra en Talento (R50, RF-TAL-47).
   "control.parte_del_rol_del_equipo": 2,
+  // «talento.cifras_del_aviso», en los tres planes: lo nuevo de los planes de Talento llega solo a su base (R54, RF-TAL-61).
+  "configuracion.derecho": 3,
 };
 
 /** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */

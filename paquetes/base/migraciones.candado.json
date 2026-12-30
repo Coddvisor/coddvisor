@@ -214,5 +214,6 @@
   "20270213120000_lo_que_lee_quien_invita_al_equipo.sql": "32020a18761f1c3c25defe6451cd6269b9f3f9c7e02d403dfffd1b55915e08fb",
   "20270213121000_mandar_los_correos_del_equipo.sql": "26efe17ceb3be50fc37d44494dfede909be82855a09c8c3f0a60fb2e4d3d718b",
   "20270213122000_los_roles_que_se_dan_al_invitar.sql": "44fb74109c9c738147570522585ffba1bdb20b53e438228e3e9fc6aef8b7c232",
-  "20270213123000_lo_que_pide_la_pantalla_del_equipo.sql": "84db97c2caf3e431f65544368792a3f9da3700978880078fffed9273d7c7b5cb"
+  "20270213123000_lo_que_pide_la_pantalla_del_equipo.sql": "84db97c2caf3e431f65544368792a3f9da3700978880078fffed9273d7c7b5cb",
+  "20270214090000_vistas_del_aviso.sql": "0b62a7628ba0c1fa531f78f38aa89fca89e8fcb614a0eb8ef69d48a0daa8cfe4"
 }

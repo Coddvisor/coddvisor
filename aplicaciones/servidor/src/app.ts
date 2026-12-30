@@ -68,6 +68,8 @@ export interface DependenciasDelServidor {
   readonly frenoDeReportes?: FrenoPorIp;
   /** El freno por IP de las visitas. Si falta, uno con el tope del entorno. */
   readonly frenoDeVisitas?: FrenoPorIp;
+  /** El freno por IP de las vistas de cada aviso (RF-TAL-61). Por omisión, el mismo tope de las visitas. */
+  readonly frenoDeVistas?: FrenoPorIp;
 }
 
 /**
@@ -98,6 +100,7 @@ export function crearApp({
   }),
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
   frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
+  frenoDeVistas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
 }: DependenciasDelServidor) {
   const auth = crearAutenticacion({
     db: conexion.autenticacion as Parameters<typeof crearAutenticacion>[0]["db"],
@@ -219,6 +222,7 @@ export function crearApp({
       frenoDeReportes,
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
       frenoDeVisitas,
+      frenoDeVistas,
       visitas: { origen: aplicacion.origen, pais: entorno.TALENTO_PAIS },
     }),
   );
