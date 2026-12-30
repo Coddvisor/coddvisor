@@ -3057,6 +3057,8 @@ vuelve al restaurar una copia.
 
 **De fábrica.** Los asuntos: una consulta, algo no funciona, una sugerencia, un
 aviso o un negocio sospechoso, y cerrar mi negocio en Talento. Son un catálogo.
+Hay uno más, pedir otro plan, que no sale en esa lista: se ofrece solo en Planes
+(RF-TAL-62). (Cambio del 30-dic-2026, R55.)
 Con fecha y por país, en la política de empleo: el largo del mensaje (de 5 a
 1000 letras), los mensajes por cuenta al día (5, con el día del calendario del
 país, como en RF-TAL-17), los días que se guarda uno respondido (180) y los de
@@ -3821,7 +3823,8 @@ días de las entrevistas son una política con fecha.
 Ola: 5
 
 **La regla.** El menú de las iniciales lleva solo lo del lado de quien mira. El
-negocio: Mi negocio, Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
+negocio: Mi negocio, Su equipo, si su papel lo deja, Mi cuenta y Salir; en el celular,
+también Planes, si publica (RF-TAL-62; cambio del 30-dic-2026, R55). Quien busca trabajo: Mi
 perfil, Mi cuenta y Salir. Ninguno ofrece el otro lado. Quien tiene un negocio está
 del lado de su negocio al abrir Talento y en toda página que valga para los dos,
 también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
@@ -4001,6 +4004,54 @@ es el del país.
 
 (Escrito el 29-dic-2026 con R54, desde la maqueta de `prototipos/talento/`. Aprobado
 por FA ese día.)
+
+## RF-TAL-62 La página de los planes
+
+Ola: 5
+
+**La regla.** Quien publica en algún local de un negocio (RF-TAL-18) tiene la página
+«Planes». Dice qué plan tiene el negocio, cuántas publicaciones del mes usó y cuántas
+trae, con la misma cuenta que deja publicar (RF-TAL-05), cuándo vuelven y, si el plan
+tiene fecha de fin, hasta cuándo vale. Al lado muestra los demás planes activos con lo
+que trae cada uno. Lo que trae sale de los derechos del plan (RF-PLA-02), y solo se
+muestra lo que Talento ya hace cumplir.
+
+Mientras Talento no pueda cobrar, los demás planes dicen que todavía no se pueden
+contratar y no muestran un precio. Pedir uno manda un mensaje a Coddvisor (RF-TAL-47)
+con su propio asunto y el nombre del plan. No cambia el plan del negocio, y la pantalla
+lo dice antes de enviar.
+
+Mis avisos, Postulantes e Inicio llevan «Ver planes» junto a un dato cierto de su
+plan, solo para quien ve la página. Si ese dato no llega, no salen ni la frase ni el
+botón. «Planes» es una pestaña del negocio en la computadora y una fila de la cuenta
+en el celular.
+
+**De fábrica.** Los planes y sus derechos son los de RF-PLA-02. Los cambia un
+administrador del repositorio, no el negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio sin otro plan que usó 2 de sus 3 publicaciones, cuando abre Planes,
+  entonces lee Gratis, 2 de 3 y cuándo vuelven, igual que en Mis avisos.
+- Dado un negocio con otro plan vigente y con fecha de fin, entonces ese es «Su plan» y
+  dice hasta cuándo vale; vencido, vuelve a leer Gratis.
+- Dado que se cambia un derecho de un plan en la base, entonces la página dice el valor
+  nuevo sin tocar el programa.
+- Dado un plan que se desactivó, entonces no sale entre los demás, y quien lo tiene lo
+  sigue viendo como el suyo.
+- Dado cualquier plan que no es el suyo, entonces dice que todavía no se puede contratar
+  y la página no muestra ningún precio.
+- Dado quien publica, cuando pide un plan y envía, entonces el equipo recibe el mensaje
+  con ese asunto y el nombre del plan, y el plan del negocio no cambia.
+- Dado que se corta la red al enviar y vuelve a tocar, entonces llega un solo mensaje.
+- Dado quien busca trabajo, entonces el asunto de los planes no sale en «Escríbanos».
+- Dado un integrante que solo revisa postulantes, entonces no ve Planes, ni el botón, ni
+  recibe los datos pidiéndolos al servidor.
+- Dado un negocio, entonces nunca recibe lo usado por otro.
+- Dado que lo usado no carga, entonces Mis avisos, Postulantes e Inicio se ven igual, sin
+  la frase ni el botón.
+
+(Escrito el 30-dic-2026 con R55, desde la maqueta de `prototipos/talento/`.)
 
 ## RF-TAL-63 La campana y Novedades
 
