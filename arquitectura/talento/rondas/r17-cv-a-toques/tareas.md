@@ -36,8 +36,8 @@ por su prueba, que nombra su requerimiento.
 
 - [x] T11 Abierto el CV, ningún pedido salvo el contador, y sin red sigue. Necesita: T9, T10. Cumple: RF-TAL-29.
   Hecho cuando: la prueba llena el CV, va y vuelve a la página, baja el PDF y falla ante cualquier pedido; y sin red cambia de oficio y baja. (hecha por FA, 2026-12-29)
-- [ ] T12 La puerta en el inicio y la invitación final, sin nada de lo escrito. Necesita: T11. Cumple: RF-TAL-29, EX-10.
-  Hecho cuando: en pantalla, el inicio lleva al CV, y la invitación final lleva a Talento sin datos en la dirección.
+- [x] T12 La puerta en el inicio y la invitación final, sin nada de lo escrito. Necesita: T11. Cumple: RF-TAL-29, EX-10.
+  Hecho cuando: en pantalla, el inicio lleva al CV, y la invitación final lleva a Talento sin datos en la dirección. (hecha por FA, 2026-12-29)
 - [ ] T13 El tipo de página `cv`, por una migración que solo agrega. Necesita: T6. Cumple: RF-TAL-29.
   Hecho cuando: la prueba de los catálogos del contador cuenta una visita a `/cv` como «cv» y el panel dice su nombre.
 - [ ] T14 Accesibilidad, 360 px y las frases de la página. Necesita: T12. Cumple: RF-TAL-19, EX-18.

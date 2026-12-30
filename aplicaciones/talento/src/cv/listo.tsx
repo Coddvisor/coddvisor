@@ -3,11 +3,14 @@
 import { texto } from "@coddvisor/textos/cv";
 import {
   Anuncio,
+  Apartado,
   AvisoFijo,
   Boton,
+  Enlace,
   FilaDeBotones,
   IconoBajar,
   ListaDePuntos,
+  Parrafo,
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useState } from "react";
@@ -69,6 +72,13 @@ export function Listo({
         </Tarjeta>
       ) : null}
       <GuardarEnElTelefono el={el} guardado={guardado} />
+      {/* En otra pestaña, para no perder lo escrito, y sin decir de dónde viene: a Talento no llega nada del CV. */}
+      <Apartado titulo={texto("talento.cv.final.titulo")}>
+        <Parrafo>{texto("talento.cv.final.texto")}</Parrafo>
+        <Enlace href="/" target="_blank" rel="noreferrer">
+          {texto("talento.cv.final.enlace")}
+        </Enlace>
+      </Apartado>
     </>
   );
 }

@@ -22,6 +22,7 @@ import {
   Casilla,
   Cifra,
   Confirmacion,
+  ConIcono,
   ConIniciales,
   Conversacion,
   CopiarEnlace,
@@ -1022,6 +1023,18 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<svg[^>]*data-icono="maletin"[^>]*aria-hidden="true"/);
     // Sin ícono, ni su columna.
     assert.notMatch(html(<Tarjeta titulo="Su negocio">x</Tarjeta>), /grid-cols/);
+  });
+
+  it("EX-18: una cosa con su ícono lleva su nombre como título solo si es una parte de la página", () => {
+    const con = (nivel?: 2 | 3) =>
+      html(
+        <ConIcono icono={<IconoMaletin />} titulo="Arme su CV" nivel={nivel}>
+          x
+        </ConIcono>,
+      );
+    assert.match(con(), /<p [^>]*>Arme su CV<\/p>/);
+    assert.match(con(2), /<h2 [^>]*>Arme su CV<\/h2>/);
+    assert.match(con(3), /<h3 [^>]*>Arme su CV<\/h3>/);
   });
 
   it("EX-08: la tarjeta de un paso lleva su número antes del título, sin que el lector lo repita", () => {

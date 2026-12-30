@@ -15,13 +15,18 @@ import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  BotonEnlace,
+  ConIcono,
   Encabezado,
   FilaDeBotones,
   IconoBuscar,
+  IconoDocumento,
   ListaDePasos,
   Pagina,
+  Parrafo,
   Pila,
   Rejilla,
+  Tarjeta,
   Titulo,
   Vacio,
 } from "@coddvisor/ui-web";
@@ -31,7 +36,9 @@ import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
 import { BotonALaPagina } from "../enlaces.ts";
+import { pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
+import { ladoDelMenu, VISITA } from "../menu.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -153,10 +160,34 @@ function ListaQueNoCarga() {
   return <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>;
 }
 
+/**
+ * La puerta del CV a toques (RF-TAL-29), para quien busca trabajo, con cuenta o sin ella; del lado de un negocio no va
+ * (RF-TAL-59). Es un enlace común y no uno del enrutador: el CV es otra página, que no trae esta web (RF-TAL-27).
+ */
+function PuertaDelCv() {
+  const marco = useDelMarco();
+  const buscaTrabajo = pasoABuscarTrabajo(marco?.huella ?? null);
+  if (ladoDelMenu(DATOS, marco?.quien ?? VISITA, buscaTrabajo) === "negocio") return null;
+  return (
+    <Tarjeta>
+      <ConIcono icono={<IconoDocumento />} titulo={texto("talento.inicio.cv")} nivel={2}>
+        <Parrafo tono="suave">{texto("talento.inicio.cv_texto")}</Parrafo>
+      </ConIcono>
+      <FilaDeBotones>
+        <BotonEnlace href="/cv">{texto("talento.inicio.cv_boton")}</BotonEnlace>
+      </FilaDeBotones>
+    </Tarjeta>
+  );
+}
+
 function Avisos() {
   const { trabajos, cat } = inicio.useLoaderData();
-  if (!trabajos || !cat) return <ListaQueNoCarga />;
-  return <ListaDeAvisos inicial={trabajos} cat={cat} />;
+  return (
+    <Pila espacio="grande">
+      {trabajos && cat ? <ListaDeAvisos inicial={trabajos} cat={cat} /> : <ListaQueNoCarga />}
+      <PuertaDelCv />
+    </Pila>
+  );
 }
 
 /** La lista. Se pide al entrar. */

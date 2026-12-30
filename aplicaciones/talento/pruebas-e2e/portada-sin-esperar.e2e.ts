@@ -18,6 +18,9 @@ const COMPUTADORA = { width: 1280, height: 800 } as const;
 // El más angosto que se prueba: aquí una línea de más en la portada aparece con cualquier letra.
 const ANGOSTO = { width: 360, height: 800 } as const;
 
+/** Lo que separa la página de su pie, en píxeles. */
+const AIRE_SOBRE_EL_PIE = 48;
+
 const titular = (page: Page) => page.getByRole("heading", { level: 1 });
 const menuALaVista = (page: Page) => page.locator("nav:visible");
 
@@ -145,9 +148,13 @@ for (const [donde, tamano] of [
       await sinLista("con la cuenta y los avisos, sin los catálogos");
       pedidos.catalogos.soltar();
       await expect(cuantos === 0 ? vacio : avisos).toBeVisible();
-      // Con la página corta, el libro de reclamaciones queda en la primera pantalla: no hay un hueco sobre él.
+      // El libro de reclamaciones va justo después de lo último de la página: no hay un hueco sobre él. Desde R17, sin
+      // avisos lo último es la puerta del CV, y la página ya no entra entera en la primera pantalla.
       await expect(pie).toBeVisible();
-      if (cuantos === 0) await expect(pie).toBeInViewport();
+      const contenido = await page.getByRole("main").boundingBox();
+      const hueco =
+        ((await pie.boundingBox())?.y ?? 0) - (contenido?.y ?? 0) - (contenido?.height ?? 0);
+      expect(Math.round(hueco), "el aire sobre el pie").toBe(AIRE_SOBRE_EL_PIE);
 
       const visto = await loVisto(page);
       expect(visto.titulares, "veces que el titular se quitó o se puso otra vez").toBe(0);

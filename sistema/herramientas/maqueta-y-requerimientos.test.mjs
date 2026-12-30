@@ -1790,9 +1790,12 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     // Cada pregunta y cada botón, con las palabras del catálogo del CV.
     const catalogo = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento-cv.json'));
     const maqueta = leer('prototipos/talento-rediseno/cv.js');
-    const claves = Object.keys(catalogo).filter((k) => /\.(pregunta|pregunta_otro|falta|se_salta|consejo|en_blanco|volver_a_mi_cv|agregar|no|quitar|repasar|seguir|bajar|boton|borrar|borrado|borrado_aqui|quitado|prestado)$/.test(k));
+    const claves = Object.keys(catalogo).filter((k) => k.startsWith('talento.cv.final.') || /\.(pregunta|pregunta_otro|falta|se_salta|consejo|en_blanco|volver_a_mi_cv|agregar|no|quitar|repasar|seguir|bajar|boton|borrar|borrado|borrado_aqui|quitado|prestado)$/.test(k));
     assert.ok(claves.length > 30, `solo ${claves.length} claves`);
     assert.deepEqual(claves.filter((k) => !maqueta.includes(catalogo[k])).map((k) => `${k}: ${catalogo[k]}`), []);
+    // Y la puerta del inicio.
+    const inicio = leer('prototipos/talento-rediseno/persona.js');
+    for (const k of ['cv', 'cv_texto', 'cv_boton']) assert.ok(inicio.includes(TEXTOS[`talento.inicio.${k}`]), k);
   });
 
   test('RF-TAL-29: las tarjetas no nombran a nadie de la familia, ni cuentan a quién se cuidó', async () => {

@@ -83,6 +83,7 @@ export {
   IconoCasa,
   IconoCorrecto,
   IconoCorregir,
+  IconoDocumento,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,

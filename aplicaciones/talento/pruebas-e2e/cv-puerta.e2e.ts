@@ -1,0 +1,102 @@
+// RF-TAL-29 (R17, T12): la puerta del CV en el inicio y la invitación del final. La puerta es para quien busca trabajo, con
+// cuenta o sin ella; la invitación lleva a Talento en otra pestaña, sin nada de lo escrito.
+import { texto } from "@coddvisor/textos";
+import { texto as delCv } from "@coddvisor/textos/cv";
+import { expect, type Page, test } from "@playwright/test";
+import { boton, enLaPregunta, RUTA, rosaHastaElFinal } from "./cv-ayudas.ts";
+import { revisar } from "./revisar.ts";
+
+const puerta = (page: Page) =>
+  page.getByRole("heading", { level: 2, name: texto("talento.inicio.cv"), exact: true });
+const irAlCv = (page: Page) =>
+  page.getByRole("link", { name: texto("talento.inicio.cv_boton"), exact: true });
+const invitacion = (page: Page) =>
+  page.getByRole("link", { name: delCv("talento.cv.final.enlace"), exact: true });
+
+/** Entra alguien con cuenta; con `negocio`, está del lado del suyo. */
+async function conCuenta(page: Page, negocio: string | null) {
+  await page.route("**/api/cuenta", (r) =>
+    r.fulfill({
+      json: {
+        id: crypto.randomUUID(),
+        nombre: "Persona de Prueba",
+        correo: "persona-de-prueba@example.com",
+        negocioActivo: negocio,
+        partesDelEquipo: [],
+      },
+    }),
+  );
+  await page.route("**/api/negocio/permisos", (r) =>
+    r.fulfill({
+      json: {
+        membresiaId: crypto.randomUUID(),
+        principal: true,
+        permisos: [{ codigo: "talento.publicar_avisos", locales: null }],
+        rolesQueDa: [],
+        segundoPaso: { situacion: "activo", vigente: true },
+      },
+    }),
+  );
+}
+
+for (const width of [360, 1280])
+  test(`RF-TAL-29, EX-10: a ${width} px, el inicio lleva al CV sin pedir una cuenta`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(puerta(page)).toBeVisible();
+    await expect(page.getByText(texto("talento.inicio.cv_texto"))).toBeVisible();
+    await revisar(page, `el inicio con la puerta del CV, a ${width}`);
+    await irAlCv(page).click();
+    await expect(page).toHaveURL(RUTA);
+    await expect(
+      page.getByRole("heading", { level: 1, name: delCv("talento.cv.inicio.titulo") }),
+    ).toBeVisible();
+    // El atrás del navegador vuelve al inicio.
+    await page.goBack();
+    await expect(puerta(page)).toBeVisible();
+  });
+
+test("RF-TAL-29: si los avisos no cargan, la puerta del CV sigue ahí", async ({ page }) => {
+  await page.route("**/api/talento/publico/avisos*", (r) => r.abort());
+  await page.goto("/");
+  await expect(page.getByText(texto("talento.publico.no_carga"))).toBeVisible();
+  await expect(irAlCv(page)).toBeVisible();
+});
+
+test("RF-TAL-29, RF-TAL-59: quien busca trabajo con su cuenta la ve; quien está del lado de su negocio, no", async ({
+  page,
+}) => {
+  await conCuenta(page, null);
+  await page.goto("/");
+  await expect(irAlCv(page)).toBeVisible();
+  await conCuenta(page, crypto.randomUUID());
+  await page.reload();
+  // El menú ya es el del negocio.
+  await expect(page.getByRole("link", { name: texto("talento.menu.publicar") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: texto("talento.publico.titulo") })).toBeVisible();
+  await expect(puerta(page)).toHaveCount(0);
+  await expect(irAlCv(page)).toHaveCount(0);
+});
+
+test("RF-TAL-29: la invitación del final abre Talento en otra pestaña, sin nada de lo escrito, y el CV sigue", async ({
+  page,
+  context,
+}) => {
+  await rosaHastaElFinal(page);
+  await expect(page.getByRole("region", { name: delCv("talento.cv.final.titulo") })).toContainText(
+    delCv("talento.cv.final.texto"),
+  );
+  await revisar(page, "«Su CV está listo», con la invitación");
+  const [otra] = await Promise.all([context.waitForEvent("page"), invitacion(page).click()]);
+  await otra.waitForLoadState();
+  // Ni en la dirección, ni en de dónde viene, ni por la ventana que la abrió.
+  expect(new URL(otra.url()).pathname + new URL(otra.url()).search + new URL(otra.url()).hash).toBe(
+    "/",
+  );
+  expect(await otra.evaluate(() => [document.referrer, window.opener])).toEqual(["", null]);
+  await expect(otra.getByRole("heading", { level: 1 })).toHaveText(texto("talento.inicio.titulo"));
+  await enLaPregunta(page, "talento.cv.listo.pregunta");
+  await expect(boton(page, "talento.cv.listo.bajar")).toBeVisible();
+});
