@@ -1201,8 +1201,8 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   la conserva y la lee en `retiradas`; nadie más la puede marcar.
 - **Los topes son políticas con fecha:** `talento.oficios_del_perfil`,
   `talento.trabajos_anteriores_del_perfil`, `talento.distritos_del_perfil` y
-  `talento.dias_de_empezar_ya`. El de oficios empieza en 10, lo que acepta la web
-  de antes, y baja a 5 con la pantalla nueva. Quien ya tenía más que un tope guarda lo suyo y
+  `talento.dias_de_empezar_ya`. El de oficios empezó en 10, lo que aceptaba la
+  web de antes, y es 5 desde que salió la pantalla nueva. Quien ya tenía más que un tope guarda lo suyo y
   puede quitar, no sumar (CV390; el detalle dice cuál y su máximo).
 - **Al guardar, lo que no llega no se toca** y lo vacío se quita. Así una página
   abierta desde antes no borra lo que no conoce. Por eso los campos nuevos del
@@ -1213,6 +1213,15 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   Lo elegido entra solo si la versión del consentimiento que la persona aceptó lo
   dice (`incluye_lo_elegido`), con el nombre de cada opción, y lo que no llenó no
   entra. Una versión nueva que no lo diga deja de enviarlo.
+- **Rige la versión 2** (`talento.consentimiento.v2`), que dice todo lo que se envía.
+  Empezó con la pantalla nueva, después de que la web ya la supiera decir.
+- **La pantalla manda solo lo que la persona cambió.** Si las listas no bajan, se guardan
+  los datos básicos y lo elegido queda como estaba. Dos pestañas que cambian cosas
+  distintas no se pisan (`aplicaciones/talento/src/perfil-escrito.ts`).
+- **Los textos de la pantalla bajan con ella** (`@coddvisor/textos/perfil`), como los de
+  Mi negocio. Los de la ficha («talento.copia») siguen en el catálogo de la web.
+- **La ficha de la persona es una sola** (`piezas/ficha-de-la-persona.tsx`): la leen la
+  persona en Mi perfil y en «Lo que envió», y el negocio al abrirla.
 - **Con «Sin experiencia»** no viajan los trabajos anteriores ni lo que la persona
   escribió antes de ellos. No se le borra: lo ve hasta que lo quite.
 - **La web manda solo la versión del texto que la persona leyó.** Si rige una que
@@ -1278,6 +1287,11 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
   como los de publicar: quien busca trabajo no los descarga (RF-TAL-27).
 - **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
   cambio. La regla está en la especificación de R26, que todavía no se construye.
+- **La pantalla se arma como la maqueta** (FA, 30-dic-2026): los campos de dos
+  en dos, sus locales, su RUC y «Guardar cambios» al final; al lado, la ficha
+  terminada y «Qué ve cada persona». La ficha dice el distrito: en el aviso, el
+  de su local; en la vista previa, solo si el negocio tiene un local, porque con
+  varios cada aviso dice el suyo.
 
 ## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
 

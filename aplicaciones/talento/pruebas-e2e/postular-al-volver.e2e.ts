@@ -2,7 +2,7 @@
 // postular, y después de entrar se abre el panel en el mismo aviso. La entrada, la cuenta y el perfil son los
 // del servidor, con el Google falso; el aviso va simulado, para no publicar uno por cada caso.
 import type { FichaPublica } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { api, PERFIL, type Perfil, perfilDe } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";

@@ -26,6 +26,7 @@ import {
   consultaFalsaDelRuc,
   esRucDePrueba,
   type SituacionDelRuc,
+  sembrarDistritos,
   sembrarPeru,
 } from "@coddvisor/pais-pe";
 import { crearApp } from "@coddvisor/servidor";
@@ -61,6 +62,7 @@ for (const { correo } of PERSONAS_DE_PRUEBA)
     [correo],
   );
 await sembrarPeru((q, v) => pg.query(q, [...v]));
+await sembrarDistritos((q, v) => pg.query(q, [...v]));
 const conexion = await conexionPGlite(pg);
 
 const entorno = {
@@ -77,6 +79,7 @@ const entorno = {
   TALENTO_PAIS: "PE",
   REPORTES_POR_IP_POR_HORA: 30,
   VISITAS_POR_IP_POR_HORA: 300,
+  INVITACIONES_POR_IP_POR_HORA: 10_000,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
   BASE_DE_DATOS_CONEXIONES: 2,
   BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: 8,

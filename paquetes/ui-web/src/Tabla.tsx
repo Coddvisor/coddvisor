@@ -41,6 +41,8 @@ export interface PropsDeLaTabla {
    * la caja: la misma tabla junto a una ficha abierta va en filas.
    */
   readonly filasEnAngosto?: boolean;
+  /** Corta y dentro de una tarjeta: sin caja propia, con las respuestas al centro. Entra entera en el teléfono. */
+  readonly enTarjeta?: boolean;
 }
 
 /**
@@ -70,13 +72,19 @@ export function CeldaConDetalle({
   );
 }
 
-export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: PropsDeLaTabla) {
+export function Tabla({
+  nombre,
+  columnas,
+  filas,
+  filasEnAngosto = false,
+  enTarjeta = false,
+}: PropsDeLaTabla) {
   const base = useId();
   const nombreDe = (f: FilaDeTabla) => `${base}-${f.id}`;
   const enAngosto = filasEnAngosto ? "filas" : "deslizar";
-  const s = tabla({ enAngosto });
+  const s = tabla({ enAngosto, enTarjeta });
   const de = (c: ColumnaDeTabla, i: number) =>
-    tabla({ primera: i === 0, secundaria: c.secundaria, accion: c.accion, enAngosto });
+    tabla({ primera: i === 0, secundaria: c.secundaria, accion: c.accion, enAngosto, enTarjeta });
   // En filas, las cajas dejan de ser de tabla y algunos navegadores pierden con eso lo que son: se les dice.
   const papel = (p: string) => (filasEnAngosto ? p : undefined);
   const nombreDeLaFila = (f: FilaDeTabla, c: ColumnaDeTabla) => (

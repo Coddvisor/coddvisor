@@ -205,7 +205,7 @@ describe("RF-TAL-08: el perfil y postular", () => {
       },
       { codigo: "otra_persona", clave: "talento.motivos.otra_persona", requiereDelAviso: null },
     ]);
-    expect(c.consentimiento).toEqual({ numero: 1, clave: "talento.consentimiento.v1" });
+    expect(c.consentimiento).toEqual({ numero: 2, clave: "talento.consentimiento.v2" });
   });
 });
 

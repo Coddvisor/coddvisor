@@ -204,6 +204,7 @@
   "20270210102000_las_listas_del_equipo.sql": "aebdbc78bc69c3f862ee39e41707b1f64b47b3bcd960bf75b51ef4aeaae708bb",
   "20270210103000_vencer_y_vaciar_el_equipo.sql": "b5db4ad7fb68a3f1bb5cb276505b55cf968be42d7284423384ca6fa706afcefb",
   "20270210104000_olvidar_lo_del_equipo.sql": "0b7b1007ec6c2690c94e560afa64770b4d3ae59795829cfdee4ce21bb35c2cb3",
+  "20270210110000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99",
   "20270211080000_lo_que_lee_quien_invita_al_equipo.sql": "32020a18761f1c3c25defe6451cd6269b9f3f9c7e02d403dfffd1b55915e08fb",
   "20270211081000_mandar_los_correos_del_equipo.sql": "0fd0a4f5bd49d8b144dc7585e8dbd4db6593710345fa16f4be5453a7dd1f85c0",
   "20270211082000_los_roles_que_se_dan_al_invitar.sql": "0ee415bc573a703e45cad6f667cffbe44bbbac4e778aa7ea100af89d6ce30b92"
