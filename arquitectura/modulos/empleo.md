@@ -1375,7 +1375,11 @@ sus solicitudes 2 y 3.)
   termina, sin incluirlo. Con locales en varias zonas, se dice el día que llega antes.
 - **Un asunto puede no estar en la lista de «Escríbanos».** La columna `es_elegible` de
   `empleo.asunto_de_mensaje` lo dice, y los catálogos lo mandan en `asuntosAparte`. El
-  plan la llamó `se_elige`; lleva el prefijo que pide BD-12 para un sí o no.
+  plan la llamó `se_elige`; lleva el prefijo que pide BD-08 para un sí o no.
+- **Lo que dejó la revisión adversaria.** La función va en las dos bases, como las demás
+  de los planes: el plan decía que en una. El plan de fábrica no vence aunque su tramo
+  tenga fin, y sin uno activo la función falla con CV041, igual que publicar. Se aceptó
+  que, si el plan cambia justo mientras se lee, salga el de antes hasta recargar.
 
 ## Lo que no hace
 

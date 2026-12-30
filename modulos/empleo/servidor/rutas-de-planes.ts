@@ -34,7 +34,7 @@ export function rutasDePlanes(d: Parameters<typeof crearContextos>[0]) {
 
   app.openapi(rutaDeLosPlanes, async (c) => {
     const r = await conNegocio(c.req.raw.headers, (tx) =>
-      // Sin un local donde publicar, ninguna fila. Con locales en varias zonas, el día del que termina antes.
+      // Sin un local donde publicar, ninguna fila; con uno, siempre al menos el suyo. Con locales en varias zonas, el día del que termina antes.
       tx.consultar<{
         codigo: string;
         clave: string;

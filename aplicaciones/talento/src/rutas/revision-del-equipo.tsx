@@ -323,7 +323,7 @@ function ElPanel({
 }
 
 /** De qué es un mensaje. Un asunto que ya no se ofrece no está en el catálogo: se dice «Mensaje», nunca su código. */
-const nombreDelAsunto = (cat: Catalogos, codigo: string) => {
+export const nombreDelAsunto = (cat: Catalogos, codigo: string) => {
   // También los que no se eligen en «Escríbanos», como pedir otro plan (RF-TAL-62).
   const asuntos = [...(cat.escribanos?.asuntos ?? []), ...(cat.escribanos?.asuntosAparte ?? [])];
   return asuntos.some((a) => a.codigo === codigo)

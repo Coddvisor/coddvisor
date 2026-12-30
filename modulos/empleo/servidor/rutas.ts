@@ -800,18 +800,27 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.openapi(rutaCatalogos, async (c) => {
     const catalogos = await d.base.enTransaccion(async (tx) => {
-      const leer = (tabla: string, ademas = "true") =>
+      const leer = (tabla: string) =>
         tx.consultar<{ codigo: string; clave: string }>(
-          `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' and ${ademas} order by orden, codigo`,
+          `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' order by orden, codigo`,
         );
+      // De una sola lectura: cada asunto sale en una lista y solo en una (RF-TAL-47, RF-TAL-62).
+      const asuntos = await tx.consultar<{ codigo: string; clave: string; seElige: boolean }>(
+        `select codigo, clave_de_texto as clave, es_elegible as "seElige"
+           from empleo.asunto_de_mensaje where estado = 'activo' order by orden, codigo`,
+      );
+      const losAsuntos = (seElige: boolean) =>
+        asuntos
+          .filter((a) => a.seElige === seElige)
+          .map(({ codigo, clave }) => ({ codigo, clave }));
       return {
         unidades: await leer("empleo.unidad_de_pago"),
         oficios: await leer("empleo.oficio"),
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
         motivosDeReporte: await leer("empleo.motivo_de_reporte"),
         escribanos: {
-          asuntos: await leer("empleo.asunto_de_mensaje", "es_elegible"),
-          asuntosAparte: await leer("empleo.asunto_de_mensaje", "not es_elegible"),
+          asuntos: losAsuntos(true),
+          asuntosAparte: losAsuntos(false),
           largos: await largosDelMensaje(tx),
         },
         giros: await tx.consultar<{ codigo: string; clave: string; sePublica: boolean }>(

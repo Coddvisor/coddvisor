@@ -10,4 +10,4 @@ set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
 alter table empleo.asunto_de_mensaje add column es_elegible boolean not null default true;
-comment on column empleo.asunto_de_mensaje.es_elegible is 'Si sale en la lista de «Escríbanos». El que no, lo ofrece otra pantalla; la cola del equipo lo nombra igual (RF-TAL-47).';
+comment on column empleo.asunto_de_mensaje.es_elegible is 'Si sale en la lista de «Escríbanos». El que no, lo ofrece otra pantalla; la cola del equipo lo nombra igual (RF-TAL-47). Los activos viajan en los catálogos públicos, se elijan o no.';

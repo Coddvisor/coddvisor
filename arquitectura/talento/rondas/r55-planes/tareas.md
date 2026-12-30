@@ -17,9 +17,9 @@ Fecha: 2026-12-30
   RF-TAL-18, RF-PLA-02.
   Hecho cuando: pasan las pruebas de servidor «un derecho cambiado sale nuevo», «nunca
   llega un precio», «quien solo revisa no lo recibe» y «sin negocio, 404». (hecha por FA, 2026-12-30)
-- [ ] T4 La revisión adversaria de la solicitud 1 y «Lo que se decidió en R55» en
+- [x] T4 La revisión adversaria de la solicitud 1 y «Lo que se decidió en R55» en
   `empleo.md`. Necesita: T2, T3. Cumple: RF-TAL-62.
-  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: la página, el pedido y el menú
 

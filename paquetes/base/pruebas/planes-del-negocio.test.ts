@@ -48,7 +48,7 @@ const suyo = (filas: Plan[]) => filas.filter((p) => p.es_el_suyo);
 const tramo = (n: Negocio, plan: string, desde: string, hasta: string | null) =>
   db.query(
     `insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde, vigente_hasta)
-     values ($1, gen_random_uuid(), $2, now() + $3::interval, now() + $4::interval)`,
+     values ($1, gen_random_uuid(), $2, now() + $3::interval, case when $4 = 'infinity' then 'infinity'::timestamptz else now() + $4::interval end)`,
     [n.negocio, plan, desde, hasta],
   );
 /** Los días que faltan para esa fecha, redondeados. */
@@ -103,6 +103,36 @@ describe("RF-TAL-62, RF-PLA-02: los planes del negocio", () => {
     assert.strictEqual(await con(primero, ["contrata_seguido", "20 days", null]), null);
     assert.strictEqual(await con(primero, ["contrata_seguido", "25 days", "50 days"]), 20);
     assert.strictEqual(await con(primero, ["varias_sedes", "20 days", "50 days"]), 20);
+  });
+
+  it("RF-TAL-62: el de fábrica no vence aunque su tramo tenga fin, y un fin infinito es no tener fecha", async () => {
+    const gratis = suyo(await planes(g, () => tramo(g, "gratis", "-10 days", "20 days")));
+    assert.deepStrictEqual(
+      gratis.map((p) => [p.codigo, p.vigente_hasta]),
+      [["gratis", null]],
+    );
+    const infinito = suyo(await planes(g, () => tramo(g, "varias_sedes", "-1 day", "infinity")));
+    assert.deepStrictEqual(
+      infinito.map((p) => [p.codigo, p.vigente_hasta]),
+      [["varias_sedes", null]],
+    );
+  });
+
+  it("RF-TAL-62: el suyo sale aunque no tenga ninguno de los derechos pedidos; sin un plan de fábrica, falla como al publicar", async () => {
+    const quitar =
+      "update configuracion.derecho set estado = 'inactivo' where plan_codigo = 'gratis'";
+    assert.deepStrictEqual(
+      suyo(await planes(g, () => db.query(quitar))).map((p) => [p.codigo, p.derechos]),
+      [["gratis", {}]],
+    );
+    const sinFabrica = "update configuracion.plan set estado = 'inactivo' where es_de_fabrica";
+    let codigo: unknown;
+    try {
+      await planes(g, () => db.query(sinFabrica));
+    } catch (e) {
+      codigo = (e as { code?: string }).code;
+    }
+    assert.strictEqual(codigo, "CV041");
   });
 
   it("RF-TAL-62: un plan inactivo no sale, salvo a quien lo tiene, que lo ve como el suyo", async () => {

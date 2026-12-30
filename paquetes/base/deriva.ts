@@ -138,9 +138,6 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
-  // La página de los planes (R55 de Talento, RF-TAL-62).
-  "configuracion.planes_del_negocio":
-    "la llama solo la página de los planes de Talento; los planes y lo que traen se escriben en la base pública (regla 6 de 02), y en la del ERP nadie los muestra todavía",
   // La ficha del negocio (R46 de Talento, RF-TAL-54).
   "identidad.cambiar_nombre_del_negocio":
     "la llama solo Talento, donde el nombre nuevo de un negocio espera al equipo; en la base del ERP nadie cambia el nombre todavía",

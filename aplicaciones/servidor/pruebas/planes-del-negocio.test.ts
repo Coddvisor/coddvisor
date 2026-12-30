@@ -5,7 +5,7 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { todas } from "@coddvisor/textos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Navegador } from "./apoyo.ts";
-import { cambiarSituacion, conPlan, invitada } from "./integrantes-apoyo.ts";
+import { cambiarSituacion, conPlan, invitada, sumarLocal } from "./integrantes-apoyo.ts";
 import {
   type Escenario,
   entrar,
@@ -83,6 +83,13 @@ describe("RF-TAL-62: los planes que ve el negocio", () => {
     expect(await suyo(g)).toMatchObject([{ codigo: "contrata_seguido", valeHasta: "2099-01-31" }]);
     await e.dueno("update nucleo.establecimiento set zona_horaria = 'Pacific/Kiritimati'");
     expect(await suyo(g)).toMatchObject([{ valeHasta: "2099-02-01" }]);
+    // Con otro local donde ese instante todavía es el día anterior, se dice el que llega antes.
+    const segundo = await sumarLocal(g);
+    await e.dueno(
+      "update nucleo.establecimiento set zona_horaria = 'Pacific/Pago_Pago' where id = $1",
+      [segundo],
+    );
+    expect(await suyo(g)).toMatchObject([{ valeHasta: "2099-01-31" }]);
   });
 
   it("RF-PLA-02: un derecho que cambia en la base se lee nuevo; uno que un plan no tiene no llega", async () => {
