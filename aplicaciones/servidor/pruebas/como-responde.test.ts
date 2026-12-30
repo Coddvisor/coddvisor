@@ -118,8 +118,11 @@ describe("RF-TAL-65: el aviso dice cómo responde el negocio", () => {
   it("RF-TAL-21 y RF-TAL-65: la lista de postulantes no la lleva ni cambia de orden", async () => {
     const [g, aviso] = await conAviso();
     for (let i = 0; i < 2; i++) await postulada(e, await personaConPerfil(e), aviso);
-    const lista = async () =>
-      (await g.n.pedir(`/api/talento/negocio/avisos/${aviso}/postulaciones`)).text();
+    const lista = async () => {
+      const r = await g.n.pedir(`/api/talento/negocio/avisos/${aviso}/postulaciones`);
+      expect(r.status).toBe(200);
+      return r.text();
+    };
     const antes = await lista();
     await medida(g, 50, 4, false);
     expect(await lista()).toBe(antes);

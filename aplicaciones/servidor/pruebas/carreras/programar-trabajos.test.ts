@@ -1,7 +1,7 @@
 // El reloj de los trabajos (R9, T16; plan de R9, decisiones 4 y 12), en la
 // imagen de Supabase: el guion de plataforma prende pg_cron y pg_net, guarda
 // en Vault la dirección y el secreto de la función trabajos y deja cinco
-// tareas con su hora: encolar los dos trabajos que la declaran
+// tareas con su hora: encolar los tres trabajos que la declaran
 // (trabajosDeEmpleo().cada), despertar la función cada 5 minutos solo si hay
 // pendientes, y limpiar cada semana el registro del reloj. Corre con el
 // «postgres» de Supabase, que no es superusuario. Repetido, no duplica nada.

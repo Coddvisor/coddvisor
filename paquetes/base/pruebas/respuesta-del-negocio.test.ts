@@ -2,7 +2,15 @@
 // cuándo es «Responde rápido». El trabajo corre como la cola; lo del negocio y lo de la persona, por sus puertas.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  codigoDeError,
+  crearMigrador,
+  enTransaccion,
+  MIGRADOR,
+} from "./apoyo.ts";
 import {
   alasHoras,
   atrasar,
@@ -22,12 +30,15 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  leer,
   type Negocio,
   negocioNuevo,
+  responder,
   retirarAviso,
   retirarse,
   rucConsultado,
   sembrarTalento,
+  volverAPublicar,
 } from "./talento.ts";
 
 let db: PGlite;
@@ -96,6 +107,23 @@ describe("RF-TAL-65: los cinco datos con fecha", () => {
   });
 });
 
+describe("RF-TAL-65 y RF-TAL-20: la ventana y el vaciado", () => {
+  it("RF-TAL-65: una ventana larga que llega al plazo de vaciado no se guarda", async () => {
+    for (const [valor, error] of [
+      [729, null],
+      [730, "23514"],
+      [3650, "23514"],
+    ] as const)
+      assert.strictEqual(
+        await enTransaccion(db, () =>
+          codigoDeError(db, POLITICA, ["talento.respuesta_dias_largos", "2030-01-01", valor]),
+        ),
+        error,
+        String(valor),
+      );
+  });
+});
+
 describe("RF-TAL-65: la cifra", () => {
   it("RF-TAL-65: 14 de 15 respondidas a los 2 días dan 93%, 2 días y rápida", async () => {
     const [g, aviso] = await conAviso();
@@ -149,6 +177,19 @@ describe("RF-TAL-65: la cifra", () => {
       await atrasar(db, e.id, 20 * 24);
     }
     assert.deepStrictEqual(await medir(db, g), [100, 1, true]);
+  });
+
+  it("RF-TAL-65: Esta vez no también es una respuesta", async () => {
+    const [g, aviso] = await conAviso();
+    for (let i = 0; i < 5; i++) {
+      const e = await postulante(db, aviso);
+      await enNegocio(db, g, async () => {
+        await leer(db, [e.id]);
+        await responder(db, e.id, "esta_vez_no", "otra_persona");
+      });
+      await atrasar(db, e.id, 20 * 24);
+    }
+    assert.strictEqual((await medir(db, g))?.[0], 100);
   });
 
   it("RF-TAL-65: rápida desde 80% y hasta 3 días; con 79% o con 4 días, no", async () => {
@@ -216,6 +257,40 @@ describe("RF-TAL-65: quién no cuenta", () => {
     });
   }
 
+  // Revisión adversaria del 30-dic-2026: bloquear no dejaba escrito que el aviso ya había terminado.
+  for (const [como, terminar] of [
+    ["venció", "publicado_en = now() - interval '40 days', vence_en = now() - interval '2 days'"],
+    [
+      "pasó su plazo para corregir",
+      "publicado_en = now() - interval '20 days', corregir_hasta = now() - interval '2 days'",
+    ],
+  ] as const)
+    it(`RF-TAL-65 y RF-TAL-13: si el aviso ${como} y se renueva, retirarse y bloquear dan la misma cifra`, async () => {
+      const cifras: unknown[] = [];
+      for (const seVa of [retirarse, bloquear]) {
+        const [g, aviso] = await conAviso();
+        await conHistoria(db, g, aviso, { respondidas: 5 });
+        const e = await postulante(db, aviso);
+        await atrasar(db, e.id, 5 * 24);
+        if (como !== "venció")
+          await enNegocio(db, g, () =>
+            db.query("select empleo.cerrar_aviso($1, $2, 'corregir', 'publicado')", [op(), aviso]),
+          );
+        else await db.query(`update empleo.aviso set ${terminar} where id = $1`, [aviso]);
+        await db.query(`update empleo.aviso_publicado set ${terminar} where id = $1`, [aviso]);
+        await seVa(db, e.cuenta, e.id);
+        await enNegocio(db, g, () =>
+          db.query(
+            "select empleo.publicar_aviso($1, $2, (select situacion from empleo.aviso where id = $2))",
+            [op(), aviso],
+          ),
+        );
+        await atrasar(db, e.id, 15 * 24);
+        cifras.push((await medir(db, g))?.[0]);
+      }
+      assert.deepStrictEqual(cifras, [83, 83]);
+    }, 60_000);
+
   it("RF-TAL-65: un paso de antes de enviarla, de una vez anterior, no vale como respuesta", async () => {
     const [g, aviso] = await conAviso();
     const [e] = await conHistoria(db, g, aviso, { respondidas: 5 });
@@ -269,6 +344,23 @@ describe("RF-TAL-65: quién no cuenta", () => {
     await db.exec("alter table control.revision_del_equipo enable trigger all");
     assert.isDefined(cumplida);
     // 5 de 6: la cumplida cuenta y la que esperaba no.
+    assert.strictEqual((await medir(db, g))?.[0], 83);
+  });
+
+  it("RF-TAL-65 y RF-TAL-17: lo enviado después de que el aviso retirado volvió sí cuenta", async () => {
+    const [g, aviso] = await conAviso();
+    await conHistoria(db, g, aviso, { respondidas: 5 });
+    await retirarAviso(db, t, aviso);
+    await volverAPublicar(db, g, t, aviso);
+    const e = await postulante(db, aviso);
+    await atrasar(db, e.id, 20 * 24);
+    // El retiro, de antes de sus días, es de la versión anterior.
+    await db.exec("alter table control.revision_del_equipo disable trigger all");
+    await db.query(
+      "update control.revision_del_equipo set resuelto_en = now() - interval '18 days' where aviso_id = $1 and situacion = 'retirada_por_el_equipo'",
+      [aviso],
+    );
+    await db.exec("alter table control.revision_del_equipo enable trigger all");
     assert.strictEqual((await medir(db, g))?.[0], 83);
   });
 
@@ -425,4 +517,43 @@ describe("RF-TAL-65: el trabajo", () => {
     assert.deepInclude(await guardada(db, g), { porcentaje: null, dias: null, es_rapida: false });
     assert.isUndefined(await medir(db, g));
   });
+
+  it("RF-TAL-16: borrar la dirección no deja en esa fila la cuenta que pidió que la olviden", async () => {
+    const [g] = await conAviso();
+    await enPersona(db, g.cuenta, () => db.query("select empleo.olvidar_persona($1)", [op()]));
+    await enNegocio(db, g, () => db.query("select identidad.olvidar_locales($1)", [op()]));
+    const r = await db.query(
+      "select creado_por, actualizado_por from control.respuesta_del_negocio where negocio_id = $1",
+      [g.negocio],
+    );
+    assert.deepStrictEqual(r.rows, [{ creado_por: null, actualizado_por: null }]);
+  });
+});
+
+describe("RF-TAL-65 y RF-TAL-16: al migrar", () => {
+  it("RF-TAL-16: una dirección borrada antes de que existiera la cifra tampoco vuelve a contar", async () => {
+    const todas = await migracionesDe("talento-comunidad");
+    const desde = todas.findIndex((m) => m.nombre.endsWith("_con_que_se_mide_la_respuesta.sql"));
+    assert.isAbove(desde, 0);
+    const vieja = await baseVacia();
+    try {
+      await crearMigrador(vieja);
+      await aplicarMigraciones((q) => vieja.exec(q), todas.slice(0, desde), MIGRADOR);
+      await sembrarTalento(vieja);
+      const equipoViejo = await equipo(vieja);
+      const g = await negocioNuevo(vieja);
+      await conPlan(vieja, g);
+      const aviso = await avisoVisible(vieja, g, equipoViejo);
+      await conHistoria(vieja, g, aviso, { respondidas: 5 });
+      await enPersona(vieja, g.cuenta, () =>
+        vieja.query("select empleo.olvidar_persona($1)", [op()]),
+      );
+      await enNegocio(vieja, g, () => vieja.query("select identidad.olvidar_locales($1)", [op()]));
+      await aplicarMigraciones((q) => vieja.exec(q), todas.slice(desde), MIGRADOR);
+      await unaVuelta(vieja);
+      assert.isNull((await guardada(vieja, g))?.porcentaje);
+    } finally {
+      await vieja.close();
+    }
+  }, 180_000);
 });

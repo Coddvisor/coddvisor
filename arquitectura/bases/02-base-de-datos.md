@@ -2004,8 +2004,8 @@ Pendiente de la aprobación de un administrador.
 
 Con R58 de Talento (30-dic-2026) entra a la lista de control
 `control.respuesta_del_negocio`: qué parte de quienes postularon a un negocio
-recibió respuesta a tiempo y en cuántos días, una fila por negocio que escribe
-solo el trabajo de cada día (RF-TAL-65). La aplicación no la lee porque, con un
+recibió respuesta a tiempo y en cuántos días, una fila por negocio. La cifra la
+pone solo el trabajo de cada día, y borrar la dirección la vacía (RF-TAL-65). La aplicación no la lee porque, con un
 RUC de persona, el número es un dato de su dueño y permitiría unir sus avisos:
 el público lo pide por una puerta que lo quita. No guarda cuántas personas (plan
 de R58, decisión 1). Pendiente de la aprobación de un administrador.

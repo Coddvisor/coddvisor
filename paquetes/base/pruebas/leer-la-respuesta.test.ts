@@ -149,6 +149,34 @@ describe("RF-TAL-65 y RF-TAL-18: lo que lee el negocio", () => {
     assert.isNull(r.completa);
   });
 
+  it("RF-TAL-65 y RF-TAL-04: con RUC de persona, tampoco quien revisa en todo el negocio y no administra", async () => {
+    const [g] = await medido({ respondidas: 5 });
+    const encargado = await integrante(db, g, "encargado");
+    assert.isTrue((await mia(g, encargado)).laVe, "control: con RUC de empresa la ve");
+    await rucConsultado(db, g, true);
+    assert.deepInclude(await mia(g, encargado), { laVe: false, completa: null });
+  });
+
+  it("RF-TAL-65: quien dejó de ser parte del negocio con la pantalla abierta no lee nada", async () => {
+    const [g] = await medido({ respondidas: 5 });
+    const antes = await integrante(db, g, "encargado");
+    const error = await enNegocio(
+      db,
+      g,
+      async () => {
+        await db.exec("reset role");
+        await db.query(
+          "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and cuenta_id = $2",
+          [g.negocio, antes],
+        );
+        await db.exec("set local role coddvisor_app");
+        return codigoDeError(db, "select empleo.mi_respuesta()");
+      },
+      antes,
+    );
+    assert.strictEqual(error, "CV042");
+  });
+
   it("RF-TAL-65: sin un negocio abierto no responde, y las de adentro no las ejecuta la aplicación", async () => {
     const g = await negocioNuevo(db);
     for (const llamada of [

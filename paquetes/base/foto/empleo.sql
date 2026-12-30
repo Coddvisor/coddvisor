@@ -230,6 +230,7 @@ CREATE INDEX bloqueo_postulacion ON empleo.bloqueo USING btree (postulacion_id);
 CREATE UNIQUE INDEX bloqueo_uno_vigente ON empleo.bloqueo USING btree (cuenta_id, negocio_id) WHERE ((estado = 'activo'::text) AND (cuenta_id IS NOT NULL));
 CREATE TRIGGER acceso_retirado AFTER INSERT ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION empleo.anotar_bloqueo();
 CREATE TRIGGER cuenta_de_su_postulacion BEFORE INSERT ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION empleo.revisar_bloqueo_de_su_postulacion();
+CREATE TRIGGER fijar_lo_terminado AFTER INSERT ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION empleo.fijar_al_bloquear();
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, postulacion_id ON empleo.bloqueo FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR ((new.postulacion_id IS NOT NULL) AND (old.postulacion_id IS DISTINCT FROM new.postulacion_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.bloqueo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -864,6 +865,7 @@ CREATE UNIQUE INDEX politica_pkey ON empleo.politica USING btree (id);
 CREATE UNIQUE INDEX politica_unica ON empleo.politica USING btree (pais_codigo, clave, vigente_desde) NULLS NOT DISTINCT WHERE (estado = 'activo'::text);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.politica FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.politica FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER ventana_antes_del_vaciado BEFORE INSERT OR UPDATE ON empleo.politica FOR EACH ROW WHEN (((new.clave = 'talento.respuesta_dias_largos'::text) AND (new.estado = 'activo'::text))) EXECUTE FUNCTION empleo.ventana_antes_del_vaciado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
@@ -3678,6 +3680,37 @@ end
 $function$
 ;
 
+-- Al bloquear a un negocio, las postulaciones de esa persona a él que ya se leían cerradas o vencidas quedan escritas así, con la hora en que su aviso terminó, como al retirarse (empleo.retirar_postulacion_de). La persona ya lo leía; el negocio no ve nada nuevo. Sin esto, la cifra de cómo responde el negocio diría si alguien lo bloqueó o se retiró cuando el aviso se renueva (RF-TAL-13, RF-TAL-65).
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.fijar_al_bloquear()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_fila record;
+begin
+  -- Lo que se toca es de quien bloquea, con su contexto: sin otra puerta. En orden de id, ya con su candado.
+  for v_fila in
+    select p.id, empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) as lectura,
+           case when a.corregir_hasta is not null and a.corregir_hasta <= pg_catalog.now() then a.corregir_hasta
+                else a.vence_en end as termino_en
+      from empleo.postulacion p join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+     where p.cuenta_id = new.cuenta_id and p.negocio_id = new.negocio_id
+       and p.situacion = 'enviada' and p.estado = 'activo'
+     order by p.id for update of p
+  loop
+    continue when v_fila.lectura not in ('aviso_cerrado', 'aviso_vencido');
+    update empleo.postulacion set situacion = v_fila.lectura where id = v_fila.id;
+    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
+      values (nucleo.uuid_nuevo(), v_fila.id, new.cuenta_id, v_fila.lectura, 'aviso', v_fila.termino_en);
+  end loop;
+  return null;
+end
+$function$
+;
+
 -- Qué fila de la base es cada huella de la lista de accesos retirados de ese tipo (RF-TAL-16), con su negocio y su cuenta. La cuenta de una postulación o una entrevista ya olvidada sale vacía, y la de un aviso o una dirección siempre: son de un negocio. Un aviso sale si tuvo cara pública o si espera al equipo; el local de una dirección, si tiene una marca vigente. Una fila que la copia no tiene no sale. Calcula la huella de todas las filas de su tabla, una vez por tipo y solo si hay huellas que buscar. Pide la puerta sin negocio abierta: sin ella no ve las postulaciones ni las entrevistas.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.filas_de_la_lista(p_tipo text, p_resumenes text[])
@@ -5762,11 +5795,18 @@ CREATE OR REPLACE FUNCTION empleo.olvidar_la_respuesta()
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
+declare
+  v_contexto record;
 begin
+  -- Sella como el sistema: quien lo pide acaba de pedir que la olviden.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
   insert into control.respuesta_del_negocio as r (negocio_id, fecha_de_la_medida, olvidado_en)
-    values (new.tenant_id, (pg_catalog.now() at time zone 'UTC')::date, pg_catalog.now())
+    -- La hora de ahora y no la del inicio: quien postuló mientras esto esperaba un candado también queda antes.
+    values (new.tenant_id, (pg_catalog.now() at time zone 'UTC')::date, pg_catalog.clock_timestamp())
     on conflict (negocio_id) do update
       set porcentaje = null, dias = null, es_rapida = false, olvidado_en = excluded.olvidado_en;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return null;
 end
 $function$
@@ -9343,7 +9383,9 @@ begin
       on conflict (negocio_id) do update
         set fecha_de_la_medida = excluded.fecha_de_la_medida, porcentaje = excluded.porcentaje, dias = excluded.dias, es_rapida = excluded.es_rapida
         where r.fecha_de_la_medida < excluded.fecha_de_la_medida and r.olvidado_en is not distinct from v_fila.olvidado_en;
-    v_medidos := v_medidos + 1;
+    if found then
+      v_medidos := v_medidos + 1;
+    end if;
   end loop;
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object('negocios', v_medidos, 'cursor', v_cursor);
@@ -9760,6 +9802,24 @@ begin
       olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where id = p_id;
   update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where postulacion_id = p_id;
+end
+$function$
+;
+
+-- Frena (23514) una ventana de talento.respuesta_dias_largos que llegue al plazo en que se vacía una postulación (talento.dias_para_anonimizar_postulacion): contaría lo que ya no está (RF-TAL-65, RF-TAL-20).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.ventana_antes_del_vaciado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if exists (select 1 from empleo.politica p
+              where p.clave = 'talento.dias_para_anonimizar_postulacion' and p.estado = 'activo' and p.valor <= new.valor
+                and (new.pais_codigo is null or p.pais_codigo is null or p.pais_codigo = new.pais_codigo)) then
+    raise exception 'Los días que se miran hacia atrás tienen que ser menos que los que se guarda una postulación' using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;

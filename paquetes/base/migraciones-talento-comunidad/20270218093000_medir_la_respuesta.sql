@@ -141,7 +141,9 @@ begin
       on conflict (negocio_id) do update
         set fecha_de_la_medida = excluded.fecha_de_la_medida, porcentaje = excluded.porcentaje, dias = excluded.dias, es_rapida = excluded.es_rapida
         where r.fecha_de_la_medida < excluded.fecha_de_la_medida and r.olvidado_en is not distinct from v_fila.olvidado_en;
-    v_medidos := v_medidos + 1;
+    if found then
+      v_medidos := v_medidos + 1;
+    end if;
   end loop;
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object('negocios', v_medidos, 'cursor', v_cursor);
@@ -161,17 +163,68 @@ create function empleo.olvidar_la_respuesta() returns trigger
   language plpgsql security definer
   set search_path = pg_catalog, pg_temp
 as $$
+declare
+  v_contexto record;
 begin
+  -- Sella como el sistema: quien lo pide acaba de pedir que la olviden.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
   insert into control.respuesta_del_negocio as r (negocio_id, fecha_de_la_medida, olvidado_en)
-    values (new.tenant_id, (pg_catalog.now() at time zone 'UTC')::date, pg_catalog.now())
+    -- La hora de ahora y no la del inicio: quien postuló mientras esto esperaba un candado también queda antes.
+    values (new.tenant_id, (pg_catalog.now() at time zone 'UTC')::date, pg_catalog.clock_timestamp())
     on conflict (negocio_id) do update
       set porcentaje = null, dias = null, es_rapida = false, olvidado_en = excluded.olvidado_en;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return null;
 end
 $$;
 comment on function empleo.olvidar_la_respuesta() is 'Al borrar la dirección de un local (RF-TAL-16) vacía la cifra de cómo responde el negocio (RF-TAL-65) y anota desde cuándo: lo postulado hasta entonces ya no vuelve a contar.';
 select nucleo.preparar_puerta('empleo.olvidar_la_respuesta()');
-create trigger olvidada_su_respuesta after update of olvidado_en on nucleo.establecimiento
+-- Corren por orden de nombre: después de olvidado_en_talento, que traba y cierra los avisos.
+create trigger olvidado_y_su_respuesta after update of olvidado_en on nucleo.establecimiento
   for each row when (old.olvidado_en is null and new.olvidado_en is not null)
   execute function empleo.olvidar_la_respuesta();
-alter table nucleo.establecimiento enable always trigger olvidada_su_respuesta;
+alter table nucleo.establecimiento enable always trigger olvidado_y_su_respuesta;
+
+-- Las direcciones que se borraron antes de esta migración: lo de entonces tampoco vuelve a contar.
+insert into control.respuesta_del_negocio (negocio_id, fecha_de_la_medida, olvidado_en)
+  select l.tenant_id, (pg_catalog.now() at time zone 'UTC')::date - 1, pg_catalog.max(l.olvidado_en)
+    from nucleo.establecimiento l where l.olvidado_en is not null group by l.tenant_id;
+
+-- ---------------------------------------------------------------------------
+-- Bloquear deja escrito cómo terminó lo que ya había terminado (RF-TAL-13)
+-- ---------------------------------------------------------------------------
+-- Retirarse de un aviso que ya terminó escribe que terminó y cuándo; bloquear no
+-- escribía nada, y al renovarse el aviso esa hora se perdía: la cifra subía con quien
+-- bloqueó y no con quien se retiró. Desde aquí los dos lo escriben. Que lo escriba
+-- también renovar, para todos, es de R8 (T28).
+create function empleo.fijar_al_bloquear() returns trigger
+  language plpgsql security definer
+  set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_fila record;
+begin
+  -- Lo que se toca es de quien bloquea, con su contexto: sin otra puerta. En orden de id, ya con su candado.
+  for v_fila in
+    select p.id, empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) as lectura,
+           case when a.corregir_hasta is not null and a.corregir_hasta <= pg_catalog.now() then a.corregir_hasta
+                else a.vence_en end as termino_en
+      from empleo.postulacion p join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+     where p.cuenta_id = new.cuenta_id and p.negocio_id = new.negocio_id
+       and p.situacion = 'enviada' and p.estado = 'activo'
+     order by p.id for update of p
+  loop
+    continue when v_fila.lectura not in ('aviso_cerrado', 'aviso_vencido');
+    update empleo.postulacion set situacion = v_fila.lectura where id = v_fila.id;
+    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
+      values (nucleo.uuid_nuevo(), v_fila.id, new.cuenta_id, v_fila.lectura, 'aviso', v_fila.termino_en);
+  end loop;
+  return null;
+end
+$$;
+comment on function empleo.fijar_al_bloquear() is 'Al bloquear a un negocio, las postulaciones de esa persona a él que ya se leían cerradas o vencidas quedan escritas así, con la hora en que su aviso terminó, como al retirarse (empleo.retirar_postulacion_de). La persona ya lo leía; el negocio no ve nada nuevo. Sin esto, la cifra de cómo responde el negocio diría si alguien lo bloqueó o se retiró cuando el aviso se renueva (RF-TAL-13, RF-TAL-65).';
+select nucleo.preparar_puerta('empleo.fijar_al_bloquear()');
+create trigger fijar_lo_terminado after insert on empleo.bloqueo
+  for each row execute function empleo.fijar_al_bloquear();
+alter table empleo.bloqueo enable always trigger fijar_lo_terminado;

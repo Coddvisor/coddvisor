@@ -768,7 +768,12 @@ async function comoResponde(base: BaseDeEmpleo, aviso: string): Promise<ComoResp
       ),
     );
     return r ? { porcentaje: r.porcentaje, dias: r.dias, rapido: r.es_rapida } : null;
-  } catch {
+  } catch (e) {
+    // Queda dicho en el registro, solo con su código: si fallara siempre, nadie lo notaría en el aviso.
+    const codigo = (e as { code?: unknown } | null)?.code;
+    console.error(
+      `[servidor] cómo responde un negocio: ${typeof codigo === "string" ? codigo : "falló"}`,
+    );
     return null;
   }
 }

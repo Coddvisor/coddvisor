@@ -97,7 +97,7 @@ Del plano de control:
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`), y el `op_id`, para no contarlo otra vez si se repite. Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
 | `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
-| `control.respuesta_del_negocio` | Cómo responde cada negocio (RF-TAL-65): el porcentaje, los días y si es «Responde rápido», una fila por negocio que escribe solo el trabajo `medir_respuestas`. No guarda cuántas personas. La aplicación no la lee: con un RUC de persona, el número es de su dueño |
+| `control.respuesta_del_negocio` | Cómo responde cada negocio (RF-TAL-65): el porcentaje, los días y si es «Responde rápido», una fila por negocio. La cifra la pone solo el trabajo `medir_respuestas`; borrar la dirección la vacía. No guarda cuántas personas. La aplicación no la lee: con un RUC de persona, el número es de su dueño |
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada cuenta o local olvidado y cuál de los dos es, para volver a olvidarlo después de restaurar una copia. Solo se anexa. Hoy vive solo dentro de la base: guardarla también fuera llega con el resto de R21 |
@@ -1373,7 +1373,15 @@ muestra.
   respuesta, que sale de `empleo.postulacion_evento`: `respondida_en` es la última.
 - **Lo que pasó primero manda.** Quien se retira o bloquea antes de cumplirse sus
   días y de que el aviso termine no cuenta; después, cuenta como sin respuesta. Los
-  dos pesan igual: por la cifra no se sabe quién bloqueó.
+  dos pesan igual: por la cifra no se sabe quién bloqueó. Para eso, bloquear deja
+  escrito que un aviso ya había terminado, como ya lo hacía retirarse
+  (`empleo.fijar_al_bloquear`).
+- **Falta una pieza de R8.** Renovar un aviso que terminó todavía no fija lo que se
+  leía cerrado (RF-TAL-23, su tarea T28). Hasta entonces, si el negocio lo renueva y
+  responde dentro de los 10 días, esa respuesta cuenta; la persona sí la recibió.
+- **Riesgo aceptado: un olvido se puede notar.** La olvidada deja de contar aunque
+  estuviera respondida (RF-TAL-65), y la retirada no. Con pocos casos, la cifra se
+  mueve distinto.
 - **La mide el trabajo `medir_respuestas`,** cada día a las 8:15 UTC, 500 negocios
   por mensaje, y sigue desde su cursor. El que ya se midió hoy no se toca. La vigía
   avisa si se abandonó. Medido con cien mil negocios y un millón de postulaciones:
