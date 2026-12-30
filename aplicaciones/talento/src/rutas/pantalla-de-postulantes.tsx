@@ -6,7 +6,7 @@ import type {
   PostulacionEnLista,
   Seguimiento,
 } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,
@@ -14,6 +14,8 @@ import {
   Boton,
   BotonEnlace,
   Eleccion,
+  Encabezado,
+  Enlace,
   Etiquetas,
   esClicSimple,
   FilaDeBotones,
@@ -65,7 +67,7 @@ import {
 import { quienMira } from "../al-volver.ts";
 import type { Respuesta } from "../cliente.ts";
 import { ConversacionDeLaPostulacion } from "../conversacion.tsx";
-import { useCuentaQueMira } from "../cuenta-que-mira.ts";
+import { useCuentaQueMira, useDelMarco } from "../cuenta-que-mira.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { Cargando } from "../estados.tsx";
@@ -86,11 +88,11 @@ import {
 import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { dia, diasDesde, fecha, frase, numero } from "../formato.ts";
 import { RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
-import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { PUBLICAR_AVISOS, puede } from "../negocio.ts";
+import { resumenDeOpcion, sueldoDeOpcion, sueldoYUnidad } from "../opciones.ts";
 import { LoQueCuenta, QuienEs } from "../piezas/ficha-de-la-persona.tsx";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import {
-  type DeLaPortada,
   type FichaAbierta,
   type LoLeido,
   leerLista,
@@ -480,10 +482,8 @@ function CambiarDeAviso({
 }
 
 function Lista({
-  portada,
   vieneDelSelector,
 }: {
-  portada: (datos: DeLaPortada) => ReactNode;
   /** Si a este aviso se llegó con el selector del anterior. */
   vieneDelSelector: RefObject<boolean>;
 }) {
@@ -793,14 +793,15 @@ function Lista({
 
   return (
     <LaLista value={laLista}>
-      {portada({
-        aviso: datos.aviso,
+      <EncabezadoDelAviso
+        aviso={datos.aviso}
         // La ficha en columna, ya en una pantalla angosta, tapa la lista: se vuelve a ella desde aquí.
-        volver:
+        volver={
           enColumna && !ladoALado
             ? { texto: texto("talento.postulante.volver"), href: `/avisos/${id}/postulaciones` }
-            : { texto: texto("talento.postulantes.a_mis_avisos"), href: "/avisos" },
-      })}
+            : { texto: texto("talento.postulantes.a_mis_avisos"), href: "/avisos" }
+        }
+      />
       {/* Qué se ve y cómo: en la computadora, en una sola fila. */}
       {hayOtroAviso || seElige ? (
         <FilaDeBotones>
@@ -943,17 +944,75 @@ function Lista({
   );
 }
 
+/** Los avisos que todavía se pueden cerrar. */
+const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
+
+/**
+ * La pantalla es de un aviso y su título es el puesto, como en la maqueta (RF-TAL-49); en la pestaña del navegador se
+ * llama como su fila del menú (EX-22). «Cerrar aviso» lleva a la página del aviso, que es donde se cierra. Compartir
+ * no dice nada de nadie: el puesto y la dirección pública.
+ */
+function EncabezadoDelAviso({
+  aviso,
+  volver,
+}: {
+  aviso: Aviso;
+  volver: { texto: string; href: string };
+}) {
+  const permisos = useDelMarco()?.permisos;
+  // Se ofrece solo a quien puede: el que solo revisa llegaría a una página sin ese botón.
+  const cierra = permisos ? puede(permisos, PUBLICAR_AVISOS, aviso.establecimientoId) : false;
+  const [primera, ...otras] = aviso.opciones;
+  const sueldo = primera ? sueldoYUnidad(primera) : null;
+  const mas =
+    otras.length === 0
+      ? null
+      : otras.length === 1
+        ? texto("talento.publico.opciones_mas.una")
+        : texto("talento.publico.opciones_mas.varias", { n: numero(otras.length) });
+  const mensaje = texto("talento.postulantes.compartir_mensaje", {
+    puesto: aviso.puesto,
+    direccion: `${window.location.origin}/trabajos/${aviso.id}`,
+  });
+  return (
+    <div data-pagina={texto("talento.postulantes.titulo")}>
+      <Encabezado
+        titulo={aviso.puesto}
+        firmado
+        dato={sueldo ? sueldo.monto : undefined}
+        bajada={[sueldo?.unidad, mas].filter(Boolean).join(" ") || undefined}
+        volver={volver}
+        acciones={
+          SE_CIERRA.has(aviso.situacion) ? (
+            <>
+              {aviso.situacion === "publicado" ? (
+                <BotonEnlace
+                  intent="contorno"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
+                >
+                  {texto("talento.postulantes.compartir")}
+                </BotonEnlace>
+              ) : null}
+              {cierra ? (
+                <Enlace href={`/avisos/${aviso.id}`}>
+                  {texto("talento.postulantes.cerrar_aviso")}
+                </Enlace>
+              ) : null}
+            </>
+          ) : null
+        }
+      />
+    </div>
+  );
+}
+
 /** Otro aviso es otra lista, y otra cuenta también: ni un nombre pasa de una a otra (RF-TAL-10). */
-export function Postulantes({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
+export function Postulantes() {
   const { id } = laRutaDeLaLista.useParams();
   const vieneDelSelector = useRef(false);
-  return (
-    <Lista
-      key={`${useCuentaQueMira()} ${id}`}
-      portada={portada}
-      vieneDelSelector={vieneDelSelector}
-    />
-  );
+  return <Lista key={`${useCuentaQueMira()} ${id}`} vieneDelSelector={vieneDelSelector} />;
 }
 
 /** Cada postulación, y cada cuenta que mira, empieza de cero: ni lo marcado ni un celular pasan a otra. */

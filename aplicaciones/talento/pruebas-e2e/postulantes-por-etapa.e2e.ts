@@ -2,7 +2,7 @@
 // celular, las columnas en la computadora, «Responder» desde la tarjeta, el menú y el cambio de aviso. Con el servidor
 // simulado (postulantes-simulados.ts) lo que cuesta armar; el recorrido con el de verdad está en postulantes-recorrido.e2e.ts.
 import AxeBuilder from "@axe-core/playwright";
-import { texto as t } from "@coddvisor/textos";
+import { texto as t } from "@coddvisor/textos/negocio";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   DISTRITO,
@@ -841,18 +841,21 @@ test("RF-TAL-14, EX-11: arrepentirse de cancelar la entrevista, o del motivo, vu
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
   await pestana(page, "entrevista").click();
-  const volver = page.getByRole("button", {
-    name: t("talento.mis_postulaciones.volver_sin_cambios"),
-    exact: true,
-  });
   for (const toque of ["para_la_proxima", "esta_vez_no"]) {
     await toqueA(page, "Marco Huamán", toque).click();
-    await expect(page.getByRole("dialog").first()).toBeVisible();
+    // Lo que se pregunta: el motivo o, sin él, si se cancela la entrevista.
+    const pregunta =
+      toque === "esta_vez_no"
+        ? elDialogo(page, "Marco Huamán")
+        : page.getByRole("dialog", { name: t("talento.postulante.cancela_entrevista_titulo") });
+    await expect(pregunta).toBeVisible();
     // Una sola forma de salir: sin «Ahora no», que mostraba las otras respuestas.
     await expect(
       page.getByRole("button", { name: t("talento.postulante.cancelar"), exact: true }),
     ).toHaveCount(0);
-    await volver.last().click();
+    await pregunta
+      .getByRole("button", { name: t("talento.mis_postulaciones.volver_sin_cambios"), exact: true })
+      .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(toqueA(page, "Marco Huamán", toque)).toBeFocused();
   }

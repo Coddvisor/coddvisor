@@ -45,12 +45,6 @@ export interface ListaPorEtapa {
 export const gruposDe = (r: PostulacionesPorEtapa): readonly GrupoDeLaLista[] =>
   r.etapas.map(({ postulaciones, ...e }) => ({ ...e, filas: postulaciones }));
 
-/** Lo que la pantalla le dice a su portada, que va con la ruta. */
-export interface DeLaPortada {
-  readonly aviso: Aviso;
-  readonly volver: { readonly texto: string; readonly href: string };
-}
-
 type AvisoConPostulantes = AvisosConPostulantes["avisos"][number];
 
 /** Los avisos cuyos postulantes revisa la cuenta, ya en orden: el primero es a donde lleva el menú (RF-TAL-49). */

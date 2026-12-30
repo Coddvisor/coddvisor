@@ -1,7 +1,7 @@
 // El recorrido de Rosa en Postulantes, con el servidor y la base de verdad (R41, «Terminado cuando»; RF-TAL-49,
 // RF-TAL-10, RF-TAL-12, RF-TAL-21): en la computadora entra por el menú, abre a quien es nueva, le responde desde su
 // tarjeta y la ve pasar de columna; después, en el celular, la encuentra por su nombre y su cupo sigue entero.
-import { texto as t } from "@coddvisor/textos";
+import { texto as t } from "@coddvisor/textos/negocio";
 import { expect, type Page, test } from "@playwright/test";
 import {
   api,

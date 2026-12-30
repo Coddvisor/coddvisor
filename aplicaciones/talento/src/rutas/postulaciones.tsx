@@ -14,20 +14,16 @@
 // así quien busca trabajo no lo descarga (RF-TAL-27).
 import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { BotonEnlace, Encabezado, Enlace, hayLadoALado } from "@coddvisor/ui-web";
+import { hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
-import { useDelMarco } from "../cuenta-que-mira.ts";
 import type { Fallo } from "../fallo.ts";
-import { numero } from "../formato.ts";
 import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
-import { misPermisos, PUBLICAR_AVISOS, puede } from "../negocio.ts";
-import { sueldoYUnidad } from "../opciones.ts";
+import { misPermisos } from "../negocio.ts";
 import {
   avisosDelSelector,
-  type DeLaPortada,
   dejarLeidos,
   type FichaAbierta,
   type LoLeido,
@@ -38,64 +34,6 @@ import {
 } from "../postulantes-del-aviso.ts";
 import { seVenTodas } from "../vista-de-postulantes.ts";
 import { raiz } from "./raiz.tsx";
-
-/** Los avisos que todavía se pueden cerrar. */
-const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
-
-/**
- * La pantalla es de un aviso y su título es el puesto, como en la maqueta (RF-TAL-49); en la pestaña del navegador se
- * llama como su fila del menú (EX-22). «Cerrar aviso» lleva a la página del aviso, que es donde se cierra. Compartir
- * no dice nada de nadie: el puesto y la dirección pública.
- */
-function EncabezadoDelAviso({ aviso, volver }: DeLaPortada) {
-  const permisos = useDelMarco()?.permisos;
-  // Se ofrece solo a quien puede: el que solo revisa llegaría a una página sin ese botón.
-  const cierra = permisos ? puede(permisos, PUBLICAR_AVISOS, aviso.establecimientoId) : false;
-  const [primera, ...otras] = aviso.opciones;
-  const sueldo = primera ? sueldoYUnidad(primera) : null;
-  const mas =
-    otras.length === 0
-      ? null
-      : otras.length === 1
-        ? texto("talento.publico.opciones_mas.una")
-        : texto("talento.publico.opciones_mas.varias", { n: numero(otras.length) });
-  const mensaje = texto("talento.postulantes.compartir_mensaje", {
-    puesto: aviso.puesto,
-    direccion: `${window.location.origin}/trabajos/${aviso.id}`,
-  });
-  return (
-    <div data-pagina={texto("talento.postulantes.titulo")}>
-      <Encabezado
-        titulo={aviso.puesto}
-        firmado
-        dato={sueldo ? sueldo.monto : undefined}
-        bajada={[sueldo?.unidad, mas].filter(Boolean).join(" ") || undefined}
-        volver={volver}
-        acciones={
-          SE_CIERRA.has(aviso.situacion) ? (
-            <>
-              {aviso.situacion === "publicado" ? (
-                <BotonEnlace
-                  intent="contorno"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
-                >
-                  {texto("talento.postulantes.compartir")}
-                </BotonEnlace>
-              ) : null}
-              {cierra ? (
-                <Enlace href={`/avisos/${aviso.id}`}>
-                  {texto("talento.postulantes.cerrar_aviso")}
-                </Enlace>
-              ) : null}
-            </>
-          ) : null
-        }
-      />
-    </div>
-  );
-}
 
 /** La lista y la ficha, que bajan juntas y a la vez que sus datos: al abrir ya están. */
 const pantallas = siYaNoEsta(() => import("./pantalla-de-postulantes.tsx"));
@@ -181,7 +119,7 @@ export const postulacionesDelAviso = createRoute({
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
   shouldReload: ({ cause }) => cause === "enter",
   component: conSuPantalla(Postulantes, function PostulantesDelAviso() {
-    return <Postulantes portada={(datos) => <EncabezadoDelAviso {...datos} />} />;
+    return <Postulantes />;
   }),
 });
 
