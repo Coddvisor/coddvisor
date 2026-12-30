@@ -6,6 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, beforeEach, describe, it } from "vitest";
 import { baseMigrada, cuentaDePrueba } from "./apoyo.ts";
+import { comoElFlujo, copiar, listaDe, restaurar } from "./restaurar.ts";
 import {
   avisoVisible,
   conAppQueVale,
@@ -513,5 +514,51 @@ describe("RF-TAL-60: lo que se dice de una cuenta", () => {
     await antesDeLaRegla(() => enPersona(db, encargado, () => guardarPerfil(db)));
     const suyo = await enNegocio(db, otro, () => uno<MiLado>("select empleo.mi_lado()"));
     assert.isFalse(suyo.tienePerfil);
+  });
+});
+
+describe("RF-TAL-16, RF-TAL-60: restaurar una copia", () => {
+  it("RF-TAL-16, RF-TAL-60: al restaurar, ninguna cuenta queda con las dos cosas", async () => {
+    // Una aceptó la invitación después de la copia; a la otra le dieron de baja después.
+    const g = await negocioNuevo(db);
+    const acepta = await personaConPerfil(db);
+    const id = await postularComo(db, acepta, aviso);
+    const token = await invitar(g, acepta);
+    const seVa = await integrante(db, g, "encargado");
+    const copia = await copiar(db);
+
+    await aceptar(acepta, g, token, (await alAceptar(acepta, g)).enterado);
+    await db.query(
+      "select identidad.quitar_acceso_de(tenant_id, id, 'de_baja') from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+      [g.negocio, seVa],
+    );
+    await enPersona(db, seVa, () => guardarPerfil(db));
+    const lista = await listaDe(db);
+
+    const otra = await restaurar(copia);
+    try {
+      await comoElFlujo(otra, () =>
+        otra.query("select empleo.volver_a_olvidar($1::jsonb)", [JSON.stringify(lista)]),
+      );
+      const { rows } = await otra.query<{ trabaja: boolean; vivas: number; perfil: boolean }>(
+        `select identidad.trabaja_en_un_negocio(c) as trabaja,
+                (select count(*)::int from empleo.postulacion where cuenta_id = c and situacion = 'enviada') as vivas,
+                exists (select 1 from empleo.perfil_postulante where cuenta_id = c) as perfil
+           from unnest($1::uuid[]) with ordinality as x(c, n) order by n`,
+        [[acepta, seVa]],
+      );
+      assert.deepEqual(rows, [
+        // Se perdió su invitación aceptada: vuelve a buscar trabajo, y lo retirado sigue retirado.
+        { trabaja: false, vivas: 0, perfil: true },
+        { trabaja: false, vivas: 0, perfil: false },
+      ]);
+      const quedo = await otra.query<{ situacion: string }>(
+        "select situacion from empleo.postulacion where id = $1",
+        [id],
+      );
+      assert.equal(quedo.rows[0]?.situacion, "retirada");
+    } finally {
+      await otra.close();
+    }
   });
 });
