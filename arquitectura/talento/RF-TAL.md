@@ -177,8 +177,8 @@ del 20-dic-2026, R29, aprobado por FA el 22-dic-2026: antes, el RUC entraba sin
 revisar, no se podía corregir y una cuenta abría negocios sin límite.)
 
 Quien ya guardó su perfil para buscar trabajo, o postuló, no abre su negocio con esa
-cuenta: lee que use otro correo (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando se
-una su código.)
+cuenta: lee que use otro correo (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando lo
+diga RF-TAL-60.)
 
 **De fábrica.** Con fecha, como regla de identidad: los negocios que abre una
 cuenta (3, confirmado por FA el 22-dic-2026 en la duda 1 de R29). La regla
@@ -558,7 +558,7 @@ Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
 siempre a la cuenta y el aviso se perdía.)
 
 La cuenta de quien trabaja en un negocio no postula: lee que use otro correo
-(RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando se una su código.)
+(RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando lo diga RF-TAL-60.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -1279,7 +1279,7 @@ negocio no lee ni toca su propia postulación por ninguna puerta del negocio,
 y la lista del aviso se la marca. (Cambio del 8-dic-2026: antes, la regla no
 decía nada de la postulación propia.)
 Aceptar una invitación pasa la cuenta al lado del negocio, y se le dice antes qué se
-retira (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando se una su código.)
+retira (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando lo diga RF-TAL-60.)
 
 **De fábrica.** Los permisos de cada rol son los de RF-NEG-05.
 
@@ -3786,7 +3786,7 @@ menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2
 R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
 «Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)
 La fila para pasar al otro lado se quita con RF-TAL-60. (Cambio del 29-dic-2026, R53; rige
-cuando se una su código.)
+cuando lo diga RF-TAL-60.)
 
 **De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
 
@@ -3821,7 +3821,8 @@ Ola: 5
 integrante, también si lo suspendieron y no le dieron de baja; si no, es de quien busca
 trabajo. Nunca es las dos cosas. La del negocio no
 postula ni guarda un perfil, y la que ya guardó su perfil o postuló no registra un
-negocio: a las dos se les dice que usen otro correo, y al entrar vuelven a donde estaban.
+negocio, tampoco si trabaja en uno ajeno: a las dos se les dice que usen otro correo, y al
+entrar vuelven a donde estaban. Quien ya es dueña principal sí registra otro.
 Aceptar una invitación pasa la cuenta al lado del negocio: se le dice antes, se retiran
 sus postulaciones a otros negocios y su perfil se guarda sin que nadie lo vea. Si deja de
 trabajar en todos, vuelve a buscar trabajo con ese perfil. Todo integrante, menos la dueña
@@ -3830,7 +3831,9 @@ dos cosas quedan del lado del negocio: sus postulaciones en curso siguen hasta t
 el perfil de la dueña se borra pasado un plazo desde que lee el aviso, y el de quien
 trabaja en un negocio ajeno queda guardado. A ningún negocio se le dice que alguien de su
 equipo tiene perfil ni a dónde postuló. (Escrito el 29-dic-2026 con R53, decisión de FA.
-Cambia que una persona pudiera ser las dos cosas con una sola cuenta.)
+Cambia que una persona pudiera ser las dos cosas con una sola cuenta. Rige desde que Talento
+esté abierto, RF-TAL-33, y se encienda en su propia solicitud; hasta entonces vale lo de
+antes.)
 
 **De fábrica.** 30 días entre leer el aviso y borrar el perfil, con fecha.
 
@@ -3840,6 +3843,12 @@ Cambia que una persona pudiera ser las dos cosas con una sola cuenta.)
   use otro correo; al entrar con otro, vuelve al mismo aviso.
 - Dada una persona con su perfil guardado o una postulación, cuando registra un negocio,
   entonces no nace nada y lee que use otro correo.
+- Dada una persona con perfil, cuando registra con un RUC que ya tiene negocio o con uno libre,
+  entonces lee lo mismo.
+- Dado un integrante con su perfil guardado, cuando registra un negocio propio, entonces no
+  nace nada; una dueña principal sí registra otro.
+- Dado un pedido atrasado de dejar un negocio, cuando ya lo invitaron otra vez y aceptó,
+  entonces no lo saca.
 - Dada una persona sin perfil ni postulaciones, cuando registra su negocio, entonces nace.
 - Dada una persona a quien olvidaron, cuando registra su negocio con el mismo correo,
   entonces nace.

@@ -56,7 +56,7 @@ baja: mientras tanto no busca trabajo con esa cuenta.
      de baja en Su equipo. Para volver necesita otra invitación.
    - La dueña principal no la tiene: su negocio no puede quedar sin nadie.
 5. **Las cuentas que hoy tienen las dos cosas** quedan del lado del negocio desde el día
-   en que esto se publica:
+   en que la regla empieza a regir, con Talento abierto al público:
    - **Sus postulaciones en curso siguen hasta terminar.** Las ve y las responde desde
      una fila de Mi cuenta, «Sus postulaciones en curso», que sale solo si tiene alguna.
      No puede postular a otras.
@@ -143,9 +143,14 @@ Ninguna.
 - ¿Qué es una postulación «en curso»? La enviada con su aviso abierto y «Me interesa», hasta
   que el negocio responda o ella la retire. «Para la próxima» ya terminó. Se descartó
   contarla, porque nada la termina y el perfil quedaría guardado sin fecha. FA, 2026-12-29.
-- Quien ya está del lado del negocio, ¿registra otro o acepta otra invitación con
-  postulaciones en curso? Sí, y no se le retiran: ya había pasado de lado. Está en el plan,
+- Quien ya es dueña, ¿registra otro negocio? ¿Y quien ya trabaja en uno acepta otra invitación
+  con postulaciones en curso? Sí, y no se le retiran: ya había pasado de lado. Está en el plan,
   decisión D. FA lo aprobó con él, 2026-12-29.
+- ¿Cuándo empieza a regir? Cuando Talento esté abierto al público (RF-TAL-33). Cerrado, el otro
+  correo no podría entrar. Se construye y se publica antes, apagada, y mientras tanto sigue la
+  fila provisional. FA, 2026-12-29.
+- Quien trabaja en un negocio ajeno y tiene su perfil guardado, ¿registra el suyo con esa
+  cuenta? No: usa otro correo, o antes borra sus datos con «Olvidar mis datos». FA, 2026-12-29.
 - ¿Pedir que le pasen un negocio (RF-TAL-38) cuenta como registrarlo? Sí: quien ya busca
   trabajo lo pide con otro correo, por la respuesta sobre registrar. Lo cumple R27 cuando se
   construya. Quien pierde su negocio por ese pedido vuelve a buscar trabajo.

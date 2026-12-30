@@ -2846,5 +2846,6 @@ FA completó lo que decidió el 28-dic-2026:
 2. **Quien ya busca trabajo registra su negocio con otro correo.**
 3. **Quien acepta una invitación pasa su cuenta al negocio,** con aviso antes, y vuelve a
    buscar trabajo si lo deja. Se descartó pedirle otro correo: muchos tienen uno solo.
+4. **Rige cuando Talento esté abierto al público.** Cerrado, el otro correo no podría entrar.
 
 El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.
