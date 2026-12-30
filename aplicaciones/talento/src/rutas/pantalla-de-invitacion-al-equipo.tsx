@@ -27,6 +27,9 @@ import { DarElCodigo, useAppDeCodigos } from "../piezas/app-de-codigos.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { A_LA_INVITACION_AL_EQUIPO } from "../regreso.ts";
 
+// La ruta lo pide de aquí: así baja todo junto.
+export { estadoDeLaInvitacion } from "../equipo-de-coddvisor/invitacion.ts";
+
 const ruta = getRouteApi("/equipo/invitacion");
 /** Google volvió sin entrar: ese correo no tiene cuenta, y esta invitación, que es de otro, no se la da. */
 const SIN_CUENTA = "identidad.entrar.errores.sin_alta";

@@ -41,6 +41,9 @@ import { momento, numero } from "../formato.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
 import { EntrarAlPanel } from "../piezas/entrar-al-panel.tsx";
 
+// La ruta lo pide de aquí: así baja todo junto.
+export { estadoDelEquipoDeCoddvisor } from "../equipo-de-coddvisor/datos.ts";
+
 const ruta = getRouteApi("/equipo/personas");
 
 const VER_MAS: Readonly<Record<CualLista, string>> = {

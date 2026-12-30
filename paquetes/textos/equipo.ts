@@ -9,7 +9,8 @@ import { texto as deSuEquipo, existe as deSuEquipoExiste } from "./negocio.ts";
 const delEquipo = crearCatalogo([talentoEquipo]);
 
 /** Si hay una frase con esa clave, de esas pantallas, de «Su equipo» o de la web. */
-export const existe = (clave: string): boolean => delEquipo.existe(clave) || deSuEquipoExiste(clave);
+export const existe = (clave: string): boolean =>
+  delEquipo.existe(clave) || deSuEquipoExiste(clave);
 
 /** La frase de una clave, de esas pantallas, de «Su equipo» o de la web. Una clave que no existe es un error. */
 export function texto(clave: string, datos?: Readonly<Record<string, string>>): string {
