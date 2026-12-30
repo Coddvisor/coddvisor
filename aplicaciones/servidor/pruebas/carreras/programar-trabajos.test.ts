@@ -1,6 +1,6 @@
 // El reloj de los trabajos (R9, T16; plan de R9, decisiones 4 y 12), en la
 // imagen de Supabase: el guion de plataforma prende pg_cron y pg_net, guarda
-// en Vault la dirección y el secreto de la función trabajos y deja cuatro
+// en Vault la dirección y el secreto de la función trabajos y deja cinco
 // tareas con su hora: encolar los dos trabajos que la declaran
 // (trabajosDeEmpleo().cada), despertar la función cada 5 minutos solo si hay
 // pendientes, y limpiar cada semana el registro del reloj. Corre con el
@@ -91,7 +91,7 @@ async function esperarPedidos(cuantos: number, ms = 10_000) {
 }
 
 describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
-  it("RF-TAL-04, RF-TAL-20: deja cuatro tareas con su hora, y repetido no duplica nada", async () => {
+  it("RF-TAL-04, RF-TAL-20: deja cinco tareas con su hora, y repetido no duplica nada", async () => {
     await programar();
     await programar(`${SECRETO}-otro`);
     await programar();
@@ -99,6 +99,7 @@ describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
       { jobname: TAREAS_DEL_RELOJ.anonimizar_vencidos, schedule: "30 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.despertar, schedule: "*/5 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.limpiar, schedule: expect.stringMatching(/^\d+ \d+ \* \* \d$/) },
+      { jobname: TAREAS_DEL_RELOJ.medir_respuestas, schedule: "15 8 * * *" },
       { jobname: TAREAS_DEL_RELOJ.planear_revision_de_ruc, schedule: "0 * * * *" },
     ]);
     const secretos = await b.dueno.unsafe<{ name: string; n: number }[]>(

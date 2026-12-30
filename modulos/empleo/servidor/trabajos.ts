@@ -24,6 +24,10 @@ export interface LotesDeTrabajos {
   readonly anonimizarPorVuelta: number;
   /** Cuántas llamadas, como mucho, en una corrida de anonimizar_vencidos. */
   readonly vueltasDeAnonimizar: number;
+  /** Cuántos negocios mide cada llamada de medir_respuestas. */
+  readonly negociosPorMedir: number;
+  /** Cuántas llamadas, como mucho, en una corrida de medir_respuestas. */
+  readonly vueltasDeMedir: number;
 }
 
 /**
@@ -36,10 +40,15 @@ export const SEGUNDOS_POR_TRANSACCION = 60;
 /** La clave única de anonimizar_vencidos: el cron y sus continuaciones nunca corren a la vez. */
 export const CLAVE_DE_ANONIMIZAR = "anonimizar_vencidos";
 
+/** La clave única de medir_respuestas, por lo mismo. */
+export const CLAVE_DE_MEDIR = "medir_respuestas";
+
 export const LOTES_POR_DEFECTO: LotesDeTrabajos = {
   negociosPorRevisar: 200,
   anonimizarPorVuelta: 500,
   vueltasDeAnonimizar: 50,
+  negociosPorMedir: 500,
+  vueltasDeMedir: 50,
 };
 
 export interface DependenciasDeTrabajos {
@@ -223,6 +232,43 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
         return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor`;
+      },
+    },
+    {
+      // Cómo responde cada negocio (RF-TAL-65). Va aparte de anonimizar_vencidos: un fallo aquí no puede frenar un
+      // vaciado que pide la ley (plan de R58, decisión 2). A las 3:15 en Lima.
+      nombre: "medir_respuestas",
+      cada: "15 8 * * *",
+      reintentos: 3,
+      unoPorClave: true,
+      claveFija: CLAVE_DE_MEDIR,
+      segundosMaximos: lotes.vueltasDeMedir * SEGUNDOS_POR_TRANSACCION + 60,
+      async manejar(datos) {
+        let cursor: string | null =
+          typeof datos.desde === "string" && UUID.test(datos.desde) ? datos.desde : null;
+        let negocios = 0;
+        let vueltas = 0;
+        // Cada vuelta, su propia transacción: lo medido queda aunque la siguiente falle, y repetirlo no lo cambia.
+        do {
+          vueltas += 1;
+          const desde: string | null = cursor;
+          const [f] = await d.base.enTransaccion((tx) =>
+            tx.consultar<{ r: { negocios: number; cursor: string | null } }>(
+              "select empleo.trabajo_medir_respuestas($1, $2) as r",
+              [lotes.negociosPorMedir, desde],
+            ),
+          );
+          if (!f) throw new Error("empleo.trabajo_medir_respuestas no respondió");
+          negocios += f.r.negocios;
+          cursor = f.r.cursor;
+        } while (cursor && vueltas < lotes.vueltasDeMedir);
+        if (cursor)
+          await d.cola.encolar(
+            "medir_respuestas",
+            { desde: cursor },
+            { unoPorClave: CLAVE_DE_MEDIR },
+          );
+        return `vueltas ${vueltas}: ${negocios} negocios`;
       },
     },
   ];

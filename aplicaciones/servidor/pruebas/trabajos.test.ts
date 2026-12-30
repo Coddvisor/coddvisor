@@ -9,7 +9,7 @@ import type {
   DefinicionDeTrabajo,
   LotesDeTrabajos,
 } from "@coddvisor/empleo/servidor";
-import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
+import { LOTES_POR_DEFECTO, trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
@@ -254,6 +254,7 @@ describe("RF-TAL-20: el perfil sin uso llega aunque tenga muchos perfiles delant
       await e.dueno("alter table control.sesion enable trigger user");
     }
     const t = trabajos(undefined, {
+      ...LOTES_POR_DEFECTO,
       negociosPorRevisar: 200,
       anonimizarPorVuelta: 1,
       vueltasDeAnonimizar: 2,
@@ -302,7 +303,12 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
       base,
       consultas: {},
       cola: { encolar: async () => {} },
-      lotes: { negociosPorRevisar: 1, anonimizarPorVuelta: 10, vueltasDeAnonimizar: 5 },
+      lotes: {
+        ...LOTES_POR_DEFECTO,
+        negociosPorRevisar: 1,
+        anonimizarPorVuelta: 10,
+        vueltasDeAnonimizar: 5,
+      },
     });
     const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
     await anonimizar.manejar({}, "x");
@@ -324,12 +330,72 @@ describe("RF-TAL-47: los mensajes a Coddvisor, en el trabajo de cada noche", () 
       base,
       consultas: {},
       cola: { encolar: async () => {} },
-      lotes: { negociosPorRevisar: 1, anonimizarPorVuelta: 10, vueltasDeAnonimizar: 5 },
+      lotes: {
+        ...LOTES_POR_DEFECTO,
+        negociosPorRevisar: 1,
+        anonimizarPorVuelta: 10,
+        vueltasDeAnonimizar: 5,
+      },
     });
     const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
     expect(await anonimizar.manejar({}, "x")).toBe(
       "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor",
     );
+  });
+});
+
+describe("RF-TAL-65: medir_respuestas", () => {
+  it("RF-TAL-65: corre una vez al día, y mide lo que cumplió sus días", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    for (let i = 0; i < 5; i++) await postulada(e, await personaConPerfil(e), aviso);
+    await e.dueno(
+      "update empleo.postulacion set enviada_en = enviada_en - interval '20 days', vence_en = vence_en - interval '20 days'",
+    );
+    const { de, encolados } = trabajos();
+    const medir = de("medir_respuestas");
+    expect(medir.cada).toMatch(/^\d+ \d+ \* \* \*$/);
+    expect(await medir.manejar({}, "x")).toBe("vueltas 1: 1 negocios");
+    expect(encolados).toEqual([]);
+    const cifra = () =>
+      e.dueno<{ porcentaje: number; version: number }>(
+        "select porcentaje, version from control.respuesta_del_negocio where negocio_id = $1",
+        [g.negocioId],
+      );
+    expect(await cifra()).toEqual([{ porcentaje: 0, version: 1 }]);
+    // El reintento del mismo día no toca nada.
+    expect(await medir.manejar({}, "x")).toBe("vueltas 1: 0 negocios");
+    expect(await cifra()).toEqual([{ porcentaje: 0, version: 1 }]);
+  });
+
+  it("RF-TAL-65: si se acaban sus vueltas, encola lo que sigue desde su cursor y con la misma clave", async () => {
+    const cursores = [crypto.randomUUID(), crypto.randomUUID(), null];
+    const desde: unknown[] = [];
+    const base: BaseDeEmpleo = {
+      async enTransaccion(fn) {
+        return fn({
+          consultar: async (_q, p = []) => {
+            desde.push(p[1]);
+            return [{ r: { negocios: 1, cursor: cursores[desde.length - 1] } }] as never[];
+          },
+        });
+      },
+    };
+    const encolados: unknown[][] = [];
+    const lista = trabajosDeEmpleo({
+      base,
+      consultas: {},
+      cola: { encolar: async (...a) => void encolados.push(a) },
+      lotes: { ...LOTES_POR_DEFECTO, vueltasDeMedir: 2 },
+    });
+    const medir = lista.find((x) => x.nombre === "medir_respuestas") as DefinicionDeTrabajo;
+    await medir.manejar({}, "x");
+    expect(encolados).toEqual([
+      ["medir_respuestas", { desde: cursores[1] }, { unoPorClave: "medir_respuestas" }],
+    ]);
+    await medir.manejar({ desde: cursores[1] }, "x");
+    expect(desde).toEqual([null, cursores[0], cursores[1]]);
+    expect(encolados).toHaveLength(1);
   });
 });
 
@@ -375,5 +441,6 @@ describe("RNF-SEG-02: la función trabajos lee su entorno", () => {
       }),
     ).toThrow("TRABAJOS_NEGOCIOS_POR_REVISAR");
     expect(LOTES_DEL_TRABAJADOR.vueltasDeAnonimizar).toBe(1);
+    expect(LOTES_DEL_TRABAJADOR.vueltasDeMedir).toBe(1);
   });
 });

@@ -16,7 +16,11 @@ export interface ConsultaDeIdentificadorTributario {
 export type ConsultasPorPais = Readonly<Record<string, ConsultaDeIdentificadorTributario>>;
 
 /** Los trabajos de fondo de empleo. Sus datos son solo ids, nunca datos de una persona. */
-export type NombreDeTrabajo = "planear_revision_de_ruc" | "revisar_ruc" | "anonimizar_vencidos";
+export type NombreDeTrabajo =
+  | "planear_revision_de_ruc"
+  | "revisar_ruc"
+  | "anonimizar_vencidos"
+  | "medir_respuestas";
 
 /**
  * La cola de los trabajos de fondo. empleo no sabe qué la implementa (hoy,

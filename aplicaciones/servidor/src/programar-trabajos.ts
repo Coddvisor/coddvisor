@@ -5,7 +5,7 @@
 //
 // - Prende pg_cron y pg_net.
 // - Guarda en Vault la dirección de la función trabajos y su secreto.
-// - Deja cuatro tareas con su hora: encolar cada trabajo que la declara
+// - Deja cinco tareas con su hora: encolar cada trabajo que la declara
 //   (trabajosDeEmpleo().cada, con su clave, para no apilarse); despertar la
 //   función cada 5 minutos, solo si hay pendientes, con su secreto y la
 //   región; y limpiar cada semana el registro del reloj.
@@ -20,6 +20,7 @@ import { ENCABEZADO_DE_TRABAJOS, type Programado, programadosDeEmpleo } from "./
 /** El nombre de cada tarea del reloj en pg_cron. */
 export const TAREAS_DEL_RELOJ = {
   anonimizar_vencidos: "trabajos_anonimizar_vencidos",
+  medir_respuestas: "trabajos_medir_respuestas",
   planear_revision_de_ruc: "trabajos_planear_revision_de_ruc",
   despertar: "trabajos_despertar",
   limpiar: "trabajos_limpiar_registro",
