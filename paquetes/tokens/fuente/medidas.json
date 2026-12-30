@@ -147,6 +147,13 @@
       },
       "$description": "La fila de una tabla en la web."
     },
+    "text-beside": {
+      "$value": {
+        "value": 10,
+        "unit": "rem"
+      },
+      "$description": "Lo menos que mide un texto al lado de sus iniciales: si no cabe, como con la letra al doble, baja a su propio renglón."
+    },
     "table-first": {
       "$value": {
         "value": 6.5,
@@ -258,6 +265,20 @@
         "unit": "px"
       },
       "$description": "El lado de una página de dos columnas, 360 px."
+    },
+    "aside-wide": {
+      "$value": {
+        "value": 440,
+        "unit": "px"
+      },
+      "$description": "El lado ancho de una página de dos columnas, 440 px: una ficha y una tabla corta."
+    },
+    "page-glow": {
+      "$value": {
+        "value": 520,
+        "unit": "px"
+      },
+      "$description": "Hasta dónde baja la luz de arriba de una página, 520 px, como en la maqueta de Talento."
     },
     "aside-narrow": {
       "$value": {
@@ -710,6 +731,13 @@
         "unit": "rem"
       },
       "$description": "Lo mismo, con cuatro pestañas en la barra de abajo, como las del negocio: con menos, solo se lee el nombre de la marcada. Nunca con la letra normal (264 px)."
+    },
+    "table-short": {
+      "$value": {
+        "value": 14,
+        "unit": "rem"
+      },
+      "$description": "Lo que mide por dentro la tarjeta de una tabla corta: con menos, la tabla va en filas. Nunca con la letra normal (224 px); al doble, en el teléfono."
     },
     "tablet": {
       "$value": {

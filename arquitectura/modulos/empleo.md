@@ -1285,6 +1285,13 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
   como los de publicar: quien busca trabajo no los descarga (RF-TAL-27).
 - **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
   cambio. La regla está en la especificación de R26, que todavía no se construye.
+- **La pantalla se arma como la maqueta** (FA, 30-dic-2026): los campos de dos
+  en dos, sus locales, su RUC y «Guardar cambios» al final; al lado, la ficha
+  terminada y «Qué ve cada persona». La ficha dice el distrito: en el aviso, el
+  de su local; en la vista previa, solo si el negocio tiene un local, porque con
+  varios cada aviso dice el suyo. En el aviso el distrito sale también bajo la
+  portada: se repite a propósito, para que la ficha diga lo mismo que la vista
+  previa, letra por letra.
 
 ## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
 

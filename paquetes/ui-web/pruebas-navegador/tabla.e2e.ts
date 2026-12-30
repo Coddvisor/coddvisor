@@ -113,3 +113,38 @@ test("EX-18, EX-29: en filas, cada dato dice el nombre de su columna, y la fila 
   await fila.hover();
   await expect.poll(fondo).not.toBe(antes);
 });
+
+test("EX-08, EX-18: dentro de una tarjeta de 280 px entra entera, como tabla y con las respuestas al centro", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 312, height: 800 });
+  for (const modo of ["claro", "oscuro"]) {
+    await abrir(page, "Composición/Tabla", "EnUnaTarjeta", { modo });
+    await expect(page.getByRole("columnheader")).toHaveCount(3);
+    const caja = page.getByRole("region", { name: "Cada dato y quién lo ve" });
+    expect(await caja.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    const celdas = page.getByRole("row").nth(1).locator("th, td");
+    const altos = await celdas.evaluateAll((c) => c.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(altos).size, "las tres en un renglón").toBe(1);
+    await expect(celdas.nth(1)).toHaveCSS("text-align", "center");
+    await sinFaltasDeAxe(page, `En una tarjeta, en ${modo}`);
+  }
+});
+
+test("EX-08, EX-18: dentro de una tarjeta y con la letra al doble, va en filas, con aire y con el título de cada respuesta", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await abrir(page, "Composición/Tabla", "EnUnaTarjeta");
+  const fila = page
+    .getByRole("region", { name: "Cada dato y quién lo ve" })
+    .getByRole("row")
+    .nth(1);
+  await expect(fila).toHaveCSS("display", "table-row");
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await expect(fila).toHaveCSS("display", "flex");
+  await expect(fila).toHaveCSS("padding-top", "24px");
+  await expect(fila.locator("td > span").first()).toBeVisible();
+});
