@@ -365,7 +365,8 @@ donde ya nacen con Google.
   `entroCon`. El panel del equipo exige `google`.
 - **Está apagado sin las dos llaves:** `CORREO_DE_CODIGOS_LLAVE` y
   `CORREO_DE_CODIGOS_REMITENTE`. Sin una, `GET /api/entrada` dice
-  `conCorreo: null` y la pantalla ofrece solo Google.
+  `conCorreo: null` y la pantalla ofrece solo Google. Las pone y las quita la
+  publicación («Desplegar Talento real»), con lo que haya en el entorno «talento».
 - **Límites que se aceptan (revisión adversaria del 28-dic-2026).**
   - Dos pestañas del mismo navegador que piden a la vez: vale el código de la que
     respondió última. Con el otro, se pide uno nuevo.
