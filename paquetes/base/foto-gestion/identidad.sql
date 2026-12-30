@@ -2001,6 +2001,8 @@ CREATE OR REPLACE FUNCTION identidad.operacion_solo_vacia_la_cuenta()
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
+declare
+  c_mueve constant text[] := array['cuenta_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'];
 begin
   if tg_op = 'INSERT' then
     if new.cuenta_id is null then
@@ -2008,7 +2010,7 @@ begin
     end if;
     return new;
   end if;
-  if (pg_catalog.to_jsonb(new) - 'cuenta_id') = (pg_catalog.to_jsonb(old) - 'cuenta_id')
+  if (pg_catalog.to_jsonb(new) - c_mueve) = (pg_catalog.to_jsonb(old) - c_mueve)
      and new.cuenta_id is null and old.cuenta_id is not null
      and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
     return new;
