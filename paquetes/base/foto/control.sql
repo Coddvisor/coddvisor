@@ -1303,6 +1303,37 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.reportes_del_dia FOR EACH ROW
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reportes_del_dia FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
+-- tabla control.respuesta_del_negocio (clase control; seguridad por fila: no): Cómo responde cada negocio a quienes postulan (RF-TAL-65): una fila por negocio, desde la primera vez que llega al mínimo de personas. La escribe solo el trabajo medir_respuestas, una vez al día, con fechas que Talento ya guarda. La leen el público y el negocio, cada uno por su puerta: la del público quita los números si el RUC no es de una empresa.
+create table control.respuesta_del_negocio (
+  negocio_id uuid not null,  -- El negocio.
+  fecha_de_la_medida date not null,  -- De qué día es la cifra, en UTC: cuenta lo que cumplió sus días antes de que empezara. El trabajo no vuelve a escribir la de un día que ya midió.
+  porcentaje smallint (estadísticas 0),  -- [personal] De cada cien postulaciones, cuántas recibieron su primera respuesta a tiempo, hacia abajo. Vacío si no llega al mínimo de personas. De un negocio con RUC de persona natural es un dato de su dueño, y no sale al público.
+  dias smallint (estadísticas 0),  -- [personal] En cuántos días respondió, en promedio, desde 1. Vacío si no hay cifra o si nadie recibió respuesta. De un negocio con RUC de persona natural, no sale al público.
+  es_rapida boolean not null default false,  -- Si gana «Responde rápido» (talento.respuesta_rapida_porcentaje y talento.respuesta_rapida_dias). Es lo único que el público lee de un negocio con RUC de persona natural.
+  olvidado_en timestamp with time zone,  -- Cuándo se borró la dirección de sus locales (RF-TAL-16): lo que se postuló hasta entonces ya no cuenta. Vacío si no se borró.
+  creado_en timestamp with time zone not null,  -- Cuándo se guardó por primera vez. Lo pone la base.
+  creado_por uuid,  -- Vacío: la escribe el trabajo, sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- La cuenta que borró la dirección, si fue ese el último cambio. Vacío si lo hizo el trabajo. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla respuesta_del_negocio_dias_validos: CHECK ((dias >= 1))
+-- regla respuesta_del_negocio_entera: CHECK (
+CASE
+    WHEN (porcentaje IS NULL) THEN ((dias IS NULL) AND (NOT es_rapida))
+    ELSE ((dias IS NOT NULL) OR ((porcentaje = 0) AND (NOT es_rapida)))
+END)
+-- regla respuesta_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla respuesta_del_negocio_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla respuesta_del_negocio_pkey: PRIMARY KEY (negocio_id)
+-- regla respuesta_del_negocio_porcentaje_valido: CHECK (((porcentaje >= 0) AND (porcentaje <= 100)))
+CREATE UNIQUE INDEX respuesta_del_negocio_pkey ON control.respuesta_del_negocio USING btree (negocio_id);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.respuesta_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.respuesta_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.respuesta_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
 -- tabla control.revision_del_equipo (clase control; seguridad por fila: no): La cola del equipo de Coddvisor: el primer aviso de cada negocio espera aquí su lectura (RF-TAL-06, decisión D4), entra el negocio que cancela demasiadas entrevistas aceptadas (RF-TAL-14, decisión 2 del 7-dic-2026) y el aviso reportado (RF-TAL-17). Rechazar lleva un motivo de la lista cerrada. Un caso pendiente por negocio, aviso y motivo de entrada.
 create table control.revision_del_equipo (
   id uuid not null,  -- UUIDv7.

@@ -2198,6 +2198,16 @@ AS $function$
   $function$
 ;
 
+-- Si la cuenta abierta por el portero tiene hoy ese permiso en todo el negocio abierto, no solo en un local. Sin membresía vigente, no. La usa Talento para decir quién lee una cifra que es de todo el negocio (RF-TAL-65, RF-TAL-18). La aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.puede_en_todo_el_negocio(p_permiso text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select identidad.tiene_permiso_en_todo(p_permiso) $function$
+;
+
 -- Si ese correo, en minúsculas, puede crear hoy su cuenta: tiene un alta permitida vigente (RF-TAL-01). La usan el disparador del alta y las puertas de identidad. Ni la aplicación ni Better Auth la ejecutan: diría quién está invitado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.puede_nacer(p_correo text)

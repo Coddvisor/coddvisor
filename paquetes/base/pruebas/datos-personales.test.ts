@@ -36,6 +36,9 @@ const PERSONALES = [
   ["control", "cambio_de_ficha", "frase"],
   ["empleo", "ficha_del_negocio", "frase"],
   ["empleo", "aviso_publicado", "frase"],
+  // R58: cómo responde el negocio. Con RUC de persona, es un dato de su dueño.
+  ["control", "respuesta_del_negocio", "porcentaje"],
+  ["control", "respuesta_del_negocio", "dias"],
   // R9: el mapa del padrón; en el tramo de las personas, cada número es una.
   ["control", "padron_bloque", "bits"],
 ] as const;

@@ -64,6 +64,8 @@ const NACIDAS_DESPUES = [
   "empleo.giro_del_negocio",
   "empleo.motivo_de_la_ficha",
   "empleo.tamano_del_negocio",
+  // R58 (RF-TAL-65).
+  "control.respuesta_del_negocio",
 ];
 
 /**

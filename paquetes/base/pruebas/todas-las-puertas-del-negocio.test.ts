@@ -148,6 +148,8 @@ const DE_OTRO_LADO: Record<string, string> = {
   reportar_desde_postulacion: "la persona, sobre lo suyo",
   uso_del_local:
     "el negocio, sobre su local: solo cuenta, sin ids; que deja de contar a quien bloqueó y lo que el equipo retiró lo prueba olvidar-locales.test.ts",
+  respuesta_del_aviso:
+    "cualquiera, sobre un aviso a la vista: solo la cifra del negocio, sin ids; que retirarse y bloquear pesan igual lo prueba respuesta-del-negocio.test.ts",
   retirar_postulacion: "la persona, sobre lo suyo",
   silenciar_conversacion: "la persona, sobre lo suyo",
   reportar_aviso: "cualquiera, sobre un aviso público",
