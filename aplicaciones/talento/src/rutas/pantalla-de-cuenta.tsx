@@ -188,8 +188,8 @@ export function Cuenta() {
           />
           <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
           <FilaDeBotones>
-            <BotonALaPagina to="/avisos" intent="principal">
-              {texto("talento.cuenta.ir_a_avisos")}
+            <BotonALaPagina to="/negocio/inicio" intent="principal">
+              {texto("talento.cuenta.ir_a_inicio")}
             </BotonALaPagina>
           </FilaDeBotones>
         </Tarjeta>
