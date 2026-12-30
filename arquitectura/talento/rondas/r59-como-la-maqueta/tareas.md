@@ -10,9 +10,9 @@ haya visto cada pantalla junto a la maqueta, a 375 y a 1440 px, en claro y en os
 
 T4 a T8 parten de la campana de R56, que cambió la misma cabecera y ya está en `main`.
 
-- [ ] T1 El comparador abre `prototipos/talento/` con quien corresponde y a 375 y 1440 px.
+- [x] T1 El comparador abre `prototipos/talento/` con quien corresponde y a 375 y 1440 px.
   Cumple: RF-TAL-66. Hecho cuando: deja las capturas de las pantallas de esta ronda lado a
-  lado y falla si una no abre.
+  lado y falla si una no abre. (hecha por FA, 2026-12-30)
 - [ ] T2 El título y su bajada van juntos, con la acción a la derecha y su ícono. Cumple:
   RF-TAL-66, EX-08. Hecho cuando: `encabezado.e2e.ts` lo mide a 375 y a 1440 px.
 - [ ] T3 El título de tarjeta, la letra de las píldoras y la medida de lectura de 560 px,
