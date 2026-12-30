@@ -8,11 +8,13 @@ import { afterAll, assert, beforeAll, beforeEach, describe, it } from "vitest";
 import { baseMigrada, cuentaDePrueba } from "./apoyo.ts";
 import { comoElFlujo, copiar, listaDe, restaurar } from "./restaurar.ts";
 import {
+  aceptar as aceptarEntrevista,
   avisoVisible,
   conAppQueVale,
   type Equipo,
   enNegocio,
   enPersona,
+  entrevista,
   equipo,
   guardarPerfil,
   integrante,
@@ -22,6 +24,7 @@ import {
   personaConPerfil,
   postular,
   postularComo,
+  proponer,
   responder,
   resumen,
   sembrarTalento,
@@ -92,6 +95,14 @@ const responderComo = (g: Negocio, id: string, toque: string) =>
 
 const situacionDe = (id: string) =>
   uno<string>("select situacion from empleo.postulacion where id = $1", [id]);
+/** El aviso llega a su fin, como dueño de la base. */
+async function vencerAviso(id: string): Promise<void> {
+  for (const tabla of ["empleo.aviso", "empleo.aviso_publicado"])
+    await db.query(
+      `update ${tabla} set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 minute' where id = $1`,
+      [id],
+    );
+}
 const membresiaDe = (g: Negocio, cuenta: string) =>
   uno<string | undefined>(
     "select situacion from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
@@ -126,6 +137,7 @@ async function invitar(g: Negocio, cuenta: string): Promise<string> {
 
 interface AlAceptar {
   retira: number;
+  entrevistas: number;
   guardaElPerfil: boolean;
   enterado: string;
 }
@@ -188,9 +200,10 @@ describe("RF-TAL-60: buscar trabajo", () => {
       assert.isString(await postularComo(db, g.cuenta, aviso));
       const persona = await personaConPerfil(db);
       const id = await postularComo(db, persona, aviso);
+      const token = await invitar(g, persona);
       const leido = await alAceptar(persona, g);
       assert.deepEqual([leido.retira, leido.guardaElPerfil], [0, false]);
-      await aceptar(persona, g, await invitar(g, persona), null);
+      await aceptar(persona, g, token, null);
       assert.equal(await situacionDe(id), "enviada");
       const conPerfil = await personaConPerfil(db);
       assert.isString(await enPersona(db, conPerfil, () => abrirNegocio()));
@@ -284,6 +297,32 @@ describe("RF-TAL-60, RF-TAL-02: registrar un negocio", () => {
   });
 });
 
+describe("RF-TAL-02: registrar no dice qué RUC tiene negocio", () => {
+  it("RF-TAL-02: con un distrito fuera de la lista, un RUC tomado y uno libre responden lo mismo", async () => {
+    const ruc = `ruc-${crypto.randomUUID()}`;
+    await enPersona(db, await cuentaDePrueba(db), () => abrirNegocio(ruc));
+    await db.query(
+      "insert into nucleo.division_territorial (pais_codigo, codigo, nombre, nombre_a_la_vista, fuente, fecha_de_la_fuente) values ('XB', 'XB-01', 'Uno', 'Uno', 'prueba', '2026-01-01')",
+    );
+    const cuenta = await cuentaDePrueba(db);
+    const pais = (r: string) =>
+      falla(cuenta, () =>
+        db.query(
+          "select identidad.abrir_negocio($1, 'N', $2, 'XB', 'L', 'D', 'Distrito', 'XB-99', 'UTC')",
+          [crypto.randomUUID(), r],
+        ),
+      );
+    await enPersona(db, await cuentaDePrueba(db), () =>
+      db.query(
+        "select identidad.abrir_negocio($1, 'N', $2, 'XB', 'L', 'D', 'Distrito', 'XB-01', 'UTC')",
+        [crypto.randomUUID(), ruc],
+      ),
+    );
+    assert.equal(await pais(ruc), "CV192");
+    assert.equal(await pais(`ruc-${crypto.randomUUID()}`), "CV192");
+  });
+});
+
 describe("RF-TAL-60, RF-TAL-18: aceptar una invitación", () => {
   /** Una persona con su postulación al negocio que la invita y a otros dos. */
   async function invitada() {
@@ -354,8 +393,9 @@ describe("RF-TAL-60, RF-TAL-18: aceptar una invitación", () => {
       return { cuenta: c, id: await postularComo(db, c, ajeno) };
     });
     const g = await negocioNuevo(db);
+    const token = await invitar(g, cuenta);
     assert.equal((await alAceptar(cuenta, g)).retira, 0);
-    await aceptar(cuenta, g, await invitar(g, cuenta), null);
+    await aceptar(cuenta, g, token, null);
     assert.equal(await situacionDe(id), "enviada");
   });
 
@@ -370,10 +410,75 @@ describe("RF-TAL-60, RF-TAL-18: aceptar una invitación", () => {
       [g.negocio, cuenta],
     );
     const id = await postularComo(db, cuenta, await avisoVisible(db, await negocioNuevo(db), t));
+    const otraVez = await invitar(g, cuenta);
     const leido = await alAceptar(cuenta, g);
     assert.equal(leido.retira, 1);
-    await aceptar(cuenta, g, await invitar(g, cuenta), leido.enterado);
+    await aceptar(cuenta, g, otraVez, leido.enterado);
     assert.equal(await situacionDe(id), "retirada");
+  });
+});
+
+describe("RF-TAL-60: lo que se lee antes de aceptar", () => {
+  it("RF-TAL-60, EX-04: si entre leer y aceptar hay una entrevista, lo leído ya no vale; al leerlo otra vez lo dice, y aceptar la cancela", async () => {
+    const g = await negocioNuevo(db);
+    const cuenta = await personaConPerfil(db);
+    const id = await postularComo(db, cuenta, aviso);
+    const token = await invitar(g, cuenta);
+    const antes = await alAceptar(cuenta, g);
+    assert.deepInclude(antes, { retira: 1, entrevistas: 0 });
+    await responderComo(otro, id, "me_interesa");
+    const cita = await enNegocio(db, otro, () => proponer(db, id));
+    await enPersona(db, cuenta, () => aceptarEntrevista(db, cita));
+    assert.equal(await codigoDe(() => aceptar(cuenta, g, token, antes.enterado)), "CV482");
+    assert.equal((await entrevista(db, cita)).situacion, "aceptada");
+    const ahora = await alAceptar(cuenta, g);
+    assert.deepInclude(ahora, { retira: 1, entrevistas: 1 });
+    await aceptar(cuenta, g, token, ahora.enterado);
+    assert.deepInclude(await entrevista(db, cita), {
+      situacion: "cancelada",
+      lado_que_cancelo: "persona",
+    });
+  });
+
+  it("RF-TAL-60, RF-TAL-09: la que terminó con su aviso también se retira: sale de su lista y su copia se vacía", async () => {
+    const g = await negocioNuevo(db);
+    const cuenta = await personaConPerfil(db);
+    const vencido = await avisoVisible(db, await negocioNuevo(db), t);
+    const id = await postularComo(db, cuenta, vencido);
+    await vencerAviso(vencido);
+    const token = await invitar(g, cuenta);
+    await aceptar(cuenta, g, token, (await alAceptar(cuenta, g)).enterado);
+    const { rows } = await db.query<{ situacion: string; quitada: boolean; vacia: boolean }>(
+      "select situacion, quitada_en is not null as quitada, copia is null as vacia from empleo.postulacion where id = $1",
+      [id],
+    );
+    assert.deepEqual(rows, [{ situacion: "aviso_vencido", quitada: true, vacia: true }]);
+  });
+
+  it("RF-TAL-60: sin una invitación vigente a su correo no dice nada, exista o no el negocio", async () => {
+    const cuenta = await personaConPerfil(db);
+    await postularComo(db, cuenta, aviso);
+    const pedir = (negocio: string) =>
+      falla(cuenta, () => db.query("select empleo.al_aceptar($1)", [negocio]));
+    assert.equal(await pedir(otro.negocio), "CV043");
+    assert.equal(await pedir(crypto.randomUUID()), "CV043");
+    await invitar(otro, await cuentaDePrueba(db));
+    assert.equal(await pedir(otro.negocio), "CV043");
+  });
+
+  it("RF-TAL-60: el id de su rol nace antes de retirar lo de otros: la distancia entre los ids no lo cuenta", async () => {
+    const g = await negocioNuevo(db);
+    const cuenta = await personaConPerfil(db);
+    await postularComo(db, cuenta, aviso);
+    const token = await invitar(g, cuenta);
+    const m = await aceptar(cuenta, g, token, (await alAceptar(cuenta, g)).enterado);
+    const antes = await uno<boolean>(
+      `select a.id < (select min(e.id::text) from empleo.postulacion_evento e
+                       where e.cuenta_id = $2 and e.hacia = 'retirada')::uuid
+         from identidad.asignacion a where a.membresia_id = $1`,
+      [m, cuenta],
+    );
+    assert.isTrue(antes);
   });
 });
 
@@ -449,6 +554,72 @@ describe("RF-TAL-60, RF-TAL-20: el perfil de la dueña se borra", () => {
       await falla(empleado, () => db.query("select empleo.leer_aviso_de_borrado()")),
       "CV484",
     );
+  });
+
+  it("RF-TAL-60: si algo volvió a estar en curso después de leer el aviso, el plazo empieza otra vez", async () => {
+    const { cuenta } = await duenaConPerfil();
+    const g = await negocioNuevo(db);
+    const suyo = await avisoVisible(db, g, t);
+    const id = await antesDeLaRegla(() => postularComo(db, cuenta, suyo));
+    await vencerAviso(suyo);
+    assert.deepInclude(await miLado(cuenta), { enCurso: 0, porAvisar: true });
+    await leerAviso(cuenta);
+    // El negocio publica otra vez su aviso vencido, y recién entonces responde.
+    await enNegocio(db, g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'publicado')", [crypto.randomUUID(), suyo]),
+    );
+    assert.deepInclude(await miLado(cuenta), { enCurso: 1, seBorraEn: null });
+    await responderComo(g, id, "para_la_proxima");
+    assert.deepInclude(await miLado(cuenta), { porAvisar: true, seBorraEn: null });
+    await vencer(cuenta);
+    assert.equal(await trabajo(), 0);
+    assert.deepInclude(await miLado(cuenta), { tienePerfil: true, porAvisar: true });
+    // Leerlo otra vez da un plazo entero.
+    assert.isAbove((await leerAviso(cuenta)).getTime(), Date.now() + 29 * 86_400_000);
+  });
+
+  it("RF-TAL-60: el trabajo quita la fecha apenas algo vuelve a estar en curso, sin esperar a que venza", async () => {
+    const { cuenta } = await duenaConPerfil();
+    await leerAviso(cuenta);
+    await antesDeLaRegla(() => postularComo(db, cuenta, aviso));
+    assert.equal(await trabajo(), 0);
+    assert.isNull(
+      await uno("select se_borra_en from empleo.perfil_postulante where cuenta_id = $1", [cuenta]),
+    );
+  });
+
+  it("RF-TAL-60: si la regla se apaga y se enciende, la fecha vieja no borra un perfil guardado después", async () => {
+    const { cuenta } = await duenaConPerfil();
+    await leerAviso(cuenta);
+    await vencer(cuenta);
+    await antesDeLaRegla(() =>
+      enPersona(db, cuenta, async () => {
+        const version = await uno<number>("select (empleo.mi_perfil() ->> 'version')::int");
+        await guardarPerfil(db, { presentacion: "Lo escribí después" }, version);
+      }),
+    );
+    assert.equal(await trabajo(), 0);
+    assert.isTrue(await tienePerfil(cuenta));
+  });
+
+  it("RF-TAL-60, RF-TAL-20: quien deja su trabajo después de años sin entrar recupera su perfil, y no se le olvida esa noche", async () => {
+    const g = await negocioNuevo(db);
+    const cuenta = await personaConPerfil(db);
+    await aceptar(cuenta, g, await invitar(g, cuenta), null);
+    await db.exec("alter table control.cuenta disable trigger all");
+    await db.query(
+      "update control.cuenta set creado_en = now() - interval '900 days' where id = $1",
+      [cuenta],
+    );
+    await db.exec("alter table control.cuenta enable trigger all");
+    await db.query(
+      "select identidad.quitar_acceso_de(tenant_id, id, 'de_baja') from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+      [g.negocio, cuenta],
+    );
+    await db.exec("begin; set local role coddvisor_trabajos");
+    await db.query("select empleo.trabajo_anonimizar_vencidos(500, null, true)");
+    await db.exec("commit");
+    assert.isTrue(await tienePerfil(cuenta));
   });
 
   it("RF-TAL-60: con la regla apagada, el trabajo no borra", async () => {

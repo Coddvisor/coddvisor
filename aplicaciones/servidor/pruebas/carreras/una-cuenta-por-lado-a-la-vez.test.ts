@@ -105,25 +105,34 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
       expect((await problema(perfil)).clave).toBe("talento.errores.cuenta_de_un_negocio");
     } else {
       expect(perfil.status).toBe(200);
-      expect((await problema(registro)).clave).toBe("identidad.errores.cuenta_que_busca_trabajo");
+      expect((await problema(registro)).clave).toBe("talento.errores.cuenta_que_busca_trabajo");
     }
   });
 
   it("RF-TAL-60, RF-TAL-18: postula mientras acepta una invitación: nunca trabaja ahí con una postulación viva afuera", async () => {
     const p = await personaConPerfil(t);
     const codigo = await invitarA(p);
+    const leer = async () =>
+      (
+        (await (await p.n.pedir(`/api/talento/al-aceptar/${g.negocioId}`)).json()) as {
+          enterado: string;
+        }
+      ).enterado;
+    // Lo leyó antes de postular: entonces no había nada que retirar.
+    const antes = await leer();
     // Aceptar no espera a la persona: prueba su candado y, si está ocupado, 503 y se repite.
     const [envio, aceptada] = await conLaPersonaTomada(p.cuenta, 1, () =>
-      Promise.all([postular(t, p, aviso), mandar(p, "/api/invitaciones/aceptar", { codigo })]),
+      Promise.all([
+        postular(t, p, aviso),
+        mandar(p, "/api/invitaciones/aceptar", { codigo, enterado: antes }),
+      ]),
     );
     expect(aceptada.status).toBe(503);
     expect(envio.status, await envio.clone().text()).toBe(201);
     // Lo que leyó antes de postular ya no vale: tiene que leerlo otra vez.
-    const otraVez = await mandar(p, "/api/invitaciones/aceptar", { codigo });
-    expect((await problema(otraVez)).clave).toBe("identidad.errores.lea_lo_que_se_retira");
-    const { enterado } = (await (
-      await p.n.pedir(`/api/talento/al-aceptar/${g.negocioId}`)
-    ).json()) as { enterado: string };
+    const otraVez = await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado: antes });
+    expect((await problema(otraVez)).clave).toBe("talento.errores.lea_lo_que_se_retira");
+    const enterado = await leer();
     const bien = await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado });
     expect(bien.status, await bien.clone().text()).toBe(200);
     expect(await comoQuedo(p.cuenta)).toMatchObject({ trabaja: true, vivas: 0 });
@@ -143,6 +152,28 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
     expect(suspendida.status, await suspendida.clone().text()).toBe(200);
     expect((await problema(envio)).clave).toBe("talento.errores.cuenta_de_un_negocio");
     expect(await comoQuedo(encargada.cuenta)).toMatchObject({ trabaja: true, vivas: 0 });
+  });
+
+  it("RF-TAL-60, RF-TAL-18: un negocio la suspende mientras acepta la invitación de otro: ya trabajaba, y no pierde lo que tenía en curso", async () => {
+    const otro = await negocio(t);
+    await conPlan(t, otro);
+    await regla(false);
+    const encargada = await invitada(t, otro, "encargado", otro.localId);
+    expect((await guardarPerfil(encargada)).status).toBe(200);
+    expect((await postular(t, encargada, aviso)).status).toBe(201);
+    await regla(true);
+    const codigo = await invitarA(encargada);
+    const [suspendida, aceptada] = await conLaPersonaTomada(encargada.cuenta, 1, () =>
+      Promise.all([
+        cambiarSituacion(otro, encargada.membresiaId, "suspender"),
+        mandar(encargada, "/api/invitaciones/aceptar", { codigo }),
+      ]),
+    );
+    expect(suspendida.status, await suspendida.clone().text()).toBe(200);
+    expect(aceptada.status).toBe(503);
+    const otraVez = await mandar(encargada, "/api/invitaciones/aceptar", { codigo });
+    expect(otraVez.status, await otraVez.clone().text()).toBe(200);
+    expect(await comoQuedo(encargada.cuenta)).toMatchObject({ trabaja: true, vivas: 1 });
   });
 
   it("RF-TAL-60, RF-TAL-20: el trabajo que borra el perfil salta a quien está haciendo algo, y lo borra en la vuelta siguiente", async () => {

@@ -37,6 +37,8 @@ export const AlAceptarInvitacion = z
   .object({
     /** Cuántas postulaciones a otros negocios se retiran. */
     retira: z.number().int().min(0),
+    /** Cuántas entrevistas por venir se cancelan con ellas. */
+    entrevistas: z.number().int().min(0),
     /** Si su perfil queda guardado, sin que nadie lo vea, hasta que deje ese trabajo. */
     guardaElPerfil: z.boolean(),
     /** La marca de lo que leyó: se manda al aceptar. Si algo cambió, hay que leerlo otra vez. */

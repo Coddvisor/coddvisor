@@ -47,6 +47,8 @@ export interface DependenciasDeIntegrantes {
   readonly entrar: (tx: Transaccion, cuenta: string, negocio: string) => Promise<boolean>;
   /** Lo que la aplicación deja en la transacción antes de aceptar, si la persona mandó lo que leyó. */
   readonly antesDeAceptar?: ((tx: Transaccion, enterado: string) => Promise<void>) | undefined;
+  /** Lo que se responde si lo frena una regla de la aplicación, o null si no es de ella. */
+  readonly falloDeLaAplicacion?: ((e: unknown) => Fallo | null) | undefined;
   /** El origen de la aplicación: el enlace de la invitación va a su pantalla /invitacion. */
   readonly origen: string;
 }
@@ -103,9 +105,6 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
       return (e as { detail?: unknown }).detail === "de_baja"
         ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
         : { status: 409, clave: "identidad.errores.paso_no_permitido" };
-    case "CV482":
-      // Lo que se retira al aceptar cambió, o no lo leyó (RF-TAL-60).
-      return { status: 409, clave: "identidad.errores.lea_lo_que_se_retira" };
     case "CV195":
       // Con otra persona en el negocio, la dirección no es solo de quien se va.
       return { status: 403, clave: "identidad.errores.negocio_con_otra_persona" };
@@ -258,7 +257,7 @@ const rutaAceptar = createRoute({
     403: problema("Es para otro correo"),
     404: problema("La invitación no existe, o la cuenta ya no está activa"),
     409: problema(
-      "Ya es integrante del negocio, o cambió lo que se retira al aceptar (lo dice la clave)",
+      "Ya es integrante del negocio, o lo frena una regla de la aplicación (lo dice la clave)",
     ),
     410: problema(
       "Venció, se canceló, ya se usó, quien invitó ya no da ese rol, o la repite quien ya no está activo",
@@ -391,7 +390,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
         return { ok: await fn(tx, s), s };
       });
     } catch (e) {
-      const fallo = falloDeIdentidad(e);
+      const fallo = falloDeIdentidad(e) ?? d.falloDeLaAplicacion?.(e);
       if (fallo) return { fallo };
       throw e;
     }

@@ -15,6 +15,12 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
+grant execute on function identidad.trabaja_en_un_negocio(uuid, uuid) to coddvisor_puertas_empleo;
+grant execute on function identidad.es_duena_de_alguno(uuid, uuid) to coddvisor_puertas_empleo;
+grant execute on function identidad.tiene_invitacion(uuid, uuid) to coddvisor_puertas_empleo;
+-- Para revisar el distrito antes que el RUC (identidad.abrir_negocio).
+grant select on nucleo.division_territorial to coddvisor_puertas_identidad;
+
 create function empleo.exigir_lado_de_la_persona(p_cuenta uuid) returns void
 language plpgsql
 set search_path = pg_catalog, pg_temp
@@ -316,7 +322,9 @@ begin
         anios_de_experiencia = v_perfil.anios_de_experiencia, trabajos_anteriores = v_perfil.trabajos_anteriores,
         horarios = v_perfil.horarios, jornadas = v_perfil.jornadas,
         distritos_donde_puede = v_perfil.distritos_donde_puede, sabe_hacer = v_perfil.sabe_hacer,
-        puede_empezar_desde = v_perfil.puede_empezar_desde
+        puede_empezar_desde = v_perfil.puede_empezar_desde,
+        -- La fecha en que se borraba vale para lo que tenía cuando la leyó (RF-TAL-60).
+        se_borra_en = null
       where id = v_perfil.id and cuenta_id = v_cuenta
       returning version into v_version;
   else
@@ -393,6 +401,13 @@ begin
   if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
     raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
   end if;
+  -- El distrito también va antes que el RUC, por lo mismo que la zona horaria.
+  if p_division_territorial is not null
+     and exists (select 1 from nucleo.division_territorial d where d.pais_codigo = p_pais_codigo and d.estado = 'activo')
+     and not exists (select 1 from nucleo.division_territorial d
+                      where d.pais_codigo = p_pais_codigo and d.codigo = p_division_territorial and d.estado = 'activo') then
+    raise exception 'El distrito no está en la lista de su país' using errcode = 'CV192';
+  end if;
 
   -- El tope, también antes del RUC: pasado el tope la respuesta no dice nada de
   -- otros negocios. Cada alta se mira con la seguridad por fila de su negocio.
@@ -419,9 +434,9 @@ begin
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);
-  -- La membresía va antes que la empresa: quien no puede registrar con esta
-  -- cuenta (CV481, empleo) lo lee sin que la respuesta diga si ese RUC ya tiene
-  -- un negocio.
+  -- La membresía va antes que la empresa: lo que otro módulo frene al nacer
+  -- una membresía se lee sin que la respuesta diga si ese RUC ya tiene un
+  -- negocio.
   insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
     values (v_tenant, v_membresia, v_cuenta, true, 'activa');
   -- Un RUC, un negocio: el índice único lo cumple sin mirar la seguridad por
@@ -447,6 +462,98 @@ begin
 end
 $function$;
 
+-- reemplaza: identidad.aceptar_invitacion(uuid, text), de 20270121100000_las_puertas_miran_la_app.sql. Los dos ids nacen antes de sumarla; lo demás, igual.
+CREATE OR REPLACE FUNCTION identidad.aceptar_invitacion(p_negocio uuid, p_token_resumen text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_invitacion identidad.invitacion;
+  v_membresia identidad.membresia;
+  v_id uuid;
+  -- Nace antes de sumarla: lo que otro módulo haga en ese momento no se nota en
+  -- la distancia entre los dos ids, que llevan la hora.
+  v_asignacion uuid := nucleo.uuid_nuevo();
+  v_nueva uuid := nucleo.uuid_nuevo();
+begin
+  if v_cuenta is null or nucleo.tenant_actual() is not null then
+    raise exception 'Aceptar una invitación pide una cuenta abierta, sin negocio' using errcode = 'CV090';
+  end if;
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Identidad corre en read committed' using errcode = 'CV055';
+  end if;
+  -- Primero la persona, sin esperar: si otra operación la tiene (olvidarla, el
+  -- trabajo anonimizar_vencidos), «intente de nuevo» antes de trabar el negocio,
+  -- para que suspender o invitar en ese negocio no esperen por ella.
+  if not pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0)) then
+    raise exception 'La persona está ocupada en otra operación' using errcode = '55P03';
+  end if;
+  perform nucleo.firmar_contexto(p_negocio, v_cuenta);
+  perform identidad.trabar_integrantes(p_negocio);
+  select i.* into v_invitacion from identidad.invitacion i
+    join nucleo.tenant t on t.id = i.tenant_id and t.estado = 'activo'
+    where i.tenant_id = p_negocio and i.token_resumen = p_token_resumen and i.estado = 'activo'
+    for update of i;
+  if not found then
+    raise exception 'La invitación no existe' using errcode = 'CV090';
+  end if;
+  -- Repetida por la misma cuenta: la misma membresía, si sigue activa. Si ya no
+  -- (suspendida o de baja), el enlace ya no vale y el negocio no queda abierto.
+  if v_invitacion.situacion = 'aceptada' and v_invitacion.aceptada_por = v_cuenta then
+    if exists (select 1 from identidad.membresia m
+               where m.tenant_id = p_negocio and m.id = v_invitacion.membresia_id
+                 and m.situacion = 'activa' and m.estado = 'activo') then
+      return v_invitacion.membresia_id;
+    end if;
+    perform nucleo.firmar_contexto(null, v_cuenta);
+    raise exception 'La invitación ya no vale' using errcode = 'CV085';
+  end if;
+  -- Con el candado tomado, el reloj: la invitación pudo vencer mientras se esperaba.
+  if v_invitacion.situacion <> 'pendiente' or v_invitacion.vence_en <= pg_catalog.clock_timestamp() then
+    raise exception 'La invitación ya no vale' using errcode = 'CV085';
+  end if;
+  if v_invitacion.correo is distinct from (select c.correo from control.cuenta c where c.id = v_cuenta and c.estado = 'activo') then
+    raise exception 'La invitación es para otro correo' using errcode = 'CV086';
+  end if;
+  -- Quien invitó tiene que poder dar ese acceso todavía: suspendido, de baja o
+  -- con otro rol, su enlace ya no vale.
+  if not identidad.puede_dar(v_invitacion.invito_membresia_id, v_invitacion.rol_codigo,
+                              v_invitacion.establecimiento_id) then
+    raise exception 'Quien invitó ya no da ese rol' using errcode = 'CV085';
+  end if;
+  if not identidad.invito_con_una_app_que_sirve(v_invitacion.invito_membresia_id, v_invitacion.creado_en) then
+    raise exception 'La app de códigos con que se invitó ya no es de quien invitó' using errcode = 'CV085';
+  end if;
+  -- El plan pudo cambiar desde que se invitó: el tope otra vez, con el candado
+  -- tomado (esta invitación ya cuenta: pasa de pendiente a membresía).
+  perform identidad.revisar_tope(0);
+
+  select m.* into v_membresia from identidad.membresia m
+    where m.tenant_id = p_negocio and m.cuenta_id = v_cuenta and m.estado <> 'eliminado' for update;
+  if found then
+    if v_membresia.situacion <> 'de_baja' then
+      raise exception 'La cuenta ya es integrante del negocio' using errcode = 'CV091';
+    end if;
+    -- Quien estuvo de baja vuelve con la misma membresía y el rol nuevo.
+    v_id := v_membresia.id;
+    update identidad.membresia set situacion = 'activa' where tenant_id = p_negocio and id = v_id;
+  else
+    v_id := v_nueva;
+    insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
+      values (p_negocio, v_id, v_cuenta, false, 'activa');
+  end if;
+  insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id)
+    values (p_negocio, v_asignacion, v_id, v_invitacion.rol_codigo, v_invitacion.establecimiento_id);
+  update identidad.invitacion set situacion = 'aceptada', correo = null, aceptada_por = v_cuenta, membresia_id = v_id
+    where tenant_id = p_negocio and id = v_invitacion.id;
+  perform identidad.olvidar_correo_de_invitacion(v_invitacion.id, 'aceptada');
+  return v_id;
+end
+$function$;
+
 -- ---------------------------------------------------------------------------
 -- Lo que se retira al aceptar una invitación
 -- ---------------------------------------------------------------------------
@@ -467,9 +574,26 @@ comment on function empleo.por_retirar(uuid, uuid) is 'Las postulaciones de la c
 revoke execute on function empleo.por_retirar(uuid, uuid) from public;
 grant execute on function empleo.por_retirar(uuid, uuid) to coddvisor_puertas_empleo;
 
+create function empleo.lo_que_se_retira(p_cuenta uuid, p_ids uuid[]) returns jsonb
+language sql
+stable
+set search_path = pg_catalog, pg_temp
+as $$
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'id', p.id, 'situacion', p.situacion, 'entrevista', e.id, 'entrevistaEn', e.situacion) order by p.id), '[]'::jsonb)
+    from empleo.postulacion p
+    left join lateral (select x.id, x.situacion from empleo.entrevista x
+                        where x.postulacion_id = p.id and x.cuenta_id = p_cuenta and x.estado = 'activo'
+                          and x.situacion in ('propuesta', 'aceptada') and x.inicia_en > pg_catalog.now()
+                        order by x.id limit 1) e on true
+   where p.id = any(p_ids)
+$$;
+comment on function empleo.lo_que_se_retira(uuid, uuid[]) is 'Cómo están esas postulaciones: su situación y su entrevista por venir, si la hay. De aquí sale la huella de lo que la persona lee antes de aceptar una invitación (RF-TAL-60): si un negocio le respondió o le propuso una entrevista después, ya no es lo mismo. La aplicación no la ejecuta.';
+revoke execute on function empleo.lo_que_se_retira(uuid, uuid[]) from public;
+grant execute on function empleo.lo_que_se_retira(uuid, uuid[]) to coddvisor_puertas_empleo;
+
 create function empleo.al_aceptar(p_negocio uuid) returns jsonb
 language plpgsql
-stable
 security definer
 set search_path = pg_catalog, pg_temp
 as $$
@@ -477,15 +601,22 @@ declare
   v_cuenta uuid := empleo.revisar_persona();
   v_cruza boolean := empleo.una_cuenta_por_lado() and not identidad.trabaja_en_un_negocio(v_cuenta);
   v_ids uuid[] := case when v_cruza then empleo.por_retirar(v_cuenta, p_negocio) else '{}'::uuid[] end;
+  v_como jsonb := empleo.lo_que_se_retira(v_cuenta, v_ids);
 begin
+  -- Sin una invitación vigente no dice nada: con un negocio cualquiera, cuántas
+  -- se retiran diría de qué negocio es un aviso.
+  if not identidad.tiene_invitacion(v_cuenta, p_negocio) then
+    raise exception 'La cuenta no tiene una invitación de ese negocio' using errcode = 'CV043';
+  end if;
   return pg_catalog.jsonb_build_object(
     'retira', pg_catalog.cardinality(v_ids),
+    'entrevistas', (select count(*) from pg_catalog.jsonb_array_elements(v_como) x where x ->> 'entrevista' is not null),
     'guardaElPerfil', v_cruza and exists (select 1 from empleo.perfil_postulante p
                                            where p.cuenta_id = v_cuenta and p.estado = 'activo'),
-    'enterado', empleo.huella(pg_catalog.to_jsonb(v_ids)));
+    'enterado', empleo.huella(v_como));
 end
 $$;
-comment on function empleo.al_aceptar(uuid) is 'Qué pasa con lo de la persona si acepta la invitación de ese negocio (RF-TAL-60): cuántas postulaciones se retiran, si su perfil queda guardado, y la huella de lo que leyó, que se devuelve al aceptar. No dice nada del negocio, exista o no. Con la regla apagada, o si ya trabaja en un negocio, no se retira nada.';
+comment on function empleo.al_aceptar(uuid) is 'Qué pasa con lo de la persona si acepta la invitación de ese negocio (RF-TAL-60): cuántas postulaciones se retiran y cuántas entrevistas por venir se cancelan con ellas, si su perfil queda guardado, y la huella de lo que leyó, que se devuelve al aceptar. Sin una invitación vigente de ese negocio a su correo, CV043, exista o no. Con la regla apagada, o si ya trabaja en un negocio, no se retira nada.';
 select nucleo.preparar_puerta('empleo.al_aceptar(uuid)');
 grant execute on function empleo.al_aceptar(uuid) to coddvisor_app;
 
@@ -524,7 +655,7 @@ begin
     v_ids := empleo.por_retirar(new.cuenta_id, new.tenant_id);
     if pg_catalog.cardinality(v_ids) > 0
        and nullif(pg_catalog.current_setting('coddvisor.enterado', true), '')
-           is distinct from empleo.huella(pg_catalog.to_jsonb(v_ids)) then
+           is distinct from empleo.huella(empleo.lo_que_se_retira(new.cuenta_id, v_ids)) then
       raise exception 'Lo que se retira al aceptar no es lo que la persona leyó' using errcode = 'CV482';
     end if;
     foreach v_id in array v_ids loop

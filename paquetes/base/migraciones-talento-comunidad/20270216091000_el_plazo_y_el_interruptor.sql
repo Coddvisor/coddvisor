@@ -17,7 +17,7 @@ alter table empleo.politica
 alter table empleo.perfil_postulante
   add column se_borra_en timestamptz,
   add constraint perfil_postulante_olvido_de_la_fecha check (olvidado_en is null or se_borra_en is null);
-comment on column empleo.perfil_postulante.se_borra_en is '[personal] Cuándo se borra este perfil, que es de la dueña de un negocio (RF-TAL-60). Se escribe al leer el aviso y no se corre si después cambia el plazo. Vacía si no lo leyó, o si volvió a tener algo en curso.';
+comment on column empleo.perfil_postulante.se_borra_en is '[personal] Cuándo se borra este perfil, que es de la dueña de un negocio (RF-TAL-60). Se escribe al leer el aviso y no se corre si después cambia el plazo. Vacía si no lo leyó; el trabajo y guardar el perfil la quitan si algo cambió después.';
 alter table empleo.perfil_postulante alter column se_borra_en set statistics 0;
 create index perfil_postulante_por_borrar on empleo.perfil_postulante (se_borra_en) where se_borra_en is not null;
 

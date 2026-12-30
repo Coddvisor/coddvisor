@@ -27,6 +27,22 @@ export async function dejarLoLeido(tx: Transaccion, enterado: string): Promise<v
   await tx.consultar("select pg_catalog.set_config('coddvisor.enterado', $1, true)", [enterado]);
 }
 
+/**
+ * El fallo de registrar un negocio o de aceptar una invitación cuando lo frena la
+ * regla de Talento, o null si no es de ella. identidad corre las dos cosas y no
+ * sabe qué significa: responde lo que esto le diga.
+ */
+export function falloAlCambiarDeLado(e: unknown): { status: 409; clave: string } | null {
+  switch ((e as { code?: unknown }).code) {
+    case "CV481":
+      return { status: 409, clave: "talento.errores.cuenta_que_busca_trabajo" };
+    case "CV482":
+      return { status: 409, clave: "talento.errores.lea_lo_que_se_retira" };
+    default:
+      return null;
+  }
+}
+
 const rutaMiLado = createRoute({
   method: "get",
   path: "/api/talento/mi-lado",
@@ -50,9 +66,10 @@ const rutaAlAceptar = createRoute({
   path: "/api/talento/al-aceptar/{negocioId}",
   request: { params: z.object({ negocioId: z.uuid() }) },
   responses: {
-    200: json(AlAceptarInvitacion, "Qué pasa con lo suyo si acepta; no dice si el negocio existe"),
+    200: json(AlAceptarInvitacion, "Qué pasa con lo suyo si acepta"),
     400: problema("El negocio no es un identificador"),
     403: problema("Sin sesión"),
+    404: problema("Ese negocio no la tiene invitada: igual si no existe"),
   },
 });
 

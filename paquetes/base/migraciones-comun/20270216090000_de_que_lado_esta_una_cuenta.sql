@@ -20,7 +20,6 @@ as $$
 $$;
 comment on function identidad.trabaja_en_un_negocio(uuid, uuid) is 'Si la cuenta trabaja hoy en algún negocio, activa o suspendida (RF-TAL-60). De baja, no. p_salvo deja fuera una membresía: la que está naciendo. No abre ningún negocio ni dice cuál es.';
 select nucleo.preparar_puerta('identidad.trabaja_en_un_negocio(uuid, uuid)');
-grant execute on function identidad.trabaja_en_un_negocio(uuid, uuid) to coddvisor_puertas_empleo;
 
 create function identidad.es_duena_de_alguno(p_cuenta uuid, p_salvo uuid default null) returns boolean
 language plpgsql
@@ -57,7 +56,33 @@ end
 $$;
 comment on function identidad.es_duena_de_alguno(uuid, uuid) is 'Si la cuenta es la dueña principal de algún negocio donde trabaja (RF-TAL-60). Quien recibió el rol de dueño por una invitación no lo es. p_salvo deja fuera una membresía. Abre cada negocio suyo para mirarlo y deja el contexto como estaba; no dice cuál es.';
 select nucleo.preparar_puerta('identidad.es_duena_de_alguno(uuid, uuid)');
-grant execute on function identidad.es_duena_de_alguno(uuid, uuid) to coddvisor_puertas_empleo;
+
+create function identidad.tiene_invitacion(p_cuenta uuid, p_negocio uuid) returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_contexto record;
+  v_sistema text := nucleo.sistema_firmado();
+  v_tiene boolean;
+begin
+  if v_sistema is not null and not nucleo.negocio_con_el_sistema(p_negocio, v_sistema) then
+    return false;
+  end if;
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(p_negocio, p_cuenta);
+  v_tiene := exists (select 1 from identidad.invitacion i
+                       join nucleo.tenant t on t.id = i.tenant_id and t.estado = 'activo'
+                       join control.cuenta c on c.id = p_cuenta and c.estado = 'activo' and c.correo = i.correo
+                      where i.tenant_id = p_negocio and i.estado = 'activo' and i.situacion = 'pendiente'
+                        and i.vence_en > pg_catalog.now());
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_tiene;
+end
+$$;
+comment on function identidad.tiene_invitacion(uuid, uuid) is 'Si ese negocio invitó al correo de esa cuenta y la invitación sigue vigente (RF-TAL-60). Falso igual si el negocio no existe. Deja el contexto como estaba.';
+select nucleo.preparar_puerta('identidad.tiene_invitacion(uuid, uuid)');
 
 -- reemplaza: identidad.es_integrante(uuid), de 20261211110000_empleo_trabajos.sql.
 -- Cuenta también a quien está suspendido: sin esto, el trabajo que olvida el
@@ -71,3 +96,23 @@ as $$
   select identidad.trabaja_en_un_negocio(p_cuenta)
 $$;
 comment on function identidad.es_integrante(uuid) is 'Si la cuenta trabaja hoy en algún negocio, activa o suspendida (RF-TAL-20, RF-TAL-60). La llama empleo.trabajo_anonimizar_vencidos para no olvidar su perfil.';
+
+-- reemplaza: identidad.ultima_entrada_antes_de(timestamptz, uuid[]), de 20261211110000_empleo_trabajos.sql.
+-- La cuenta que dejó de trabajar en un negocio hace menos de esa fecha no
+-- cuenta como sin uso: mientras trabajaba se le guardó el perfil, y sin esto se
+-- le olvidaba la misma noche de su baja.
+create or replace function identidad.ultima_entrada_antes_de(p_fecha timestamptz, p_cuentas uuid[]) returns setof uuid
+language sql
+stable
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+  select c.id from control.cuenta c
+    where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
+      and not exists (select 1 from control.sesion s
+                      where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
+      and not exists (select 1 from control.membresia_de_cuenta m
+                      where m.cuenta_id = c.id and m.actualizado_en >= p_fecha)
+    order by c.id
+$$;
+comment on function identidad.ultima_entrada_antes_de(timestamptz, uuid[]) is 'De las cuentas que recibe, las vivas que nacieron antes de la fecha, no entraron ni usaron una sesión desde entonces, y cuya membresía en un negocio no cambió desde entonces (RF-TAL-20, RF-TAL-60): quien acaba de dejar un trabajo recupera su perfil. Así empleo no lee control.sesion.';

@@ -389,6 +389,13 @@ begin
   if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
     raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
   end if;
+  -- El distrito también va antes que el RUC, por lo mismo que la zona horaria.
+  if p_division_territorial is not null
+     and exists (select 1 from nucleo.division_territorial d where d.pais_codigo = p_pais_codigo and d.estado = 'activo')
+     and not exists (select 1 from nucleo.division_territorial d
+                      where d.pais_codigo = p_pais_codigo and d.codigo = p_division_territorial and d.estado = 'activo') then
+    raise exception 'El distrito no está en la lista de su país' using errcode = 'CV192';
+  end if;
 
   -- El tope, también antes del RUC: pasado el tope la respuesta no dice nada de
   -- otros negocios. Cada alta se mira con la seguridad por fila de su negocio.
@@ -415,9 +422,9 @@ begin
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);
-  -- La membresía va antes que la empresa: quien no puede registrar con esta
-  -- cuenta (CV481, empleo) lo lee sin que la respuesta diga si ese RUC ya tiene
-  -- un negocio.
+  -- La membresía va antes que la empresa: lo que otro módulo frene al nacer
+  -- una membresía se lee sin que la respuesta diga si ese RUC ya tiene un
+  -- negocio.
   insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
     values (v_tenant, v_membresia, v_cuenta, true, 'activa');
   -- Un RUC, un negocio: el índice único lo cumple sin mirar la seguridad por
@@ -457,6 +464,10 @@ declare
   v_invitacion identidad.invitacion;
   v_membresia identidad.membresia;
   v_id uuid;
+  -- Nace antes de sumarla: lo que otro módulo haga en ese momento no se nota en
+  -- la distancia entre los dos ids, que llevan la hora.
+  v_asignacion uuid := nucleo.uuid_nuevo();
+  v_nueva uuid := nucleo.uuid_nuevo();
 begin
   if v_cuenta is null or nucleo.tenant_actual() is not null then
     raise exception 'Aceptar una invitación pide una cuenta abierta, sin negocio' using errcode = 'CV090';
@@ -520,12 +531,12 @@ begin
     v_id := v_membresia.id;
     update identidad.membresia set situacion = 'activa' where tenant_id = p_negocio and id = v_id;
   else
-    v_id := nucleo.uuid_nuevo();
+    v_id := v_nueva;
     insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
       values (p_negocio, v_id, v_cuenta, false, 'activa');
   end if;
   insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id)
-    values (p_negocio, nucleo.uuid_nuevo(), v_id, v_invitacion.rol_codigo, v_invitacion.establecimiento_id);
+    values (p_negocio, v_asignacion, v_id, v_invitacion.rol_codigo, v_invitacion.establecimiento_id);
   update identidad.invitacion set situacion = 'aceptada', correo = null, aceptada_por = v_cuenta, membresia_id = v_id
     where tenant_id = p_negocio and id = v_invitacion.id;
   perform identidad.olvidar_correo_de_invitacion(v_invitacion.id, 'aceptada');
@@ -5638,6 +5649,35 @@ end
 $function$
 ;
 
+-- Si ese negocio invitó al correo de esa cuenta y la invitación sigue vigente (RF-TAL-60). Falso igual si el negocio no existe. Deja el contexto como estaba.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.tiene_invitacion(p_cuenta uuid, p_negocio uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_sistema text := nucleo.sistema_firmado();
+  v_tiene boolean;
+begin
+  if v_sistema is not null and not nucleo.negocio_con_el_sistema(p_negocio, v_sistema) then
+    return false;
+  end if;
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(p_negocio, p_cuenta);
+  v_tiene := exists (select 1 from identidad.invitacion i
+                       join nucleo.tenant t on t.id = i.tenant_id and t.estado = 'activo'
+                       join control.cuenta c on c.id = p_cuenta and c.estado = 'activo' and c.correo = i.correo
+                      where i.tenant_id = p_negocio and i.estado = 'activo' and i.situacion = 'pendiente'
+                        and i.vence_en > pg_catalog.now());
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_tiene;
+end
+$function$
+;
+
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
@@ -5867,7 +5907,7 @@ end
 $function$
 ;
 
--- De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.
+-- De las cuentas que recibe, las vivas que nacieron antes de la fecha, no entraron ni usaron una sesión desde entonces, y cuya membresía en un negocio no cambió desde entonces (RF-TAL-20, RF-TAL-60): quien acaba de dejar un trabajo recupera su perfil. Así empleo no lee control.sesion.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp with time zone, p_cuentas uuid[])
  RETURNS SETOF uuid
@@ -5875,12 +5915,14 @@ CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp w
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select c.id from control.cuenta c
-      where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
-        and not exists (select 1 from control.sesion s
-                        where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
-      order by c.id
-  $function$
+  select c.id from control.cuenta c
+    where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
+      and not exists (select 1 from control.sesion s
+                      where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
+      and not exists (select 1 from control.membresia_de_cuenta m
+                      where m.cuenta_id = c.id and m.actualizado_en >= p_fecha)
+    order by c.id
+$function$
 ;
 
 -- La última vez de una persona del equipo: lo más reciente entre su último código, su última entrada y cuando aceptó su invitación, en ese sistema y mientras era del equipo, en cualquiera de sus lugares. Vacía si todavía no entró. No dice cuándo lo usó sin ser del equipo (RF-TAL-25).

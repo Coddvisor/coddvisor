@@ -2,9 +2,11 @@
 // lee antes de cruzar, con qué error se frena y que nada de esto le dice a un
 // negocio que alguien de su equipo busca trabajo. Las reglas se prueban en
 // paquetes/base/pruebas/una-cuenta-por-lado.test.ts.
+import { ENCABEZADO_DE_LA_CUENTA } from "@coddvisor/identidad/contratos/pestana";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { negocioDePrueba } from "./apoyo.ts";
+import { Navegador, negocioDePrueba, negocioEnPeru } from "./apoyo.ts";
 import {
   codigoDelEnlace,
   conPlan,
@@ -62,6 +64,10 @@ const leer = async <T>(p: Persona, ruta: string): Promise<T> => {
 const miLado = (p: Persona) => leer<Record<string, unknown>>(p, "/api/talento/mi-lado");
 const mandar = (p: Persona, ruta: string, cuerpo?: unknown) =>
   p.n.pedir(ruta, { method: "POST", ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}) });
+const AVISO = "/api/talento/perfil/aviso-de-borrado";
+/** Leer que su perfil se borra, diciendo de qué cuenta es la pestaña. */
+const leerElAviso = (p: Persona, cuenta = p.cuenta) =>
+  p.n.pedir(AVISO, { method: "POST", headers: { [ENCABEZADO_DE_LA_CUENTA]: cuenta } });
 
 async function invitarA(p: Persona): Promise<string> {
   const { correo } = await leer<{ correo: string }>(p, "/api/cuenta");
@@ -99,7 +105,7 @@ describe("RF-TAL-60: una cuenta para cada lado, por sus rutas", () => {
     });
     expect(await problema(await mandar(p, "/api/negocios", negocioDePrueba()))).toMatchObject({
       status: 409,
-      clave: "identidad.errores.cuenta_que_busca_trabajo",
+      clave: "talento.errores.cuenta_que_busca_trabajo",
     });
   });
 
@@ -110,7 +116,7 @@ describe("RF-TAL-60: una cuenta para cada lado, por sus rutas", () => {
     const r = await mandar(p, "/api/invitaciones/aceptar", { codigo });
     expect(await problema(r)).toMatchObject({
       status: 409,
-      clave: "identidad.errores.lea_lo_que_se_retira",
+      clave: "talento.errores.lea_lo_que_se_retira",
     });
     const leido = await leer<{ retira: number; guardaElPerfil: boolean; enterado: string }>(
       p,
@@ -129,17 +135,26 @@ describe("RF-TAL-60: una cuenta para cada lado, por sus rutas", () => {
     expect(f?.situacion).toBe("retirada");
     expect(await miLado(p)).toMatchObject({ trabaja: true, tienePerfil: true, enCurso: 0 });
 
-    // Su equipo la ve en la lista, sin nada de que buscaba trabajo.
-    const lista = await (await g.n.pedir("/api/negocio/integrantes")).text();
-    expect(lista).toContain(p.cuenta);
-    for (const palabra of ["perfil", "postul", "retira", "busca", "lado"])
-      expect(lista.toLowerCase()).not.toContain(palabra);
+    // Lo que su negocio lee de su equipo es igual que de quien nunca buscó trabajo.
+    const sinPerfil = await invitada(e, g, "encargado", g.localId);
+    const { integrantes } = await leer<{ integrantes: Record<string, unknown>[] }>(
+      g,
+      "/api/negocio/integrantes",
+    );
+    const de = (cuenta: string) => integrantes.find((i) => i.cuentaId === cuenta) ?? {};
+    const suyo = de(p.cuenta);
+    expect(Object.keys(suyo).sort()).toEqual(Object.keys(de(sinPerfil.cuenta)).sort());
+    expect(suyo.version).toBe(de(sinPerfil.cuenta).version);
   });
 
-  it("RF-TAL-60: lo que se retira no dice si un negocio existe", async () => {
+  it("RF-TAL-60: sin una invitación vigente, lo que se retira responde 404, exista o no el negocio", async () => {
     const p = await personaConPerfil(e);
-    const r = await leer(p, `/api/talento/al-aceptar/${crypto.randomUUID()}`);
-    expect(r).toEqual(await leer(p, `/api/talento/al-aceptar/${g.negocioId}`));
+    await postulada(e, p, aviso);
+    for (const id of [otro.negocioId, crypto.randomUUID()])
+      expect(await problema(await p.n.pedir(`/api/talento/al-aceptar/${id}`))).toMatchObject({
+        status: 404,
+        clave: "talento.errores.no_encontrado",
+      });
     expect((await p.n.pedir("/api/talento/al-aceptar/no-es-un-id")).status).toBe(400);
   });
 
@@ -148,17 +163,46 @@ describe("RF-TAL-60: una cuenta para cada lado, por sus rutas", () => {
     const duena = await negocio(e);
     expect((await guardarPerfil(duena)).status).toBe(200);
     await regla(true);
+    // Sin decir de qué cuenta es la pestaña, o con otra, no se fija nada.
+    expect((await mandar(duena, AVISO)).status).toBe(400);
+    expect((await leerElAviso(duena, g.cuenta)).status).toBe(409);
     expect(await miLado(duena)).toMatchObject({ porAvisar: true, seBorraEl: null });
-    const ruta = "/api/talento/perfil/aviso-de-borrado";
-    const primera = (await (await mandar(duena, ruta)).json()) as { seBorraEl: string };
-    expect(await (await mandar(duena, ruta)).json()).toEqual(primera);
+    const primera = (await (await leerElAviso(duena)).json()) as { seBorraEl: string };
+    expect(await (await leerElAviso(duena)).json()).toEqual(primera);
     expect(await miLado(duena)).toMatchObject({ porAvisar: false, seBorraEl: primera.seBorraEl });
 
     const empleada = await invitada(e, g, "encargado", g.localId);
-    expect(await problema(await mandar(empleada, ruta))).toMatchObject({
+    expect(await problema(await leerElAviso(empleada))).toMatchObject({
       status: 409,
       clave: "talento.errores.sin_perfil_por_borrar",
     });
+  });
+
+  it("RF-TAL-60: sin sesión, nada; y con la pestaña de otra cuenta, su lado no se dice", async () => {
+    const nadie = new Navegador(e.app);
+    expect((await nadie.pedir("/api/talento/mi-lado")).status).toBe(403);
+    expect((await nadie.pedir(AVISO, { method: "POST" })).status).toBe(403);
+    expect((await nadie.pedir(`/api/talento/al-aceptar/${g.negocioId}`)).status).toBe(403);
+    const p = await personaConPerfil(e);
+    const deOtra = await p.n.pedir("/api/talento/mi-lado", {
+      headers: { [ENCABEZADO_DE_LA_CUENTA]: g.cuenta },
+    });
+    expect(deOtra.status).toBe(409);
+  });
+
+  it("RF-TAL-02: con un distrito fuera de la lista, 400, y no dice si ese RUC ya tiene negocio", async () => {
+    await e.dueno(
+      "insert into nucleo.division_territorial (pais_codigo, codigo, nombre, nombre_a_la_vista, fuente, fecha_de_la_fuente) values ('PE', '150101', 'Lima', 'Lima', 'prueba', '2026-01-01') on conflict do nothing",
+    );
+    const p = await entrar(e);
+    for (const ruc of [g.ruc ?? "", rucDePrueba("activo")]) {
+      const b = negocioEnPeru(ruc);
+      const r = await mandar(p, "/api/negocios", {
+        ...b,
+        local: { ...b.local, divisionTerritorial: "999999" },
+      });
+      expect(r.status, ruc).toBe(400);
+    }
   });
 
   it("RF-TAL-60: con la regla apagada, todo sigue como antes", async () => {

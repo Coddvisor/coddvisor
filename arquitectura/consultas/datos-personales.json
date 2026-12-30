@@ -430,7 +430,7 @@
       "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor."
       },
       "al_olvidar": "Se vacía con su resultado, y la fila queda eliminado y sin la cuenta (empleo.olvidar_persona_de)."
     },
@@ -443,7 +443,7 @@
       "para": "Decir cuánta experiencia tiene, de una lista de su país (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -456,7 +456,7 @@
       "para": "Que un negocio la llame, solo con una entrevista aceptada (RF-TAL-11).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -469,7 +469,7 @@
       "para": "Que el negocio sepa de dónde es quien postula.",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -482,7 +482,7 @@
       "para": "Que el negocio sepa hasta dónde puede ir a trabajar (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -495,7 +495,7 @@
       "para": "Guardar su distrito como está en la lista oficial de su país (RF-TAL-32).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -508,7 +508,7 @@
       "para": "Contar sus estudios, de una lista de su país, a los negocios donde postula (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -521,7 +521,7 @@
       "para": "Contar su experiencia a los negocios donde postula.",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -534,7 +534,7 @@
       "para": "Saber si cumple la edad mínima (talento.edad_minima). Nunca se copia ni la ve un negocio.",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -547,7 +547,7 @@
       "para": "Decir cuándo puede trabajar (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -560,7 +560,7 @@
       "para": "Decir qué jornada busca (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -573,7 +573,7 @@
       "para": "Presentarse a los negocios donde postula.",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -586,7 +586,7 @@
       "para": "Decir qué oficios busca, del catálogo empleo.oficio.",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -599,7 +599,7 @@
       "para": "Leer lo que eligió con las listas de ese país (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -612,7 +612,7 @@
       "para": "Lo que cuenta de sí a los negocios donde postula.",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -625,7 +625,7 @@
       "para": "Decirlo solo mientras dure su plazo (talento.dias_de_empezar_ya, RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -638,7 +638,7 @@
       "para": "Contar lo que sabe hacer, con las mismas palabras de los requisitos de los avisos (RF-TAL-30 y RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
@@ -647,7 +647,7 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "De la persona que busca trabajo: cuándo marcó «Puedo empezar ya».",
+      "de_quien": "De la dueña de un negocio que tiene un perfil de antes: qué día se borra.",
       "para": "Cumplir la fecha en que se le dijo a la dueña de un negocio que su perfil se borra (RF-TAL-60).",
       "plazo": {
         "politica": "talento.dias_para_borrar_el_perfil",
@@ -664,7 +664,7 @@
       "para": "Contar dónde trabajó antes a los negocios donde postula (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
-        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si trabaja en un negocio, también suspendida, o es del equipo de Coddvisor. El de la dueña de un negocio se borra antes, el día que dice se_borra_en (RF-TAL-60)."
       },
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },

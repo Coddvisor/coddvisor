@@ -1458,7 +1458,45 @@ AS $function$
   $function$
 ;
 
--- Si la cuenta tiene hoy una membresía activa en algún negocio. La llama empleo.trabajo_anonimizar_vencidos: el perfil sin uso de un integrante no se olvida (RF-TAL-20). La aplicación no la ejecuta.
+-- Si la cuenta es la dueña principal de algún negocio donde trabaja (RF-TAL-60). Quien recibió el rol de dueño por una invitación no lo es. p_salvo deja fuera una membresía. Abre cada negocio suyo para mirarlo y deja el contexto como estaba; no dice cuál es.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.es_duena_de_alguno(p_cuenta uuid, p_salvo uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_sistema text := nucleo.sistema_firmado();
+  v_una record;
+  v_es boolean := false;
+begin
+  -- Quién es la principal no está en la copia de control, y la membresía de un
+  -- negocio no se ve sin abrirlo: se abre cada uno de los suyos, como hace
+  -- identidad.abrir_negocio para contar su tope, y se vuelve a donde se estaba.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_una in
+    select m.negocio_id, m.membresia_id from control.membresia_de_cuenta m
+     where m.cuenta_id = p_cuenta and m.estado_de_la_membresia = 'activo'
+       and m.situacion_de_la_membresia in ('activa', 'suspendida')
+       and (p_salvo is null or m.membresia_id <> p_salvo)
+     order by m.negocio_id
+  loop
+    -- Con la llave de un sistema no se abre un negocio que no lo tiene (CV148).
+    continue when v_sistema is not null and not nucleo.negocio_con_el_sistema(v_una.negocio_id, v_sistema);
+    perform nucleo.firmar_contexto(v_una.negocio_id, p_cuenta);
+    v_es := exists (select 1 from identidad.membresia m
+                     where m.tenant_id = v_una.negocio_id and m.id = v_una.membresia_id and m.es_principal);
+    exit when v_es;
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_es;
+end
+$function$
+;
+
+-- Si la cuenta trabaja hoy en algún negocio, activa o suspendida (RF-TAL-20, RF-TAL-60). La llama empleo.trabajo_anonimizar_vencidos para no olvidar su perfil.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  RETURNS boolean
@@ -1466,9 +1504,8 @@ CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select exists (select 1 from control.membresia_de_cuenta m
-                   where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
-  $function$
+  select identidad.trabaja_en_un_negocio(p_cuenta)
+$function$
 ;
 
 -- Si la membresía es la del dueño principal activo del negocio abierto.
@@ -2851,6 +2888,35 @@ end
 $function$
 ;
 
+-- Si ese negocio invitó al correo de esa cuenta y la invitación sigue vigente (RF-TAL-60). Falso igual si el negocio no existe. Deja el contexto como estaba.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.tiene_invitacion(p_cuenta uuid, p_negocio uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_sistema text := nucleo.sistema_firmado();
+  v_tiene boolean;
+begin
+  if v_sistema is not null and not nucleo.negocio_con_el_sistema(p_negocio, v_sistema) then
+    return false;
+  end if;
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(p_negocio, p_cuenta);
+  v_tiene := exists (select 1 from identidad.invitacion i
+                       join nucleo.tenant t on t.id = i.tenant_id and t.estado = 'activo'
+                       join control.cuenta c on c.id = p_cuenta and c.estado = 'activo' and c.correo = i.correo
+                      where i.tenant_id = p_negocio and i.estado = 'activo' and i.situacion = 'pendiente'
+                        and i.vence_en > pg_catalog.now());
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_tiene;
+end
+$function$
+;
+
 -- Si la cuenta abierta por el portero tiene hoy el permiso en el negocio abierto. Con un local, el permiso que vale solo en su local (el encargado) cuenta solo en ese local. Sin local, cuenta el permiso en cualquier local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.tiene_permiso(p_permiso text, p_establecimiento uuid)
@@ -2919,6 +2985,21 @@ AS $function$
                       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
                       and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
   $function$
+;
+
+-- Si la cuenta trabaja hoy en algún negocio, activa o suspendida (RF-TAL-60). De baja, no. p_salvo deja fuera una membresía: la que está naciendo. No abre ningún negocio ni dice cuál es.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.trabaja_en_un_negocio(p_cuenta uuid, p_salvo uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from control.membresia_de_cuenta m
+                  where m.cuenta_id = p_cuenta and m.estado_de_la_membresia = 'activo'
+                    and m.situacion_de_la_membresia in ('activa', 'suspendida')
+                    and (p_salvo is null or m.membresia_id <> p_salvo))
+$function$
 ;
 
 -- El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).
@@ -3029,7 +3110,7 @@ end
 $function$
 ;
 
--- De las cuentas dadas, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces, en orden de id. Es la puerta de identidad para saber qué perfiles no se usan (RF-TAL-20): empleo no lee control.sesion. La llama solo empleo.trabajo_anonimizar_vencidos (antes de olvidar, otra vez con el candado de la persona tomado); la aplicación no la ejecuta.
+-- De las cuentas que recibe, las vivas que nacieron antes de la fecha, no entraron ni usaron una sesión desde entonces, y cuya membresía en un negocio no cambió desde entonces (RF-TAL-20, RF-TAL-60): quien acaba de dejar un trabajo recupera su perfil. Así empleo no lee control.sesion.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp with time zone, p_cuentas uuid[])
  RETURNS SETOF uuid
@@ -3037,12 +3118,14 @@ CREATE OR REPLACE FUNCTION identidad.ultima_entrada_antes_de(p_fecha timestamp w
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select c.id from control.cuenta c
-      where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
-        and not exists (select 1 from control.sesion s
-                        where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
-      order by c.id
-  $function$
+  select c.id from control.cuenta c
+    where c.id = any(p_cuentas) and c.estado <> 'eliminado' and c.creado_en < p_fecha
+      and not exists (select 1 from control.sesion s
+                      where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
+      and not exists (select 1 from control.membresia_de_cuenta m
+                      where m.cuenta_id = c.id and m.actualizado_en >= p_fecha)
+    order by c.id
+$function$
 ;
 
 -- Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio, la fila de la invitación y la del alta, en ese orden y sin esperar (el de olvidar_cuenta y las puertas: la invitación antes que el alta): lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.
