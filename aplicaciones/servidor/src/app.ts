@@ -4,7 +4,14 @@
 
 import { type Correo, crearCorreo } from "@coddvisor/correo";
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
-import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
+import {
+  crearFrenoPorIp,
+  dejarLoLeido,
+  type FrenoPorIp,
+  falloAlCambiarDeLado,
+  ladoDeLaCuenta,
+  rutasDeEmpleo,
+} from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import { esDePersonaNatural, revisarIdentificador } from "@coddvisor/identidad/dominio";
 import {
@@ -36,6 +43,7 @@ import {
   DE_LA_PERSONA_EN_TALENTO,
   entradaDeTalento,
   LIBRES_DE_TALENTO,
+  SIN_VUELTA_ATRAS_EN_TALENTO,
 } from "./talento.ts";
 import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
@@ -159,7 +167,7 @@ export function crearApp({
       libres: [...LIBRES_DE_IDENTIDAD, ...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO],
       deLaPersona: DE_LA_PERSONA_CON_SU_CUENTA,
       soloSiLaDice: true,
-      siempre: SIN_VUELTA_ATRAS_EN_IDENTIDAD,
+      siempre: [...SIN_VUELTA_ATRAS_EN_IDENTIDAD, ...SIN_VUELTA_ATRAS_EN_TALENTO],
     }),
   );
 
@@ -176,6 +184,9 @@ export function crearApp({
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
       entraASuUnicoNegocio: true,
+      ladoDeLaCuenta,
+      antesDeAceptar: dejarLoLeido,
+      falloDeLaAplicacion: falloAlCambiarDeLado,
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,

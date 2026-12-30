@@ -78,4 +78,17 @@ export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
   // El equipo de Coddvisor (RF-TAL-52): lo que se cambia queda anotado con quién.
   { camino: /^\/api\/equipo\/personas(\/|$)/ },
   { camino: /^\/api\/talento\/mis-novedades(\/cuenta|\/vistas)?$/ },
+  // De qué lado está, qué se retira si acepta una invitación, y leer que su perfil
+  // se borra (RF-TAL-60): lo de otra persona no se le dice a esta pestaña.
+  { metodo: "GET", camino: /^\/api\/talento\/mi-lado$/ },
+  { metodo: "GET", camino: /^\/api\/talento\/al-aceptar\// },
+  { metodo: "POST", camino: /^\/api\/talento\/perfil\/aviso-de-borrado$/ },
+];
+
+/**
+ * Lo de Talento que no se deshace y en que la pestaña siempre dice quién es: leer
+ * que su perfil se borra fija la fecha (RF-TAL-60), y solo a quien lo leyó.
+ */
+export const SIN_VUELTA_ATRAS_EN_TALENTO: readonly Ruta[] = [
+  { metodo: "POST", camino: /^\/api\/talento\/perfil\/aviso-de-borrado$/ },
 ];

@@ -5,7 +5,7 @@
 //
 // - Prende pg_cron y pg_net.
 // - Guarda en Vault la dirección de la función trabajos y su secreto.
-// - Deja seis tareas con su hora: encolar cada trabajo que la declara
+// - Deja siete tareas con su hora: encolar cada trabajo que la declara
 //   (programadosDeTalento, con su clave, para no apilarse); despertar la
 //   función cada minuto, solo si hay pendientes, con su secreto y la
 //   región; y limpiar cada semana el registro del reloj.
@@ -22,6 +22,7 @@ export const TAREAS_DEL_RELOJ = {
   anonimizar_vencidos: "trabajos_anonimizar_vencidos",
   cuidar_el_equipo: "trabajos_cuidar_el_equipo",
   enviar_correos: "trabajos_enviar_correos",
+  limpiar_codigos: "trabajos_limpiar_codigos",
   planear_revision_de_ruc: "trabajos_planear_revision_de_ruc",
   despertar: "trabajos_despertar",
   limpiar: "trabajos_limpiar_registro",

@@ -828,7 +828,8 @@ create table empleo.perfil_postulante (
   jornadas text[] (estadísticas 0),  -- [personal] Qué jornada busca, de la lista jornada.
   distritos_donde_puede text[] (estadísticas 0),  -- [personal] A qué distritos puede ir a trabajar, por su código.
   sabe_hacer text[] (estadísticas 0),  -- [personal] Lo que sabe hacer, por su código en empleo.requisito.
-  puede_empezar_desde timestamp with time zone (estadísticas 0)  -- [personal] Cuándo marcó «Puedo empezar ya». Vale los días de talento.dias_de_empezar_ya: quien lo lee aplica el plazo.
+  puede_empezar_desde timestamp with time zone (estadísticas 0),  -- [personal] Cuándo marcó «Puedo empezar ya». Vale los días de talento.dias_de_empezar_ya: quien lo lee aplica el plazo.
+  se_borra_en timestamp with time zone (estadísticas 0)  -- [personal] Cuándo se borra este perfil, que es de la dueña de un negocio (RF-TAL-60). Se escribe al leer el aviso y no se corre si después cambia el plazo. Vacía si no lo leyó; el trabajo y guardar el perfil la quitan si algo cambió después.
 );
 -- regla perfil_postulante_celular_valido: CHECK (((celular IS NULL) OR (celular ~ '^\+?[0-9]{6,15}$'::text)))
 -- regla perfil_postulante_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -844,6 +845,7 @@ create table empleo.perfil_postulante (
 -- regla perfil_postulante_nombre_valido: CHECK (((nombre IS NULL) OR ((btrim(nombre) <> ''::text) AND (char_length(nombre) <= 120))))
 -- regla perfil_postulante_oficios_largo: CHECK (((oficios IS NULL) OR (cardinality(oficios) <= 10)))
 -- regla perfil_postulante_olvido: CHECK (((olvidado_en IS NULL) OR ((cuenta_id IS NULL) AND (nombre IS NULL) AND (fecha_nacimiento IS NULL) AND (distrito IS NULL) AND (celular IS NULL) AND (presentacion IS NULL) AND (oficios IS NULL) AND (experiencia IS NULL))))
+-- regla perfil_postulante_olvido_de_la_fecha: CHECK (((olvidado_en IS NULL) OR (se_borra_en IS NULL)))
 -- regla perfil_postulante_olvido_de_lo_elegido: CHECK (((olvidado_en IS NULL) OR ((pais_codigo IS NULL) AND (division_territorial IS NULL) AND (puede_empezar_desde IS NULL))))
 -- regla perfil_postulante_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
 -- regla perfil_postulante_pkey: PRIMARY KEY (id)
@@ -851,6 +853,7 @@ create table empleo.perfil_postulante (
 -- regla perfil_postulante_sabe_hacer_largo: CHECK ((cardinality(sabe_hacer) <= 100))
 -- regla perfil_postulante_trabajos_validos: CHECK (((jsonb_typeof(trabajos_anteriores) = 'array'::text) AND (jsonb_array_length(trabajos_anteriores) <= 10)))
 CREATE UNIQUE INDEX perfil_postulante_pkey ON empleo.perfil_postulante USING btree (id);
+CREATE INDEX perfil_postulante_por_borrar ON empleo.perfil_postulante USING btree (se_borra_en) WHERE (se_borra_en IS NOT NULL);
 CREATE UNIQUE INDEX perfil_postulante_una_por_cuenta ON empleo.perfil_postulante USING btree (cuenta_id) WHERE (cuenta_id IS NOT NULL);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.perfil_postulante FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.perfil_postulante FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
@@ -872,6 +875,7 @@ create table empleo.politica (
   creado_en timestamp with time zone not null default now(),  -- Cuándo se cargó la fila.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla politica_borrar_el_perfil_desde_uno: CHECK (((clave <> 'talento.dias_para_borrar_el_perfil'::text) OR ((valor >= 1) AND (valor <= 3650))))
 -- regla politica_celular_y_cancelaciones_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.horas_celular_despues'::text, 'talento.cancelaciones_para_revisar'::text, 'talento.dias_de_cancelaciones'::text])) OR (valor >= 1)))
 -- regla politica_clave_valida: CHECK ((clave ~ '^[a-z][a-z_]*\.[a-z][a-z_]*$'::text))
 -- regla politica_dias_de_entrevistas_desde_uno: CHECK (((clave <> 'talento.dias_de_entrevistas_en_inicio'::text) OR (valor >= 1)))
@@ -894,6 +898,7 @@ END))))
 -- regla politica_pkey: PRIMARY KEY (id)
 -- regla politica_reportes_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.reportes_por_aviso_al_dia'::text, 'talento.reportes_por_cuenta_al_dia'::text, 'talento.dias_tras_desestimar'::text])) OR (valor >= 1)))
 -- regla politica_trabajos_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.horas_entre_revisiones_de_ruc'::text, 'talento.dias_para_anonimizar_postulacion'::text, 'talento.dias_de_vistas'::text, 'talento.dias_perfil_sin_uso'::text, 'talento.dias_de_reportes'::text])) OR (valor >= 1)))
+-- regla politica_una_cuenta_por_lado_si_o_no: CHECK (((clave <> 'talento.una_cuenta_por_lado'::text) OR (valor = ANY (ARRAY[0, 1]))))
 -- regla politica_valor_no_negativo: CHECK ((valor >= 0))
 CREATE UNIQUE INDEX politica_pkey ON empleo.politica USING btree (id);
 CREATE UNIQUE INDEX politica_unica ON empleo.politica USING btree (pais_codigo, clave, vigente_desde) NULLS NOT DISTINCT WHERE (estado = 'activo'::text);
@@ -1472,6 +1477,35 @@ end
 $function$
 ;
 
+-- Qué pasa con lo de la persona si acepta la invitación de ese negocio (RF-TAL-60): cuántas postulaciones se retiran y cuántas entrevistas por venir se cancelan con ellas, si su perfil queda guardado, y la huella de lo que leyó, que se devuelve al aceptar. Sin una invitación vigente de ese negocio a su correo, CV043, exista o no. Con la regla apagada, o si ya trabaja en un negocio, no se retira nada.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.al_aceptar(p_negocio uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_persona();
+  v_cruza boolean := empleo.una_cuenta_por_lado() and not identidad.trabaja_en_un_negocio(v_cuenta);
+  v_ids uuid[] := case when v_cruza then empleo.por_retirar(v_cuenta, p_negocio) else '{}'::uuid[] end;
+  v_como jsonb := empleo.lo_que_se_retira(v_cuenta, v_ids);
+begin
+  -- Sin una invitación vigente no dice nada: con un negocio cualquiera, cuántas
+  -- se retiran diría de qué negocio es un aviso.
+  if not identidad.tiene_invitacion(v_cuenta, p_negocio) then
+    raise exception 'La cuenta no tiene una invitación de ese negocio' using errcode = 'CV043';
+  end if;
+  return pg_catalog.jsonb_build_object(
+    'retira', pg_catalog.cardinality(v_ids),
+    'entrevistas', (select count(*) from pg_catalog.jsonb_array_elements(v_como) x where x ->> 'entrevista' is not null),
+    'guardaElPerfil', v_cruza and exists (select 1 from empleo.perfil_postulante p
+                                           where p.cuenta_id = v_cuenta and p.estado = 'activo'),
+    'enterado', empleo.huella(v_como));
+end
+$function$
+;
+
 -- Lo que Talento hace cuando un local se olvida (RF-TAL-16), en la misma transacción. Si lo pide una cuenta que no pidió antes que la olviden, CV196 y todo sigue igual; el sistema, sin cuenta, pasa. Cierra todo aviso del negocio que no esté cerrado, y el que se cerró para corregir y sigue en su plazo, con quien esperaba respuesta y su caso en la cola; uno que el equipo retiró sigue retirado, con su motivo; cancela por el negocio las citas en ese local que no pasaron, y las cuenta (las de llamada siguen); vacía la huella de su dirección verificada y las palabras del enlace de todo aviso del negocio; vacía la frase del negocio y lo que esperaba al equipo (empleo.vaciar_ficha); y anota el local en control.olvido con tipo «local». Corre como el dueño de las puertas de empleo: identidad, que vacía el local, no lee empleo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.al_olvidar_un_local()
@@ -1581,6 +1615,61 @@ begin
   insert into control.olvido (id, tipo, resumen)
     values (nucleo.uuid_nuevo(), 'local', pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(new.id::text, 'UTF8')), 'hex'))
     on conflict (resumen) do nothing;
+  return null;
+end
+$function$
+;
+
+-- Lo que Talento hace cuando una cuenta entra a trabajar en un negocio (RF-TAL-60), en la misma transacción. Si lo registra y tiene un perfil o postuló, CV481, salvo que ya sea dueña principal de otro. Si acepta una invitación y no trabajaba en ninguno, retira por ella sus postulaciones a otros negocios (empleo.retirar_postulacion_de); si hay alguna y la transacción no trae la huella de haberlas leído (coddvisor.enterado, de empleo.al_aceptar), CV482. Si otra operación tiene una de ellas, 55P03, sin esperarla. No toca su perfil. Reactivar a quien estaba suspendido no hace nada.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.al_sumarse_a_un_negocio()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_ids uuid[];
+  v_id uuid;
+begin
+  -- Solo cuando la cuenta entra a trabajar: nace activa, o vuelve de una baja.
+  if new.situacion <> 'activa' or new.estado <> 'activo'
+     or (tg_op = 'UPDATE' and old.estado = 'activo' and old.situacion in ('activa', 'suspendida')) then
+    return null;
+  end if;
+  if not empleo.una_cuenta_por_lado() then
+    return null;
+  end if;
+  -- El candado de la persona ya lo tomó identidad.copiar_membresia, que corre
+  -- antes por su nombre. Lo suyo se lee como ella, sin ningún negocio abierto.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(null, new.cuenta_id);
+  if new.es_principal then
+    -- Registra un negocio: quien ya es dueña principal de otro ya pasó de lado.
+    if (exists (select 1 from empleo.perfil_postulante p where p.cuenta_id = new.cuenta_id and p.estado = 'activo')
+        or exists (select 1 from empleo.postulacion p where p.cuenta_id = new.cuenta_id and p.estado = 'activo'))
+       and not identidad.es_duena_de_alguno(new.cuenta_id, new.id) then
+      raise exception 'Una cuenta que busca trabajo no registra un negocio' using errcode = 'CV481';
+    end if;
+  elsif not identidad.trabaja_en_un_negocio(new.cuenta_id, new.id) then
+    -- Acepta una invitación y cruza de lado: se retira lo que otros negocios
+    -- todavía leen, si eso es lo que la persona leyó antes de aceptar.
+    v_ids := empleo.por_retirar(new.cuenta_id, new.tenant_id);
+    -- Todas trabadas antes de mirarlas, y sin esperar: con los integrantes de este
+    -- negocio ya trabados, esperar a otro negocio frenaría suspender o invitar
+    -- aquí. Si una está ocupada, 55P03: «intente de nuevo».
+    perform 1 from empleo.postulacion p where p.id = any(v_ids) order by p.id for update nowait;
+    if pg_catalog.cardinality(v_ids) > 0
+       and nullif(pg_catalog.current_setting('coddvisor.enterado', true), '')
+           is distinct from empleo.huella(empleo.lo_que_se_retira(new.cuenta_id, v_ids)) then
+      raise exception 'Lo que se retira al aceptar no es lo que la persona leyó' using errcode = 'CV482';
+    end if;
+    foreach v_id in array v_ids loop
+      perform empleo.retirar_postulacion_de(new.cuenta_id, v_id, null);
+    end loop;
+  end if;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return null;
 end
 $function$
@@ -2175,6 +2264,22 @@ begin
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return v_nuevos > 0;
 end
+$function$
+;
+
+-- Si la fecha que la dueña leyó sigue valiendo (RF-TAL-60): no, si después de leerla un negocio le respondió una postulación, porque entonces algo volvió a estar en curso y el plazo empieza otra vez.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.borrado_que_vale(p_cuenta uuid, p_fecha timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select p_fecha is not null
+     and not exists (select 1 from empleo.postulacion p
+                      where p.cuenta_id = p_cuenta and p.estado = 'activo'
+                        and p.respondida_en > p_fecha
+                              - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_para_borrar_el_perfil')))
 $function$
 ;
 
@@ -3053,6 +3158,19 @@ AS $function$
   $function$
 ;
 
+-- Si la regla de una cuenta para cada lado rige y si la cuenta abierta trabaja en un negocio (RF-TAL-60): lo poco que cada página necesita para su menú. Lo demás lo dice empleo.mi_lado.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.de_que_lado()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.jsonb_build_object('rige', empleo.una_cuenta_por_lado(),
+                                       'trabaja', identidad.trabaja_en_un_negocio(empleo.revisar_persona()))
+$function$
+;
+
 -- Cada postulación pedida que es del negocio y sigue a la vista (empleo.la_ve_el_negocio), con el día de hoy en el huso de su local y ese local. La usa solo empleo.leer_postulaciones, con la puerta abierta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.dia_de_cada_postulacion(p_tenant uuid, p_ids uuid[])
@@ -3208,6 +3326,22 @@ AS $function$
                         and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
                         and r.situacion = 'pendiente' and r.estado = 'activo')
   $function$
+;
+
+-- Cuántas postulaciones de la cuenta siguen en curso (RF-TAL-60): la enviada con su aviso abierto y la que está en Me interesa. Para la próxima ya terminó: el negocio respondió. La de un negocio que la persona bloqueó, también.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.en_curso(p_cuenta uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select count(*)::integer from empleo.postulacion p
+    join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+   where p.cuenta_id = p_cuenta and p.estado = 'activo' and p.quitada_en is null
+     and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) in ('enviada', 'me_interesa')
+     and not empleo.negocio_bloqueado(p.cuenta_id, p.negocio_id)
+$function$
 ;
 
 -- Un texto como se escribe en una dirección, de hasta p_largo letras.
@@ -3602,6 +3736,21 @@ begin
     -- Lo que el negocio no ve no está en ninguna etapa.
     when p_a_la_vista in ('retirada', 'olvidada') or p_a_la_vista is null then return null;
   end case;
+end
+$function$
+;
+
+-- Frena (CV480) a la cuenta que trabaja en un negocio, activa o suspendida, si la regla de una cuenta para cada lado ya rige (RF-TAL-60). Se llama con la persona trabada. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.exigir_lado_de_la_persona(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if empleo.una_cuenta_por_lado() and identidad.trabaja_en_un_negocio(p_cuenta) then
+    raise exception 'Una cuenta que trabaja en un negocio no busca trabajo' using errcode = 'CV480';
+  end if;
 end
 $function$
 ;
@@ -4064,6 +4213,7 @@ begin
   if v_hecha is not null then
     return v_hecha;
   end if;
+  perform empleo.exigir_lado_de_la_persona(v_cuenta);
 
   select * into v_antes from empleo.perfil_postulante p
     where p.cuenta_id = v_cuenta and p.estado = 'activo' for update;
@@ -4214,7 +4364,9 @@ begin
         anios_de_experiencia = v_perfil.anios_de_experiencia, trabajos_anteriores = v_perfil.trabajos_anteriores,
         horarios = v_perfil.horarios, jornadas = v_perfil.jornadas,
         distritos_donde_puede = v_perfil.distritos_donde_puede, sabe_hacer = v_perfil.sabe_hacer,
-        puede_empezar_desde = v_perfil.puede_empezar_desde
+        puede_empezar_desde = v_perfil.puede_empezar_desde,
+        -- La fecha en que se borraba vale para lo que tenía cuando la leyó (RF-TAL-60).
+        se_borra_en = null
       where id = v_perfil.id and cuenta_id = v_cuenta
       returning version into v_version;
   else
@@ -4355,6 +4507,34 @@ begin
     return new;
   end if;
   raise exception 'Lo anotado por el equipo solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de la política' using errcode = 'CV002';
+end
+$function$
+;
+
+-- La dueña leyó que su perfil se va a borrar (RF-TAL-60): fija la fecha, a los días de talento.dias_para_borrar_el_perfil, y la devuelve. Leerlo otra vez da la misma. Si no hay un perfil por borrar, CV484.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.leer_aviso_de_borrado()
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_persona();
+  v_fecha timestamptz;
+begin
+  perform empleo.trabar_persona_viva(v_cuenta);
+  if not empleo.perfil_por_borrar(v_cuenta) then
+    raise exception 'Esta cuenta no tiene un perfil por borrar' using errcode = 'CV484';
+  end if;
+  -- La primera lectura fija la fecha; las demás la repiten.
+  update empleo.perfil_postulante p
+     set se_borra_en = pg_catalog.now()
+           + pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_para_borrar_el_perfil'))
+   where p.cuenta_id = v_cuenta and p.estado = 'activo' and not empleo.borrado_que_vale(v_cuenta, p.se_borra_en);
+  select p.se_borra_en into strict v_fecha from empleo.perfil_postulante p
+   where p.cuenta_id = v_cuenta and p.estado = 'activo';
+  return v_fecha;
 end
 $function$
 ;
@@ -4899,6 +5079,25 @@ end
 $function$
 ;
 
+-- Cómo están esas postulaciones: su situación y su entrevista por venir, si la hay. De aquí sale la huella de lo que la persona lee antes de aceptar una invitación (RF-TAL-60): si un negocio le respondió o le propuso una entrevista después, ya no es lo mismo. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.lo_que_se_retira(p_cuenta uuid, p_ids uuid[])
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'id', p.id, 'situacion', p.situacion, 'entrevista', e.id, 'entrevistaEn', e.situacion) order by p.id), '[]'::jsonb)
+    from empleo.postulacion p
+    left join lateral (select x.id, x.situacion from empleo.entrevista x
+                        where x.postulacion_id = p.id and x.cuenta_id = p_cuenta and x.estado = 'activo'
+                          and x.situacion in ('propuesta', 'aceptada') and x.inicia_en > pg_catalog.now()
+                        order by x.id limit 1) e on true
+   where p.id = any(p_ids)
+$function$
+;
+
 -- Si el local de una entrevista se olvidó (RF-TAL-16), leído abriendo su negocio solo dentro de la llamada y dejando el contexto como estaba. La llaman empleo.aceptar_entrevista y empleo.mi_entrevista, que tienen abierta a la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.local_de_la_entrevista_olvidado(p_negocio uuid, p_local uuid, p_cuenta uuid, p_tenant_previo uuid)
@@ -5251,6 +5450,38 @@ begin
     'esDePersona', case when v_ruc is null then null else v_persona end,
     'letrasDelNombre', empleo.politica_de_hoy(v_empresa.pais_codigo, 'talento.letras_del_nombre_del_negocio'),
     'letrasDeLaFrase', empleo.politica_de_hoy(v_empresa.pais_codigo, 'talento.letras_de_la_frase'));
+end
+$function$
+;
+
+-- De qué lado está la cuenta abierta y qué le queda del otro (RF-TAL-60): si la regla ya rige, si trabaja en un negocio, si tiene un perfil guardado, cuántas postulaciones siguen en curso, si puede registrar un negocio, si falta avisarle que su perfil se borra y, si ya lo leyó, cuándo. Solo de ella: nada de su equipo.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.mi_lado()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_persona();
+  v_trabaja boolean := identidad.trabaja_en_un_negocio(v_cuenta);
+  v_perfil empleo.perfil_postulante;
+  v_tiene boolean;
+  v_por_borrar boolean := empleo.perfil_por_borrar(v_cuenta);
+begin
+  select * into v_perfil from empleo.perfil_postulante p where p.cuenta_id = v_cuenta and p.estado = 'activo';
+  v_tiene := found;
+  return pg_catalog.jsonb_build_object(
+    'rige', empleo.una_cuenta_por_lado(),
+    'trabaja', v_trabaja,
+    'tienePerfil', v_tiene,
+    'enCurso', empleo.en_curso(v_cuenta),
+    'puedeRegistrar', not empleo.una_cuenta_por_lado()
+      or not (v_tiene or exists (select 1 from empleo.postulacion p where p.cuenta_id = v_cuenta and p.estado = 'activo'))
+      or identidad.es_duena_de_alguno(v_cuenta),
+    'porAvisar', v_por_borrar and not empleo.borrado_que_vale(v_cuenta, v_perfil.se_borra_en),
+    'seBorraEn', case when v_por_borrar and empleo.borrado_que_vale(v_cuenta, v_perfil.se_borra_en)
+                      then v_perfil.se_borra_en end);
 end
 $function$
 ;
@@ -5937,12 +6168,7 @@ begin
     perform empleo.vaciar_postulacion(v_id);
   end loop;
   update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where cuenta_id = p_cuenta;
-  update empleo.perfil_postulante set nombre = null, fecha_nacimiento = null, distrito = null, celular = null,
-      presentacion = null, oficios = null, experiencia = null, pais_codigo = null, division_territorial = null,
-      estudios = null, anios_de_experiencia = null, trabajos_anteriores = null, horarios = null, jornadas = null,
-      distritos_donde_puede = null, sabe_hacer = null, puede_empezar_desde = null, cuenta_id = null, olvidado_en = pg_catalog.now(),
-      estado = 'eliminado'
-    where cuenta_id = p_cuenta;
+  perform empleo.vaciar_perfil_de(p_cuenta);
   update empleo.operacion_de_persona set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
     where cuenta_id = p_cuenta;
   perform nucleo.cerrar_puerta();
@@ -6369,6 +6595,20 @@ end
 $function$
 ;
 
+-- Si el perfil de esa cuenta se tiene que borrar (RF-TAL-60): la regla rige, es la dueña principal de un negocio y no le queda ninguna postulación en curso. El de quien trabaja en un negocio ajeno se guarda.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.perfil_por_borrar(p_cuenta uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select empleo.una_cuenta_por_lado()
+     and exists (select 1 from empleo.perfil_postulante p where p.cuenta_id = p_cuenta and p.estado = 'activo')
+     and empleo.en_curso(p_cuenta) = 0
+     and identidad.es_duena_de_alguno(p_cuenta)
+$function$
+;
+
 -- El valor más chico vigente hoy de una política de empleo en todos los países que la tienen (y la de todo país). Los trabajos lo usan para filtrar por rango con su índice antes de mirar el plazo de cada país.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.plazo_menor_de_hoy(p_clave text)
@@ -6576,6 +6816,24 @@ begin
      for share;
   return new;
 end
+$function$
+;
+
+-- Las postulaciones de la cuenta a otros negocios que ella todavía podría retirar (RF-TAL-60): las que empleo.transicion le deja y las que terminaron con su aviso, menos las que ya quitó de su lista y las de p_negocio. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.por_retirar(p_cuenta uuid, p_negocio uuid)
+ RETURNS uuid[]
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce(pg_catalog.array_agg(p.id order by p.id), '{}'::uuid[]) from empleo.postulacion p
+   where p.cuenta_id = p_cuenta and p.estado = 'activo' and p.quitada_en is null
+     and p.negocio_id <> p_negocio
+     -- Lo que ella misma podría retirar, según el catálogo de pasos; lo que terminó con su aviso, también.
+     and (p.situacion in ('aviso_cerrado', 'aviso_vencido')
+          or exists (select 1 from empleo.transicion t
+                      where t.desde = p.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo'))
 $function$
 ;
 
@@ -6789,6 +7047,8 @@ begin
   if v_hecha is not null then
     return (v_hecha ->> 'id')::uuid;
   end if;
+  -- Con la persona trabada: nadie la suma a un negocio mientras tanto.
+  perform empleo.exigir_lado_de_la_persona(v_cuenta);
 
   -- El aviso es visible y no venció. Se lee trabando solo su fila pública
   -- (for share of p), nunca la opción: exponer_aviso escribe el aviso y después
@@ -9344,6 +9604,60 @@ end
 $function$
 ;
 
+-- Borra el perfil de la dueña de un negocio cuando pasó la fecha que se le dijo (RF-TAL-60, RF-TAL-20), hasta el lote. Antes vuelve a mirar, con la persona trabada: si ya no es dueña principal, tiene una postulación en curso o se la respondieron después de leer el aviso, quita la fecha y no borra. Lo mira también antes de que la fecha llegue. Borra solo el perfil: su cuenta, su negocio y sus postulaciones siguen. A quien está haciendo algo lo deja para la próxima vuelta. Con la regla apagada no hace nada. Devuelve cuántos borró. Solo coddvisor_trabajos sin contexto (CV083).
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
+CREATE OR REPLACE FUNCTION empleo.trabajo_borrar_perfiles(p_lote integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid;
+  v_fecha timestamptz;
+  v_borrados integer := 0;
+begin
+  perform empleo.revisar_trabajo();
+  perform empleo.revisar_lote(p_lote);
+  if not empleo.una_cuenta_por_lado() then
+    return 0;
+  end if;
+  perform nucleo.firmar_contexto(null, null);
+  perform nucleo.abrir_puerta_sin_negocio('empleo.trabajo_borrar_perfiles');
+  -- También las que todavía no llegan: si algo volvió a estar en curso, su fecha
+  -- se quita en esta vuelta y no el día en que vencía.
+  for v_cuenta, v_fecha in
+    select p.cuenta_id, p.se_borra_en from empleo.perfil_postulante p
+     where p.se_borra_en is not null and p.cuenta_id is not null
+     order by p.se_borra_en
+     limit p_lote
+  loop
+    continue when v_fecha > pg_catalog.now()
+      and empleo.en_curso(v_cuenta) = 0 and empleo.borrado_que_vale(v_cuenta, v_fecha);
+    -- Si la persona hace algo ahora, queda para la próxima vuelta.
+    continue when not pg_catalog.pg_try_advisory_xact_lock(
+      pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
+    -- Con su candado se vuelve a mirar: si ya no es dueña o tiene algo en curso,
+    -- no se borra y el plazo empieza otra vez cuando vuelva a leer el aviso.
+    -- La fecha se lee otra vez: pudo cambiar mientras tanto.
+    select p.se_borra_en into v_fecha from empleo.perfil_postulante p where p.cuenta_id = v_cuenta;
+    continue when v_fecha is null;
+    if v_fecha <= pg_catalog.now() and empleo.borrado_que_vale(v_cuenta, v_fecha) and empleo.perfil_por_borrar(v_cuenta) then
+      perform empleo.vaciar_perfil_de(v_cuenta);
+      -- Repetir un guardado de antes no lo trae de vuelta (CV051).
+      update empleo.operacion_de_persona set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+        where cuenta_id = v_cuenta and tipo = 'guardar_perfil';
+      v_borrados := v_borrados + 1;
+    else
+      update empleo.perfil_postulante set se_borra_en = null where cuenta_id = v_cuenta;
+    end if;
+  end loop;
+  perform nucleo.cerrar_puerta();
+  return v_borrados;
+end
+$function$
+;
+
 -- Los negocios con avisos a la vista y sin vencer, o con alguien en Me interesa que no lo bloqueó (RF-TAL-13), aunque su aviso ya no se vea (RF-TAL-23), cuya última consulta del RUC es más vieja que talento.horas_entre_revisiones_de_ruc de su país, vigente hoy (sin una, CV070): primero el que hace más que no se consulta ni se intenta, hasta el lote (de 1 a 1000). Anota el intento de cada uno en control.intento_de_revisar_ruc: uno que no se puede consultar no tapa a los demás. Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_negocios_por_revisar(p_lote integer)
@@ -9596,6 +9910,16 @@ AS $function$
   $function$
 ;
 
+-- Si ya rige que una cuenta sea de un solo lado (RF-TAL-60). Es el interruptor de la ronda R53: se retira cuando la regla lleve un tiempo encendida.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.una_cuenta_por_lado()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select empleo.politica_de_hoy(null, 'talento.una_cuenta_por_lado') = 1 $function$
+;
+
 -- Un texto de una línea, como lo va a leer una persona (RF-TAL-54): los saltos valen por un espacio, se quitan los de los lados y también lo que no se ve o da vuelta a las letras. Las uniones de un emoji se quedan.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.una_linea(p_texto text)
@@ -9693,6 +10017,28 @@ AS $function$
    where o.tenant_id = nucleo.tenant_actual() and o.tipo = 'guardar_ficha' and o.huella is not null
      and o.resultado_id = (select f.id from empleo.ficha_del_negocio f where f.tenant_id = nucleo.tenant_actual())
      and o.creado_en <= p_hasta
+$function$
+;
+
+-- Vacía el perfil de una cuenta, todas sus columnas, y lo deja eliminado y sin ella. Lo usan olvidar (empleo.olvidar_persona_de) y borrar el de la dueña (empleo.trabajo_borrar_perfiles): una columna nueva del perfil se vacía aquí. Pide la puerta sin negocio abierta (CV099). La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.vaciar_perfil_de(p_cuenta uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if not nucleo.puerta_sin_negocio() then
+    raise exception 'Vaciar un perfil pide la puerta sin negocio' using errcode = 'CV099';
+  end if;
+  update empleo.perfil_postulante set nombre = null, fecha_nacimiento = null, distrito = null, celular = null,
+      presentacion = null, oficios = null, experiencia = null, pais_codigo = null, division_territorial = null,
+      estudios = null, anios_de_experiencia = null, trabajos_anteriores = null, horarios = null, jornadas = null,
+      distritos_donde_puede = null, sabe_hacer = null, puede_empezar_desde = null, se_borra_en = null, cuenta_id = null, olvidado_en = pg_catalog.now(),
+      estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  return found;
+end
 $function$
 ;
 

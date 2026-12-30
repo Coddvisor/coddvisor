@@ -585,6 +585,8 @@ export const PERSONAS = {
   perfilDeAntes: { correo: "persona-con-perfil-de-antes@example.com", nombre: "Persona de Antes" },
   perfilSinListas: { correo: "persona-sin-las-listas@example.com", nombre: "Persona de Prueba" },
   perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
+  // R59, T7: el pie cambia de página sin recargar la web.
+  perfilDelPie: { correo: "perfil-del-pie@example.com", nombre: "Persona de Prueba" },
   perfilConDistritos: { correo: "persona-con-distritos@example.com", nombre: "Persona de Prueba" },
   perfilSinDistritos: { correo: "persona-sin-distritos@example.com", nombre: "Persona de Prueba" },
   perfilConListaLenta: {
@@ -668,7 +670,17 @@ export const PERSONAS = {
   noSigueNovedades: { correo: "no-sigue-novedades@example.com", nombre: "Persona de Prueba" },
   retiradaNovedades: { correo: "retirada-novedades@example.com", nombre: "Persona de Prueba" },
   duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
-  // R59, T7: el pie cambia de página sin recargar la web.
-  perfilDelPie: { correo: "perfil-del-pie@example.com", nombre: "Persona de Prueba" },
+  duenaConAvisoALaVista: {
+    correo: "duena-con-aviso-a-la-vista@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoConAvisoALaVista: {
+    correo: "equipo-con-aviso-a-la-vista@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  vendedorConAvisoALaVista: {
+    correo: "vendedor-con-aviso-a-la-vista@example.com",
+    nombre: "Vendedor de Prueba",
+  },
   fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;

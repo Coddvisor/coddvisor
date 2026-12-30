@@ -11,6 +11,7 @@ import {
   entrarComoEquipo,
   otraPagina,
   perfilDe,
+  segundoPaso,
 } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
@@ -617,4 +618,116 @@ test("RF-TAL-54, EX-08: como la maqueta: los campos de dos en dos, la ficha a su
   );
   expect((await caja(vistaPrevia(page))).y).toBeGreaterThan((await caja(boton)).fin);
   await revisar(page, "Mi negocio, como la maqueta");
+});
+
+test("RF-TAL-54, RF-TAL-07, RF-TAL-18: uno de sus avisos sale igual que en la lista, sin enlace ni el nombre del negocio, solo si está a la vista y no para el vendedor", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const NOMBRE = "Panadería La Espiga Nueva";
+  const PUESTO = "Ayudante de la panadería La Espiga";
+  await conNegocio(page, PERSONAS.duenaConAvisoALaVista, NOMBRE);
+  await enviarAviso(page, PUESTO);
+  const unoDeSusAvisos = tarjeta(page, "talento.negocio.uno_de_sus_avisos");
+  // En revisión todavía no lo ve nadie: el bloque no está, y nada dice que falta.
+  await abrirMiNegocio(page);
+  await expect(tarjeta(page, "talento.negocio.ve.titulo")).toBeVisible();
+  await expect(unoDeSusAvisos).toHaveCount(0);
+
+  const equipo = await entrarComoEquipo(browser, PERSONAS.equipoConAvisoALaVista);
+  await aprobar(equipo, PUESTO);
+  // Un borrador más nuevo no toma su lugar.
+  const { datos } = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
+  const borrador = await api(page, "/api/talento/avisos", "POST", {
+    id: crypto.randomUUID(),
+    opId: crypto.randomUUID(),
+    establecimientoId: datos.locales[0]?.id,
+    oficio: "caja",
+    puesto: "Un borrador que nadie ve",
+    tareas: "",
+    pideExperiencia: false,
+    opciones: [
+      { sueldo: null, unidad: null, horasPorSemana: null, diasPorSemana: null, personas: null },
+    ],
+  });
+  expect(borrador.estado, JSON.stringify(borrador.datos)).toBe(201);
+
+  await abrirMiNegocio(page);
+  const muestra = unoDeSusAvisos.getByRole("article");
+  await expect(muestra).toContainText(PUESTO);
+  await expect(unoDeSusAvisos).not.toContainText(NOMBRE);
+  await expect(unoDeSusAvisos.getByRole("link")).toHaveCount(0);
+  const visita = await otraPagina(browser);
+  await visita.goto("/");
+  const enLaLista = visita.getByRole("article").filter({ hasText: PUESTO });
+  await expect(enLaLista).toBeVisible();
+  // Lo mismo, letra por letra, menos «Ver el aviso»: aquí no lleva a nada, y parecería un enlace.
+  const verElAviso = texto("talento.avisos.abrir");
+  await expect(muestra).not.toContainText(verElAviso);
+  expect(await muestra.textContent()).toBe(
+    (await enLaLista.textContent())?.replace(verElAviso, ""),
+  );
+
+  // Va al final de lo que va al lado, y en el teléfono también.
+  const abajoDe = async (l: Locator) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error("no se ve");
+    return b;
+  };
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    const ve = await abajoDe(tarjeta(page, "talento.negocio.ve.titulo"));
+    const suyo = await abajoDe(unoDeSusAvisos);
+    expect(suyo.y, `a ${width} px`).toBeGreaterThan(ve.y + ve.height);
+    expect(suyo.x, `a ${width} px`).toBe(ve.x);
+  }
+  await revisar(page, "Mi negocio, con uno de sus avisos");
+  // Con la letra al doble en el teléfono, el sueldo no se parte: «1,30» y abajo «0.00» se lee mal.
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const renglones = await muestra.evaluate((e) => {
+    const cifra = [...e.querySelectorAll("*")].find((x) =>
+      /^S\/\s*[\d,.]+$/.test(x.textContent ?? ""),
+    );
+    if (!cifra) return null;
+    const r = document.createRange();
+    r.selectNodeContents(cifra);
+    const cajas = [...r.getClientRects()].filter((c) => c.width > 0);
+    return (
+      Math.max(...cajas.map((c) => c.bottom)) - Math.min(...cajas.map((c) => c.top)) <
+      1.9 * Math.max(...cajas.map((c) => c.height))
+    );
+  });
+  expect(renglones, "el sueldo, en un solo renglón").toBe(true);
+
+  // Su vendedor abre la página y no ve el bloque: Talento no le muestra ningún aviso (RF-TAL-18).
+  const duena = perfilDe(PERSONAS.duenaConAvisoALaVista);
+  await alServidor("/__prueba/plan", { correo: duena.email, plan: "varias_sedes" });
+  await segundoPaso(page, "/api/cuenta");
+  await alServidor("/__prueba/app-que-vale", { correo: duena.email });
+  const suVendedor = perfilDe(PERSONAS.vendedorConAvisoALaVista);
+  const invitacion = await api<{ enlace: string }>(page, "/api/negocio/invitaciones", "POST", {
+    opId: crypto.randomUUID(),
+    correo: suVendedor.email,
+    rol: "vendedor",
+    localId: datos.locales[0]?.id ?? null,
+  });
+  expect(invitacion.estado, JSON.stringify(invitacion.datos)).toBe(201);
+  const vendedor = await otraPagina(browser);
+  await entrarComo(vendedor, suVendedor);
+  const aceptada = await api(vendedor, "/api/invitaciones/aceptar", "POST", {
+    codigo: invitacion.datos.enlace.split("#")[1],
+  });
+  expect(aceptada.estado, JSON.stringify(aceptada.datos)).toBe(200);
+  await abrirMiNegocio(vendedor);
+  await expect(tarjeta(vendedor, "talento.negocio.ve.titulo")).toBeVisible();
+  await expect(tarjeta(vendedor, "talento.negocio.uno_de_sus_avisos")).toHaveCount(0);
+
+  // Si sus avisos no llegan, la página abre igual, sin el bloque.
+  await page.route("**/api/talento/avisos?**", (r) => r.fulfill({ status: 500, json: {} }));
+  await abrirMiNegocio(page);
+  await expect(tarjeta(page, "talento.negocio.ve.titulo")).toBeVisible();
+  await expect(unoDeSusAvisos).toHaveCount(0);
 });

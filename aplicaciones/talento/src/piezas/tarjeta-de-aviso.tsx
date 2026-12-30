@@ -79,7 +79,8 @@ export function TarjetaDeAviso({
       datos={[aviso.distrito, nombre(cat.oficios, aviso.oficio)].filter((d) => d !== "")}
       opciones={opcionesDe(aviso.opciones, muestra)}
       pie={aviso.publicadoEn ? frase(PUBLICADO, aviso.publicadoEn) : undefined}
-      accion={texto("talento.avisos.abrir")}
+      // Una muestra no lleva a nada: «Ver el aviso» parecería un enlace.
+      accion={muestra ? undefined : texto("talento.avisos.abrir")}
       resto={
         ocultas > 0
           ? texto(ocultas === 1 ? MAS.una : MAS.varias, { n: String(ocultas) })
