@@ -59,6 +59,7 @@ describe("RF-TAL-09: la clase persona en el registro y en preparar_tabla", () =>
         "empleo.celular_visto",
         "empleo.entrevista",
         "empleo.mensaje",
+        "empleo.novedades_vistas",
         "empleo.operacion_de_persona",
         "empleo.perfil_postulante",
         "empleo.postulacion",
