@@ -289,6 +289,10 @@ test("RF-TAL-32, RF-TAL-53: un distrito escrito a mano se reconoce o se pide de 
   await page.goto("/perfil");
   const distrito = campo(page, "talento.perfil.distrito");
   const boton = page.getByRole("button", { name: texto("talento.perfil.guardar") });
+  // La lista baja al entrar al campo: con ella ya en la página, lo que sigue no depende de cuánto tardó.
+  const lista = page.waitForResponse("**/paises/PE/distritos");
+  await distrito.focus();
+  await (await lista).finished();
   // Uno que no existe, y uno que comparten varios: no se guardan, y el campo dice qué hacer.
   for (const malo of ["zzzz", "Miraflores"]) {
     await distrito.fill(malo);
@@ -312,6 +316,67 @@ test("RF-TAL-32, RF-TAL-53: un distrito escrito a mano se reconoce o se pide de 
   // El celular de otro país: escribir el + no saca del campo.
   await campo(page, "talento.perfil.celular").pressSequentially("+34600111222");
   await expect(campo(page, "talento.perfil.celular")).toHaveValue("+34600111222");
+});
+
+test("RF-TAL-32, RF-TAL-53, EX-20: con internet lento, guardar espera a la lista: no guarda un distrito que no existe, y vale lo último que se escribió", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilConListaLenta));
+  let soltar = () => {};
+  const llega = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route("**/paises/PE/distritos", async (r) => {
+    await llega;
+    await r.continue();
+  });
+  await page.goto("/perfil");
+  const distrito = campo(page, "talento.perfil.distrito");
+  const guardando = page.getByRole("button", { name: texto("talento.perfil.guardando") });
+  await distrito.fill("zzzz");
+  await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  // Pasa lo que antes se esperaba, y sigue sin guardar.
+  await page.waitForTimeout(3_000);
+  await expect(guardando).toBeVisible();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toHaveCount(0);
+  // Mientras espera, lo corrige y toca otra cosa: se guarda eso, no lo de antes.
+  await distrito.fill("san juan de lurigancho");
+  await page.getByLabel("Tardes", { exact: true }).check();
+  soltar();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toBeVisible();
+  await expect(distrito).toHaveValue("San Juan de Lurigancho, Lima");
+  await page.reload();
+  await expect(distrito).toHaveValue("San Juan de Lurigancho, Lima");
+  await expect(page.getByLabel("Tardes", { exact: true })).toBeChecked();
+});
+
+test("RF-TAL-32, RF-TAL-53: si la lista llega tarde y el distrito no existe, lo marca y no lo guarda; si nunca contesta, guarda lo escrito", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilConListaMuda));
+  let demora: number | null = 3_000;
+  await page.route("**/paises/PE/distritos", async (r) => {
+    // Null: la red se queda callada.
+    if (demora === null) return;
+    await new Promise((listo) => setTimeout(listo, demora ?? 0));
+    await r.continue();
+  });
+  await page.goto("/perfil");
+  const distrito = campo(page, "talento.perfil.distrito");
+  const boton = page.getByRole("button", { name: texto("talento.perfil.guardar") });
+  await distrito.fill("zzzz");
+  await boton.click();
+  await expect(page.getByText(texto("talento.perfil.distrito_elija"))).toBeVisible();
+  await expect(distrito).toBeFocused();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toHaveCount(0);
+
+  demora = null;
+  await page.reload();
+  await distrito.fill("Donde mi tía");
+  await boton.click();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(distrito).toHaveValue("Donde mi tía");
 });
 
 test("RF-TAL-32, RF-TAL-53: si la lista de distritos no baja, la persona escribe el suyo y guarda todo lo demás", async ({

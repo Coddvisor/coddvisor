@@ -3,8 +3,8 @@
 //
 // Es un flujo a mano: lo corre una persona del equipo, desde main, en el
 // entorno «talento». Corre la preparación de la base (las cuentas invitadas,
-// quien atiende la cola, las claves de los roles de entrada y la llave del
-// portero) y, después, el guion del reloj de los trabajos. En una solicitud que
+// quien administra, quien atiende la cola, las claves de los roles de entrada y
+// la llave del portero) y, después, el guion del reloj de los trabajos. En una solicitud que
 // toca esas piezas corre solo su ensayo, en la imagen de Supabase y sin
 // secretos, para que el flujo de verdad llegue ya probado.
 import { readFileSync } from "node:fs";
@@ -84,6 +84,40 @@ describe("RNF-PRO-05: el ensayo, en la imagen de Supabase y sin secretos", () =>
     assert.match(ensayar, /grep -q "ya había una vigente, no cambió"/);
   });
 
+  it("RF-TAL-52, RNF-PRO-05: cuenta las tareas del reloj contra las que dice el código, sin un número escrito", () => {
+    assert.include(ensayar, "TAREAS_DEL_RELOJ");
+    assert.match(ensayar, /if \[ "\$tareas" != "\$esperadas" \]; then/);
+    assert.notMatch(ensayar, /"\$tareas" != "\d/);
+  });
+
+  it("RF-TAL-06, RF-TAL-52: nombra a quien administra: queda invitada, entra, recibe su lugar y repetirlo no cambia nada", () => {
+    assert.match(ensayar, /TALENTO_CORREO_ADMINISTRA: \S+@example\.com$/m, "una persona inventada");
+    const espera = ensayar.indexOf("todavía no tiene su lugar");
+    const nombrada = ensayar.indexOf("ya tiene su lugar de administrar, y el cambio quedó anotado");
+    const ya = ensayar.indexOf("ya tenía su lugar de administrar: no cambió nada");
+    assert.isAbove(espera, 0);
+    assert.isAbove(nombrada, espera, "primero espera a que entre");
+    assert.isAbove(ya, nombrada, "y la última corrida no cambia nada");
+    // Sube desde revisar, que es como está hoy en la base real.
+    assert.match(ensayar, /rol_cambiado/);
+  });
+
+  it("RF-TAL-06, RNF-PRI-06: el ensayo se detiene si la preparación escribe un correo en el registro, también en un error", () => {
+    const corridas = ensayar.match(/preparar-talento\.ts --ensayo.*/g) ?? [];
+    const guardado = corridas.map((c) => /--ensayo 2>&1 \| tee (preparada-\d\.txt)$/.exec(c)?.[1]);
+    assert.deepStrictEqual(
+      guardado,
+      [1, 2, 3, 4].map((n) => `preparada-${n}.txt`),
+    );
+    // Si no hay nada que mirar, falla: un control sin archivos pasaría siempre.
+    for (const archivo of guardado) assert.include(ensayar, `test -s ${archivo}`);
+    assert.match(ensayar, /if grep -q "@example\.com" preparada-\*\.txt; then/);
+  });
+
+  it("RF-TAL-01, RF-TAL-06: repetirla no deja dos altas del mismo correo", () => {
+    assert.match(ensayar, /count\(\*\) - count\(distinct correo\) from control\.alta_permitida/);
+  });
+
   it("RNF-PRO-05: no ve ningún secreto ni ningún entorno", () => {
     assert.notMatch(ensayar, /secrets\./);
     assert.notMatch(ensayar, /^ {4}environment:/m);
@@ -138,14 +172,28 @@ describe("RNF-PRO-05: preparar de verdad, a mano y solo desde main", () => {
       "TALENTO_MIGRAR_CONEXION",
       "TALENTO_CUENTAS_INVITADAS",
       "TALENTO_CORREO_COLA",
+      // Quien administra el equipo (R44, T19; RF-TAL-06, RF-TAL-52).
+      "TALENTO_CORREO_ADMINISTRA",
       "SUPABASE_ACCESS_TOKEN",
       "TALENTO_TRABAJOS_SECRETO",
+      // La llave de Resend de las invitaciones al equipo (R44, T33; RF-TAL-52).
+      "TALENTO_CORREO_DEL_EQUIPO_LLAVE",
     ])
       assert.include(dePreparar, `secrets.${s}`);
+    // Desde qué dirección salen no es un secreto.
+    assert.include(dePreparar, "vars.TALENTO_CORREO_DEL_EQUIPO_DIRECCION");
     const deReloj = pasos.find((p) => /programar-trabajos\.ts/.test(p)) ?? "";
     assert.include(deReloj, "secrets.TALENTO_MIGRAR_CONEXION");
     assert.include(deReloj, "secrets.TALENTO_TRABAJOS_SECRETO");
-    assert.notInclude(deReloj, "secrets.SUPABASE_ACCESS_TOKEN");
+    // El reloj no conoce a nadie ni entra a Supabase.
+    for (const s of [
+      "TALENTO_CUENTAS_INVITADAS",
+      "TALENTO_CORREO_COLA",
+      "TALENTO_CORREO_ADMINISTRA",
+      "TALENTO_CORREO_DEL_EQUIPO_LLAVE",
+      "SUPABASE_ACCESS_TOKEN",
+    ])
+      assert.notInclude(deReloj, `secrets.${s}`);
   });
 
   it("RNF-PRO-05: el proyecto, la región y la dirección de la función salen de las variables del entorno", () => {
