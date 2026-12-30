@@ -1360,6 +1360,23 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
 
+## Lo que se decidió en R55 (los planes, 30-dic-2026)
+
+(RF-TAL-62. Plan: `../talento/rondas/r55-planes/`. La página y los botones llegan en
+sus solicitudes 2 y 3.)
+
+- **Los planes se piden a `configuracion.planes_del_negocio(derechos)`**, que da los
+  activos y el del negocio, con cuánto trae cada uno. `empleo` no lee sus tablas.
+- **`GET /api/talento/negocio/planes`** la llama con los derechos que Talento ya hace
+  cumplir, solo para quien publica en algún local. La lista está en
+  `servidor/rutas-de-planes.ts`: un derecho nuevo se suma ahí cuando su pantalla lo
+  respeta. No lleva precios ni lo usado, que es otra cuenta.
+- **El último día que vale un plan es el del local.** La base guarda el instante en que
+  termina, sin incluirlo. Con locales en varias zonas, se dice el día que llega antes.
+- **Un asunto puede no estar en la lista de «Escríbanos».** La columna `es_elegible` de
+  `empleo.asunto_de_mensaje` lo dice, y los catálogos lo mandan en `asuntosAparte`. El
+  plan la llamó `se_elige`; lleva el prefijo que pide BD-12 para un sí o no.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de

@@ -323,10 +323,13 @@ function ElPanel({
 }
 
 /** De qué es un mensaje. Un asunto que ya no se ofrece no está en el catálogo: se dice «Mensaje», nunca su código. */
-const nombreDelAsunto = (cat: Catalogos, codigo: string) =>
-  cat.escribanos?.asuntos.some((a) => a.codigo === codigo)
-    ? nombre(cat.escribanos.asuntos, codigo)
+const nombreDelAsunto = (cat: Catalogos, codigo: string) => {
+  // También los que no se eligen en «Escríbanos», como pedir otro plan (RF-TAL-62).
+  const asuntos = [...(cat.escribanos?.asuntos ?? []), ...(cat.escribanos?.asuntosAparte ?? [])];
+  return asuntos.some((a) => a.codigo === codigo)
+    ? nombre(asuntos, codigo)
     : texto("talento.equipo.mensaje.nombre");
+};
 
 const CAMBIO = {
   nombre: "talento.equipo.ficha.cambia_nombre",

@@ -109,6 +109,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
 export const FUNCIONES: Readonly<Record<string, Dueno>> = {
   "configuracion.derecho_del_negocio": "cuentas",
   "configuracion.plan_vigente": "cuentas",
+  "configuracion.planes_del_negocio": "cuentas",
   "configuracion.anotar_modulo": "gestion",
   "configuracion.modulos_del_negocio": "gestion",
   "configuracion.modulos_del_plan": "gestion",

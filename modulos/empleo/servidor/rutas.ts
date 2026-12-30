@@ -80,6 +80,7 @@ import {
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
+import { rutasDePlanes } from "./rutas-de-planes.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 import { rutasDelInicio } from "./rutas-del-inicio.ts";
@@ -799,9 +800,9 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.openapi(rutaCatalogos, async (c) => {
     const catalogos = await d.base.enTransaccion(async (tx) => {
-      const leer = (tabla: string) =>
+      const leer = (tabla: string, ademas = "true") =>
         tx.consultar<{ codigo: string; clave: string }>(
-          `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' order by orden, codigo`,
+          `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' and ${ademas} order by orden, codigo`,
         );
       return {
         unidades: await leer("empleo.unidad_de_pago"),
@@ -809,7 +810,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
         motivosDeReporte: await leer("empleo.motivo_de_reporte"),
         escribanos: {
-          asuntos: await leer("empleo.asunto_de_mensaje"),
+          asuntos: await leer("empleo.asunto_de_mensaje", "es_elegible"),
+          asuntosAparte: await leer("empleo.asunto_de_mensaje", "not es_elegible"),
           largos: await largosDelMensaje(tx),
         },
         giros: await tx.consultar<{ codigo: string; clave: string; sePublica: boolean }>(
@@ -1798,6 +1800,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.route("/", rutasDePostulaciones(d));
   app.route("/", rutasParaPublicar(d));
+  app.route("/", rutasDePlanes(d));
   app.route("/", rutasDeTerminos(d));
   app.route("/", rutasDelLocal(d));
   app.route("/", rutasDelInicio(d));
