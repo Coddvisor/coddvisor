@@ -519,8 +519,13 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.envio_de_correo FOR EACH ROW 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.envio_de_correo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_el_vigente BEFORE INSERT ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION identidad.lo_cerrado_no_revive();
 -- permisos de coddvisor_puertas_identidad: INSERT
+-- permisos de coddvisor_puertas_identidad sobre enviado_en: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre intentos: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre invitacion_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre motivo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre numero_de_envio: SELECT
+-- permisos de coddvisor_puertas_identidad sobre proximo_intento_en: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre situacion: SELECT, UPDATE
 
 -- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio), lo que da un pedido de acceso entre sistemas y lo que se da desde el panel (RF-TAL-52). No son de ningún negocio. Entran con el código de su app; qué partes del panel se abren sin él lo dice identidad.partes_de_la_entrada. Se llama así para no confundirla con un integrante de un negocio.
@@ -1379,6 +1384,7 @@ CREATE TRIGGER rol_del_equipo_sin_cadenas BEFORE INSERT OR UPDATE OF es_ofrecibl
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre clave_de_texto: SELECT
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_al_invitar: SELECT
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_por_pedido: SELECT

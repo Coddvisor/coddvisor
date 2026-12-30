@@ -449,3 +449,94 @@ describe("R44, T17: el tope, el flujo y olvidar", () => {
     expect([...vistos].sort()).toEqual(["CV461", "hecho"]);
   });
 });
+
+describe("R44, T23: el correo de una invitación sale una sola vez", () => {
+  interface PorMandar {
+    readonly id: string;
+    readonly intento: number;
+    readonly invitacion_id: string;
+  }
+  // Dos copias de la función de los trabajos, cada una con su conexión.
+  let copiaA: postgres.Sql;
+  let copiaB: postgres.Sql;
+  beforeAll(async () => {
+    await b.dueno.unsafe(
+      "create role prueba_trabajos login password 'prueba' nosuperuser nobypassrls; grant coddvisor_trabajos to prueba_trabajos",
+    );
+    await b.dueno`insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente)
+      values ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'zona de prueba') on conflict do nothing`;
+    copiaA = await conectar(`postgres://prueba_trabajos:prueba@${b.base}`);
+    copiaB = await conectar(`postgres://prueba_trabajos:prueba@${b.base}`);
+  });
+  afterAll(async () => {
+    await copiaA?.end();
+    await copiaB?.end();
+  });
+  const comoElTrabajo = <T>(sql: postgres.Sql, fn: (t: Tx) => Promise<T>) =>
+    sql.begin(async (t) => {
+      await t`set local role coddvisor_trabajos`;
+      return fn(t);
+    });
+  const tomar = (sql: postgres.Sql) =>
+    comoElTrabajo(sql, async (t) => {
+      const [f] = await t<PorMandar[]>`select * from identidad.tomar_correo_al_equipo(120, 'XA')`;
+      return f;
+    });
+  const anotar = (sql: postgres.Sql, c: PorMandar) =>
+    comoElTrabajo(sql, async (t) => {
+      const [f] = await t<{ si: boolean }[]>`
+        select identidad.anotar_correo_al_equipo(${c.id}, ${c.intento}, 'enviado', null) as si`;
+      return f?.si;
+    });
+  const limpiar = () =>
+    b.dueno`update control.invitacion_al_equipo set situacion = 'cancelada', correo = null, nombre = null where situacion = 'pendiente'`;
+  const comoVa = async (i: Invitacion) =>
+    (
+      await b.dueno<{ situacion: string; intentos: number }[]>`
+        select situacion, intentos from control.envio_de_correo where invitacion_id = ${i.id}`
+    )[0];
+
+  it("RF-TAL-52: cien vueltas de dos trabajadores con dos correos: cada uno toma uno distinto", async () => {
+    await limpiar();
+    for (let n = 0; n < VUELTAS; n++) {
+      const invitadas = [
+        await invitar(una, marta, correoNuevo()),
+        await invitar(una, marta, correoNuevo()),
+      ];
+      const [x, y] = await aLaVez(
+        desfase(n),
+        () => tomar(copiaA),
+        () => tomar(copiaB),
+      );
+      // Si el otro tenía tomada la única que esperaba, vuelve sin nada y no la repite.
+      const tomados = [x, y, await tomar(copiaA), await tomar(copiaA)].flatMap((c) =>
+        c ? [c.invitacion_id] : [],
+      );
+      expect(tomados.sort(), `vuelta ${n}`).toEqual(invitadas.map((i) => i.id).sort());
+      await limpiar();
+    }
+  });
+
+  it("RF-TAL-52: cien vueltas de cancelar mientras el trabajo la toma y anota que salió: ninguna traba, y lo cancelado no sale después", async () => {
+    await limpiar();
+    const vistos = new Set<string>();
+    for (let n = 0; n < VUELTAS; n++) {
+      const i = await invitar(una, marta, correoNuevo());
+      const mandar = async () => {
+        const c = await tomar(copiaA);
+        return c === undefined ? "no estaba" : (await anotar(copiaA, c)) ? "enviado" : "tarde";
+      };
+      const [mando, cancelo] = await aLaVez(desfase(n), mandar, () =>
+        comoTermino(cancelar(otra, ana, i)),
+      );
+      vistos.add(mando);
+      expect(cancelo, `vuelta ${n}`).toBe("hecho");
+      expect((await comoVa(i))?.situacion, `vuelta ${n}: ${mando}`).toBe(
+        mando === "enviado" ? "enviado" : "sin_efecto",
+      );
+      expect(await tomar(copiaA)).toBeUndefined();
+    }
+    expect(vistos).toContain("enviado");
+    expect(vistos).toContain("no estaba");
+  });
+});

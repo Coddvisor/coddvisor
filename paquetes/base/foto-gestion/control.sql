@@ -541,6 +541,7 @@ CREATE TRIGGER rol_del_equipo_sin_cadenas BEFORE INSERT OR UPDATE OF es_ofrecibl
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre clave_de_texto: SELECT
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_al_invitar: SELECT
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_por_pedido: SELECT

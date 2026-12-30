@@ -93,9 +93,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T22 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto.
   Necesita: T21. Cumple: RNF-USA-01. Hecho cuando: no escribe un color, y un nombre
   con marcas HTML sale como texto. (hecha por FA, 2026-12-30)
-- [ ] T23 Tomar y anotar un envío de la bandeja. Necesita: T20. Cumple: RF-TAL-52.
+- [x] T23 Tomar y anotar un envío de la bandeja. Necesita: T20. Cumple: RF-TAL-52.
   Hecho cuando: lo cancelado y lo reemplazado no salen, y dos trabajadores no
-  toman el mismo.
+  toman el mismo. (hecha por FA, 2026-12-30)
 - [ ] T24 El correo de la invitación, con sus textos. Necesita: T22, T23. Cumple:
   RF-TAL-52, RNF-USA-01. Hecho cuando: dice quién invita, el rol, hasta qué día y
   un botón, y si Resend vuelve sale una vez.
