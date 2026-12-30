@@ -53,12 +53,6 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CON_POSTULACIONES,
-  localDelAviso,
-  notaDelAviso,
-  SITUACIONES,
-} from "../avisos-del-negocio.ts";
-import {
   abiertos,
   borradores,
   type CampoDeOpcion,
@@ -73,7 +67,14 @@ import {
 import { nombre } from "../catalogos.ts";
 import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { dia, monedaDelPais } from "../formato.ts";
+import { diaEnPalabras, monedaDelPais } from "../formato.ts";
+import {
+  CON_POSTULACIONES,
+  estadoDelAviso,
+  localDelAviso,
+  notaDelAviso,
+  yaVencio,
+} from "../lo-que-dice-un-aviso.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
@@ -831,12 +832,15 @@ export function Editor({
               datos={[
                 {
                   etiqueta: texto("talento.avisos.estado"),
-                  valor: texto(SITUACIONES[aviso.situacion]),
+                  valor: estadoDelAviso(aviso, yaVencio(aviso)),
                 },
                 // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
                 {
                   etiqueta: texto("talento.avisos.vence"),
-                  valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
+                  valor:
+                    aviso.venceEn && aviso.situacion === "publicado"
+                      ? diaEnPalabras(aviso.venceEn)
+                      : "",
                 },
                 {
                   etiqueta: texto("talento.editor.local"),
