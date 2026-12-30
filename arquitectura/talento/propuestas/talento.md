@@ -2849,3 +2849,33 @@ FA completó lo que decidió el 28-dic-2026:
 4. **Rige cuando Talento esté abierto al público.** Cerrado, el otro correo no podría entrar.
 
 El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: a quién contrató y las cifras del aviso (R54)
+
+FA comparó Talento con la maqueta `prototipos/talento/`, pidió las funciones que faltan
+y decidió:
+
+1. **Contratar es solo confirmar.** El primer día va en su propia ronda.
+2. **Se puede corregir**, y la persona vuelve a Me interesa. En la maqueta no se podía.
+3. **Las cifras las ven todos mientras un plan no se pueda contratar.** Después vuelven
+   al plan Contrata seguido (`talento-planes-y-pagos.md`).
+4. **Las vistas se dicen hasta ayer y de 10 en 10.** Se descartó el número exacto: quien
+   le manda el aviso a una sola persona sabría si lo abrió.
+
+El plan: `../rondas/r54-contratados-y-cifras/`.
+
+## Lo que se decidió el 30 de diciembre de 2026: cómo responde el negocio (R58)
+
+FA comparó lo publicado con la maqueta, pidió las señales de confianza que faltan y
+decidió:
+
+1. **La cifra se muestra alta o baja,** desde 5 personas. Se descartó mostrar solo las
+   buenas, que esconde a quien no responde.
+2. **De un RUC de persona sale solo «Responde rápido»,** sin porcentaje ni días: la
+   cifra permitiría unir sus avisos y es un dato personal.
+3. **Cerrar el aviso sin contestar cuenta como sin respuesta.** Cambia lo escrito el
+   3-dic-2026.
+4. **Las valoraciones van después, en su propio plan,** cuando se sepa a quién se
+   contrató (R54), y no salen al público sin la lectura de un abogado.
+
+El plan: `../rondas/r58-responde-y-valoraciones/`.

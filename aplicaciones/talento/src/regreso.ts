@@ -24,10 +24,11 @@ export const conAviso = (v: unknown): { aviso?: NumeroDeAviso | undefined } => (
 /** A dónde vuelve quien entra, y a dónde si Google falla. Solo estos: ninguno se escribe a mano. */
 export interface Regreso {
   readonly volverA: "/cuenta" | "/invitacion" | `/trabajos/${NumeroDeAviso}?postular=1`;
-  readonly siFalla: "/entrar" | "/para-negocios" | `/entrar?aviso=${NumeroDeAviso}`;
+  readonly siFalla: "/entrar" | "/para-negocios" | "/invitacion" | `/entrar?aviso=${NumeroDeAviso}`;
 }
 
-export const A_LA_INVITACION: Regreso = { volverA: "/invitacion", siFalla: "/entrar" };
+/** Si Google falla se queda en la invitación: desde «Entrar», quien sigue con un código acabaría en su cuenta. */
+export const A_LA_INVITACION: Regreso = { volverA: "/invitacion", siFalla: "/invitacion" };
 
 /** Desde «Para negocios»: a su cuenta; si Google falla, otra vez a ese lado. */
 export const DESDE_PARA_NEGOCIOS: Regreso = { volverA: "/cuenta", siFalla: "/para-negocios" };

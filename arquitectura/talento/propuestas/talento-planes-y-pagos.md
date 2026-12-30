@@ -56,6 +56,12 @@ tiene los derechos de cada plan, y las pantallas preguntan por el derecho
 | Plantillas de aviso propias | No | Sí | Sí |
 | Avisos y postulantes por sede | No | No | Sí |
 
+**Las cifras, por ahora para todos** (FA, 29-dic-2026, R54). Mientras un plan no se
+pueda contratar en Talento, todo negocio ve las cifras de cada aviso, y la pantalla
+dice que más adelante vendrán con Contrata seguido. Quien ponga los planes a la venta
+cambia ese dato en el mismo paso. Cuántas personas postularon y a cuántas contrató son
+gratis siempre (RF-TAL-61).
+
 Los dos últimos están como datos y en la tabla, pero **no tienen pantalla en el
 prototipo** (se marca «en el sistema real»). Las 10 publicaciones que suma tener
 Coddvisor ERP son un derecho más del plan del ERP, no un número aparte.

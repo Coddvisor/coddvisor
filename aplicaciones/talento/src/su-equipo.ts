@@ -6,6 +6,8 @@ export interface EquipoCargado {
   readonly permisos: MisPermisos;
   readonly pagina: Integrantes;
   readonly negocio: MiNegocio;
+  /** Si hoy se entra también con el correo y un código: a quien se invita se le dice (RF-TAL-55). */
+  readonly conCodigo: boolean;
 }
 
 const LIMITE = 50;
