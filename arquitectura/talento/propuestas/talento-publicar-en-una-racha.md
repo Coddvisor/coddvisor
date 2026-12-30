@@ -1,8 +1,10 @@
 # Talento: que se publique aunque sigan llegando uniones
 
-Estado: **propuesta del 29-dic-2026, espera la decisión de un administrador.**
-No cambia código ni flujos. Si se aprueba, cambia la parte de Talento de
-[publicar-al-unir.md](../../propuestas/publicar-al-unir.md).
+Estado: **aprobada por FA el 30-dic-2026: camino C, con versiones intermedias en una
+racha.** Es del 29-dic-2026. El plan está en
+[talento-publica-lo-mas-nuevo-en-verde](../../funciones/2026-12-30-talento-publica-lo-mas-nuevo-en-verde/plan.md);
+hasta que se construya, todo sigue como se cuenta abajo. Cambia la parte de Talento
+de [publicar-al-unir.md](../../propuestas/publicar-al-unir.md).
 
 ## En corto
 
