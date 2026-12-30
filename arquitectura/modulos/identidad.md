@@ -60,7 +60,7 @@ De `identidad`:
 
 | Tabla | Clase | Qué guarda |
 |---|---|---|
-| `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor, sin contar las eliminadas: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
+| `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
 | `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
@@ -347,11 +347,18 @@ donde ya nacen con Google.
   Unir cuentas en Better Auth sigue apagado.
 - **Acertar un código saca al Google que no asegura ese correo** (decisión 12 de R47).
   Al entrar a una cuenta que ya existe y cuyo correo no es de Gmail,
-  `identidad.soltar_google` deja su Google `eliminado` y cierra las sesiones que
-  abrió, en la misma transacción. Las de un código siguen. Uno soltado no cuenta para
+  `identidad.soltar_google` deja su Google `eliminado`, sin su identificador, y cierra
+  las sesiones que abrió, en la misma transacción. Las de un código siguen. Uno soltado no cuenta para
   nada: su dueño lee que pida un código, y el de una organización se suma solo la
   próxima vez que entra. Quien volvía de Google en ese momento no deja una sesión
-  abierta: la base la frena (CV381), y al repetir lee lo que corresponde.
+  abierta: la base la frena (CV381), y lee que pida un código.
+  - Si alguien del equipo tiene un Google que no asegura su correo, entrar con un
+    código le quita el panel: se le invita con otro correo.
+  - Ese Google, si después cambia de correo, ya no llega a la cuenta: es de quien
+    entre con él, como uno nuevo.
+  - Queda un caso que se acepta: la base no sabe con cuál Google nace una sesión. Si,
+    en los milisegundos en que uno vuelve, un código lo suelta y además la dueña suma
+    el suyo, esa sesión nace. Se cierra al entrar otra vez con un código.
   - Al restaurar una copia de la base vuelven los Google que se soltaron después de
     ella. Se sueltan otra vez cuando la persona entra con un código.
 - **La sesión dice cómo nació** (`entro_con`), y `GET /api/cuenta` lo repite en

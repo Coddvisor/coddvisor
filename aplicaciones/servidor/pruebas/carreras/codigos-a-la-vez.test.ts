@@ -320,6 +320,24 @@ describe("RF-TAL-55, RF-TAL-01: volver de Google mientras un código lo saca", (
     });
   });
 
+  // identidad.olvidar_cuenta sola sí se trabaría con soltar el Google: toma las sesiones antes que la
+  // cuenta. Olvidar espera primero en la fila del código, y por eso no llega a pasar.
+  it("RF-TAL-55, RF-TAL-16: olvidar a la persona mientras un código saca su Google no se traba", async () => {
+    await cienVueltas(async () => {
+      const { correo, cuenta } = await conGoogle();
+      expect(await abreGoogle(cuenta)).toBe("abrió");
+      await b.dueno`update control.sesion set agente = 'Un navegador' where cuenta_id = ${cuenta}`;
+      const { id } = await pedir({ correo });
+      const olvidar = app.begin(async (tx) => {
+        await tx`select portero.abrir_persona(${entorno.PORTERO_LLAVE}, ${cuenta})`;
+        await tx`select empleo.olvidar_persona(${nuevo()})`;
+      });
+      const [resultado] = await Promise.all([entrar(id, correo), olvidar]);
+      expect(["entra", "no_vale"]).toContain(resultado);
+      expect(await vivasPor(cuenta)).toEqual([]);
+    });
+  });
+
   it("RF-TAL-55: con dos códigos a la vez y el Google de una organización que se vuelve a sumar, nadie se traba", async () => {
     await cienVueltas(async () => {
       const { correo, cuenta, google } = await conGoogle();

@@ -597,6 +597,20 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
       expect((await vuelve(p)).error).toBeNull();
     });
 
+    for (const email_verified of [true, false])
+      it(`RF-TAL-55: el soltado no vuelve a entrar aunque la dueña ya tenga otro Google (correo verificado: ${email_verified})`, async () => {
+        const p = perfil();
+        await naceConGoogle(p);
+        await pideYEscribe(persona(), p.email);
+        // Sin otro Google, con el correo sin verificar vuelve igual que uno que nunca fue de la cuenta.
+        if (!email_verified)
+          expect((await vuelve({ ...p, email_verified })).error).toBe("account_not_linked");
+        expect((await vuelve(perfil({ email: p.email, hd: "example.com" }))).error).toBeNull();
+        const { n, error } = await vuelve({ ...p, email_verified });
+        expect(error).toBe("account_not_linked");
+        expect(n.cookies.has(COOKIE)).toBe(false);
+      });
+
     it("RF-TAL-55: un código equivocado, o que falla en el camino, no suelta nada", async () => {
       const p = perfil();
       const { n } = await naceConGoogle(p);

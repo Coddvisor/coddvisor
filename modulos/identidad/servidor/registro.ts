@@ -50,3 +50,10 @@ export function registroSinDatos(
   else if (nivel === "warn") console.warn(linea);
   else console.log(linea);
 }
+
+/** Si la base respondió con ese código, en cualquier nivel de la cadena de causas. */
+export function esDe(error: unknown, codigo: string): boolean {
+  for (let e = error, nivel = 0; nivel < 4 && e instanceof Error; e = e.cause, nivel++)
+    if ((e as { code?: unknown }).code === codigo) return true;
+  return false;
+}

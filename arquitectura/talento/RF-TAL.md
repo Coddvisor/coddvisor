@@ -101,7 +101,8 @@ entrar.)
 - Dado una persona sin cuenta, cuando entra con Google, entonces nace solo su
   cuenta, queda su cookie con esos atributos y no nace ningún negocio.
 - Dado una cuenta que ya existe, cuando Google devuelve el mismo identificador
-  con otro correo, entonces es la misma cuenta.
+  con otro correo, entonces es la misma cuenta. No si ese Google se soltó antes,
+  porque alguien entró con un código a ese correo (RF-TAL-55).
 - Dado una cuenta que ya existe, cuando llega el mismo correo con otro
   identificador de Google, entonces no se une a ella.
 - Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo

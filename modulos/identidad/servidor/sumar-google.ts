@@ -54,8 +54,7 @@ export function sumarGoogleAlVolver(enTransaccion: EnUnaTransaccion) {
               from control.cuenta c
              where c.correo = ${email.toLowerCase()} and c.estado <> 'eliminado'
                and not exists (select 1 from control.proveedor_cuenta p
-                                where p.proveedor = 'google' and p.id_en_proveedor = ${sub}
-                                  and p.estado <> 'eliminado')
+                                where p.proveedor = 'google' and p.id_en_proveedor = ${sub})
                and not exists (select 1 from control.proveedor_cuenta p
                                 where p.proveedor = 'google' and p.cuenta_id = c.id
                                   and p.estado <> 'eliminado')`,

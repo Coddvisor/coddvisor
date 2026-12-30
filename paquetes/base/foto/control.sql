@@ -1123,9 +1123,10 @@ create table control.proveedor_cuenta (
 -- regla proveedor_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla proveedor_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla proveedor_cuenta_pkey: PRIMARY KEY (id)
+-- regla proveedor_cuenta_unica: UNIQUE (proveedor, id_en_proveedor)
 CREATE INDEX proveedor_cuenta_cuenta ON control.proveedor_cuenta USING btree (cuenta_id);
 CREATE UNIQUE INDEX proveedor_cuenta_pkey ON control.proveedor_cuenta USING btree (id);
-CREATE UNIQUE INDEX proveedor_cuenta_un_google_en_una_cuenta ON control.proveedor_cuenta USING btree (proveedor, id_en_proveedor) WHERE (estado <> 'eliminado'::text);
+CREATE UNIQUE INDEX proveedor_cuenta_unica ON control.proveedor_cuenta USING btree (proveedor, id_en_proveedor);
 CREATE UNIQUE INDEX proveedor_cuenta_uno_por_cuenta ON control.proveedor_cuenta USING btree (cuenta_id, proveedor) WHERE (estado <> 'eliminado'::text);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -1466,11 +1467,11 @@ CREATE INDEX sesion_de_la_cuenta ON control.sesion USING btree (cuenta_id, actua
 CREATE UNIQUE INDEX sesion_pkey ON control.sesion USING btree (id);
 CREATE UNIQUE INDEX sesion_token_resumido_key ON control.sesion USING btree (token_resumido);
 CREATE INDEX sesion_vigente ON control.sesion USING btree (cuenta_id, vence_en) WHERE (estado <> 'eliminado'::text);
-CREATE TRIGGER de_un_google_que_sigue BEFORE INSERT ON control.sesion FOR EACH ROW WHEN ((COALESCE(new.entro_con, 'google'::text) = 'google'::text)) EXECUTE FUNCTION identidad.sesion_de_un_google_que_sigue();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sesion_del_sistema BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sesion_del_sistema();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_de_un_google_que_sigue BEFORE INSERT ON control.sesion FOR EACH ROW WHEN ((COALESCE(new.entro_con, 'google'::text) = 'google'::text)) EXECUTE FUNCTION identidad.sesion_de_un_google_que_sigue();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad: UPDATE
 -- permisos de coddvisor_autenticacion sobre actualizado_en: UPDATE

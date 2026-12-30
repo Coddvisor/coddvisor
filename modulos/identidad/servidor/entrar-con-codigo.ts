@@ -31,7 +31,7 @@ import {
   piezasDelCodigo,
 } from "./codigo.ts";
 import { respuestaDeProblema } from "./problema.ts";
-import { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
+import { esDe, PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 
 /** Lo que pone la aplicación donde se entra con un código. */
 export interface OpcionesDelCodigo {
@@ -126,13 +126,6 @@ const una = async <T>(consultar: Consultar, consulta: SQL): Promise<T> => {
 };
 const leerNumeros = (consultar: Consultar) =>
   una<NumerosDelCodigo>(consultar, sql`select identidad.numeros_del_codigo() as r`);
-
-/** Si la base respondió con ese código, en cualquier nivel de la cadena de causas. */
-function esDe(error: unknown, codigo: string): boolean {
-  for (let e = error, nivel = 0; nivel < 4 && e instanceof Error; e = e.cause, nivel++)
-    if ((e as { code?: unknown }).code === codigo) return true;
-  return false;
-}
 
 /** El nombre en una línea, sin espacios de más ni letras que no se ven. Vacío si no tiene ninguna letra. */
 function nombreEnLimpio(escrito: string): string {
@@ -345,8 +338,8 @@ export function entrarConCodigo(
       if (!cuenta) throw new Error("identidad: la cuenta del código no quedó");
       // Quien lo acertó tiene el buzón hoy: un Google que no asegura ese correo deja de abrir la cuenta,
       // y sus sesiones se cierran (decisión 12). A las de Gmail no les cambia nada.
-      if (resuelto.resultado === "entra")
-        await consultar(sql`select identidad.soltar_google(${cuenta.id}::uuid)`);
+      // También si iba a nacer: ese Google pudo crearla recién. En una nueva no hay nada que soltar.
+      await consultar(sql`select identidad.soltar_google(${cuenta.id}::uuid)`);
       const sesion = await internalAdapter.createSession(cuenta.id);
       if (!sesion) throw new Error("identidad: la sesión del código no quedó");
       await consultar(

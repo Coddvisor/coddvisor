@@ -71,7 +71,12 @@ describe("RF-TAL-55, RF-TAL-01: soltar el Google que no asegura el correo", () =
     const ajena = await sesion(otra.cuenta, "google");
 
     assert.isTrue(await soltar(cuenta));
-    assert.deepEqual(await googles(cuenta), [{ google, estado: "eliminado" }]);
+    const [soltado, ...mas] = await googles(cuenta);
+    assert.equal(soltado?.estado, "eliminado");
+    assert.isEmpty(mas);
+    // Sin su identificador: nada lo reconoce como de la cuenta.
+    assert.match(soltado?.google ?? "", /^soltado:/);
+    assert.notInclude(soltado?.google ?? "", google);
     assert.deepEqual(await vivas(cuenta), [conCodigo]);
     // Lo de otra cuenta no se toca.
     assert.deepEqual(await googles(otra.cuenta), [{ google: otra.google, estado: "activo" }]);
@@ -140,6 +145,19 @@ describe("RF-TAL-55, RF-TAL-01: soltar el Google que no asegura el correo", () =
     await sumar(cuenta, google);
     const deGoogle = await sesion(cuenta, "google");
     assert.sameMembers(await vivas(cuenta), [conCodigo, deGoogle]);
+  });
+
+  it("RF-TAL-16: olvidar a quien se llevó ese Google a su propia cuenta no lo deja en la de antes", async () => {
+    const { cuenta, google } = await conGoogle();
+    await soltar(cuenta);
+    const suya = await cuentaDePrueba(db);
+    assert.isTrue(await sumar(suya, google));
+    await db.query("select identidad.olvidar_cuenta($1)", [suya]);
+    const quedan = await db.query(
+      "select 1 from control.proveedor_cuenta where id_en_proveedor = $1",
+      [google],
+    );
+    assert.isEmpty(quedan.rows);
   });
 
   it("RF-TAL-55: una cuenta sin Google, o que no existe, no cambia", async () => {

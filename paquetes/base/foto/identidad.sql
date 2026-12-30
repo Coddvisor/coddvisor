@@ -4263,7 +4263,7 @@ end
 $function$
 ;
 
--- Saca de la cuenta el Google que no asegura su correo y cierra las sesiones que nacieron con él; las de un código siguen (RF-TAL-55). Dice si soltó alguno. Con un correo de Gmail, o sin Google, no cambia nada. La fila queda eliminada, no se borra, y ese Google se puede volver a sumar. La llama Better Auth al entrar con un código, en la misma transacción; la aplicación no la ejecuta.
+-- Saca de la cuenta el Google que no asegura su correo y cierra las sesiones que nacieron con él; las de un código siguen (RF-TAL-55). Dice si soltó alguno. Con un correo de Gmail, o sin Google, no cambia nada. La fila queda eliminada y sin su identificador, no se borra, y ese Google se puede volver a sumar. La llama Better Auth al entrar con un código, en la misma transacción; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.soltar_google(p_cuenta uuid)
  RETURNS boolean
@@ -4275,13 +4275,16 @@ begin
   if p_cuenta is null then
     raise exception 'Soltar un Google pide la cuenta' using errcode = '22004';
   end if;
-  update control.proveedor_cuenta p set estado = 'eliminado'
+  update control.proveedor_cuenta p set estado = 'eliminado', id_en_proveedor = 'soltado:' || p.id::text
     from control.cuenta c
    where c.id = p_cuenta and not identidad.es_correo_de_gmail(c.correo)
      and p.cuenta_id = c.id and p.proveedor = 'google' and p.estado <> 'eliminado';
   if not found then
     return false;
   end if;
+  -- Las toma por su id, como anotar_prueba: así no se traban una a la otra.
+  perform 1 from control.sesion s where s.cuenta_id = p_cuenta and s.estado <> 'eliminado'
+    order by s.id for no key update;
   -- La que no dijo cómo nació se cierra también: no se sabe de quién es.
   update control.sesion set estado = 'eliminado'
    where cuenta_id = p_cuenta and estado <> 'eliminado' and coalesce(entro_con, 'google') = 'google';
@@ -4290,7 +4293,7 @@ end
 $function$
 ;
 
--- Anota el identificador de Google en la cuenta activa que no tiene ninguno, y dice si quedó con él (RF-TAL-01, RF-TAL-55). Uno soltado no cuenta: se puede volver a sumar. Repetirlo con el mismo responde lo mismo. Falso, sin cambiar nada: si la cuenta ya tiene otro Google, si ese Google es de otra cuenta, o si la cuenta no existe, está suspendida u olvidada. La llama Better Auth, solo cuando Google asegura de quién es el correo; la aplicación no la ejecuta.
+-- Anota el identificador de Google en la cuenta activa que no tiene ninguno, y dice si quedó con él (RF-TAL-01, RF-TAL-55). Repetirlo con el mismo responde lo mismo. Falso, sin cambiar nada: si la cuenta ya tiene otro Google, si ese Google es de otra cuenta, o si la cuenta no existe, está suspendida u olvidada. La llama Better Auth, solo cuando Google asegura de quién es el correo; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.sumar_google(p_cuenta uuid, p_id_en_proveedor text, p_alcance text)
  RETURNS boolean
@@ -4313,7 +4316,7 @@ begin
     return false;
   end if;
   select p.cuenta_id, p.estado = 'activo' into v_de, v_vivo from control.proveedor_cuenta p
-    where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor and p.estado <> 'eliminado';
+    where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor;
   if found then
     return v_de = p_cuenta and v_vivo;
   end if;
