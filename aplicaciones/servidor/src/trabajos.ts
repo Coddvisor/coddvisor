@@ -2,28 +2,35 @@
 // el trabajador corre sobre la cola de la base (el esquema cola, encima de
 // pgmq) por corridas, cuando el reloj de la base despierta la función
 // trabajos (src/edge/trabajar.ts, programar-trabajos.ts). Lo que hace cada
-// trabajo lo define cada módulo (hoy, empleo) y vive en funciones SQL. Hasta
+// trabajo lo define cada módulo (empleo e identidad) y vive en funciones SQL. Hasta
 // el 14-dic-2026 lo hacía pg-boss, en un proceso propio (decisión D10 de R5).
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
-import type {
-  ColaDeTrabajos,
-  ConsultasPorPais,
-  NombreDeTrabajo,
-} from "@coddvisor/empleo/contratos";
+import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import type { BaseDeEmpleo, Transaccion } from "@coddvisor/empleo/servidor";
 import {
-  type DefinicionDeTrabajo,
   LOTES_POR_DEFECTO,
   type LotesDeTrabajos,
-  SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
-import { CAMINO_DE_BUSQUEDA, resumenDelFallo } from "@coddvisor/identidad/servidor";
+import {
+  CAMINO_DE_BUSQUEDA,
+  type DependenciasDeTrabajosDeIdentidad,
+  resumenDelFallo,
+  trabajosDeIdentidad,
+} from "@coddvisor/identidad/servidor";
+import {
+  type ColaDeTrabajos,
+  type DefinicionDeTrabajo,
+  SEGUNDOS_POR_TRANSACCION,
+} from "@coddvisor/nucleo";
 import postgres from "postgres";
 import { z } from "zod";
 import { consultasPorPais } from "./consultas.ts";
+import { correosDelEquipo } from "./correo-de-la-invitacion.ts";
+import { esOrigen, LO_DEL_CORREO_DEL_EQUIPO, PAIS_DE_TALENTO } from "./entorno.ts";
+import { SISTEMA_DE_TALENTO } from "./talento.ts";
 
 const entero = (porDefecto: number, max: number) =>
   z.preprocess(
@@ -85,6 +92,14 @@ const EsquemaDelMotor = z.object({
     .regex(/^[!-~]+$/),
   TRABAJOS_NEGOCIOS_POR_REVISAR: entero(LOTES_POR_DEFECTO.negociosPorRevisar, 1000),
   TRABAJOS_ANONIMIZAR_POR_VUELTA: entero(LOTES_POR_DEFECTO.anonimizarPorVuelta, 1000),
+  // Lo que pide el correo de las invitaciones al equipo (RF-TAL-52). Todo es opcional:
+  // sin algo no sale ninguno, y los demás trabajos corren igual.
+  ...LO_DEL_CORREO_DEL_EQUIPO,
+  TALENTO_ORIGEN: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.string().refine(esOrigen).optional(),
+  ),
+  TALENTO_PAIS: PAIS_DE_TALENTO,
 });
 
 export type EntornoDeTrabajosEnElMotor = z.infer<typeof EsquemaDelMotor>;
@@ -134,6 +149,8 @@ export interface OpcionesDelTrabajador {
   /** Si falta, las de verdad (consultas.ts), con la conexión de los trabajos. */
   readonly consultas?: ConsultasPorPais;
   readonly lotes?: LotesDeTrabajos;
+  /** Por dónde salen las invitaciones al equipo y qué dicen. Si falta, apagado: no sale ninguna. */
+  readonly correos?: DependenciasDeTrabajosDeIdentidad["correos"];
   /** Segundos antes del primer reintento; se dobla en cada uno. Las pruebas lo bajan a 0. */
   readonly esperaEntreReintentos?: number;
   readonly segundosPorCorrida?: number;
@@ -143,25 +160,51 @@ export interface OpcionesDelTrabajador {
 
 /** Un trabajo que lleva hora: cuándo se encola (cron en UTC) y con qué clave, para no apilarse. */
 export interface Programado {
-  readonly nombre: NombreDeTrabajo;
+  readonly nombre: string;
   readonly cada: string;
   readonly clave: string;
+  /** La llamada a la base que dice si hay algo que hacer. Si falta, se encola siempre. */
+  readonly soloSi?: string;
 }
 
 /** Los programados de unas definiciones, en orden por nombre. La clave es la fija o el nombre. */
 export function programadosDe(definiciones: readonly DefinicionDeTrabajo[]): Programado[] {
   return definiciones
     .flatMap((d) =>
-      d.cada ? [{ nombre: d.nombre, cada: d.cada, clave: d.claveFija ?? d.nombre }] : [],
+      d.cada
+        ? [
+            {
+              nombre: d.nombre,
+              cada: d.cada,
+              clave: d.claveFija ?? d.nombre,
+              ...(d.soloSi ? { soloSi: d.soloSi } : {}),
+            },
+          ]
+        : [],
     )
     .sort((a, b) => (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
 }
 
+/** Todos los trabajos de Talento: los de cada módulo, sobre la misma base y la misma cola. */
+function trabajosDeTalento(d: {
+  readonly base: BaseDeEmpleo;
+  readonly consultas: ConsultasPorPais;
+  readonly cola: ColaDeTrabajos;
+  readonly lotes?: LotesDeTrabajos;
+  readonly correos: DependenciasDeTrabajosDeIdentidad["correos"];
+}): DefinicionDeTrabajo[] {
+  const { base, cola } = d;
+  return [
+    ...trabajosDeEmpleo({ base, consultas: d.consultas, cola, lotes: d.lotes }),
+    ...trabajosDeIdentidad({ base, sistema: SISTEMA_DE_TALENTO, correos: d.correos, cola }),
+  ];
+}
+
 /**
- * Los programados de empleo, sin base ni consultas: solo se leen sus horas y
+ * Los que llevan hora, sin base ni consultas: solo se leen sus horas y
  * sus claves, nunca se corre un trabajo.
  */
-export function programadosDeEmpleo(): Programado[] {
+export function programadosDeTalento(): Programado[] {
   const sinUsar = new Proxy(
     {},
     {
@@ -171,7 +214,12 @@ export function programadosDeEmpleo(): Programado[] {
     },
   );
   return programadosDe(
-    trabajosDeEmpleo({ base: sinUsar as never, consultas: {}, cola: sinUsar as never }),
+    trabajosDeTalento({
+      base: sinUsar as never,
+      consultas: {},
+      cola: sinUsar as never,
+      correos: correosDelEquipo({}),
+    }),
   );
 }
 
@@ -234,11 +282,12 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
   };
 
   const base = baseDeTrabajos(sql);
-  const definiciones = trabajosDeEmpleo({
+  const definiciones = trabajosDeTalento({
     base,
     consultas: o.consultas ?? consultasPorPais(base),
     cola,
     lotes: o.lotes ?? LOTES_DEL_TRABAJADOR,
+    correos: o.correos ?? correosDelEquipo({}),
   });
   for (const d of definiciones)
     if ((d.segundosMaximos ?? 0) >= VISIBILIDAD_EN_SEGUNDOS) {
@@ -247,7 +296,7 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
         `El trabajador no arranca: ${d.nombre} puede durar ${d.segundosMaximos} s y su mensaje se oculta ${VISIBILIDAD_EN_SEGUNDOS} s`,
       );
     }
-  const porNombre = new Map(definiciones.map((d) => [d.nombre as string, d]));
+  const porNombre = new Map(definiciones.map((d) => [d.nombre, d]));
   const espera = o.esperaEntreReintentos ?? 30;
   const segundosPorCorrida = o.segundosPorCorrida ?? SEGUNDOS_POR_CORRIDA;
 

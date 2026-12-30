@@ -60,13 +60,14 @@ que protege es que a `main` solo llega lo que un administrador aprueba al unir.
 
 Variables (**Environment variables**; no son secretas):
 
-| Nombre                      | Qué es                                                  | Lo usan                                                                              |
-| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `TALENTO_SUPABASE_PROYECTO` | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto |
-| `TALENTO_REGION`            | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)              |
-| `TALENTO_ORIGEN`            | `https://talento.coddvisor.com`                         | Desplegar                                                                            |
-| `CLOUDFLARE_ACCOUNT_ID`     | La cuenta de Cloudflare del Worker                      | Desplegar                                                                            |
-| `TALENTO_PAIS`              | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24)       |
+| Nombre                                | Qué es                                                  | Lo usan                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TALENTO_SUPABASE_PROYECTO`           | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto                                                        |
+| `TALENTO_REGION`                      | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)                                                                     |
+| `TALENTO_ORIGEN`                      | `https://talento.coddvisor.com`                         | Desplegar                                                                                                                                   |
+| `CLOUDFLARE_ACCOUNT_ID`               | La cuenta de Cloudflare del Worker                      | Desplegar                                                                                                                                   |
+| `TALENTO_PAIS`                        | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24), ni sale el correo de las invitaciones al equipo (RF-TAL-52) |
+| `TALENTO_CORREO_DEL_EQUIPO_DIRECCION` | La dirección de donde salen las invitaciones al equipo  | Preparar. Sola, sin el nombre: el nombre lo pone el catálogo de textos (RF-TAL-52)                                                          |
 
 Secretos (**Environment secrets**):
 
@@ -78,6 +79,8 @@ Secretos (**Environment secrets**):
 | `GOOGLE_CLIENTE_ID` y `GOOGLE_CLIENTE_SECRETO` | El cliente de Google de talento.coddvisor.com (A4)                                     | Desplegar                          | Solo ese cliente                                                                                                         |
 | `TALENTO_CUENTAS_INVITADAS`                    | Los correos del equipo que pueden entrar, separados por comas (A5)                     | Preparar                           | No es una llave: es la lista de invitados                                                                                |
 | `TALENTO_CORREO_COLA`                          | El correo de quien atiende la cola (A5)                                                | Preparar                           | Igual                                                                                                                    |
+| `TALENTO_CORREO_ADMINISTRA`                    | El correo de quien administra el equipo de Coddvisor (abajo)                           | Preparar                           | No es una llave. Quien tenga esa cuenta de Google queda administrando                                                    |
+| `TALENTO_CORREO_DEL_EQUIPO_LLAVE`              | La llave de Resend de las invitaciones al equipo de Coddvisor (abajo)                  | Preparar                           | Mandar correos desde ese subdominio                                                                                      |
 | `TALENTO_TRABAJOS_SECRETO`                     | El secreto con que el reloj de la base despierta a la función `trabajos`               | Preparar                           | Solo esa función                                                                                                         |
 | `TALENTO_REPARTIDOR_SECRETO`                   | El secreto que comparten la función `talento` y el Worker (abajo)                      | Desplegar                          | Solo la puerta de /api                                                                                                   |
 | `BASE_DE_DATOS_URL_PADRON`                     | La dirección de `coddvisor_entrada_padron`, que solo carga el padrón                   | Padrón de la SUNAT                 | Solo cargar el padrón                                                                                                    |
@@ -101,6 +104,39 @@ openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set TALENTO_REP
 No cambia al publicar. Para cambiarlo (una fuga, por ejemplo) se corre el mismo
 mandato y después «Desplegar Talento real»: mientras la corrida pasa del
 secreto viejo al nuevo, `/api` responde 403.
+
+**`TALENTO_CORREO_ADMINISTRA`** (desde el 30-dic-2026, R44 de Talento) nombra a la
+primera persona que administra el equipo. Desde el panel, ella invita a las demás.
+
+1. Escriba el secreto en el **entorno `talento`**, no en los del repositorio: esos los lee
+   el flujo de cualquier rama.
+2. **Léalo dos veces antes de correr.** Si es el correo de otra persona, esa persona queda
+   invitada, y corregir el secreto después no le quita la invitación.
+3. **Actions**, **Preparar la base de Talento**, **Run workflow**, rama `main`. Si la
+   persona ya entró alguna vez a Talento, tiene que decir que ya tiene su lugar de
+   administrar, y terminó.
+4. Si dice que todavía no lo tiene, la persona entra una vez a Talento con el Google de ese
+   correo, que desde el paso 3 ya puede, y se corre otra vez.
+
+Correrlo otra vez no cambia nada. A quien nombra este flujo no se le cambia ni se le quita
+el lugar desde el panel: eso va en una migración que aprueba un administrador.
+
+**`TALENTO_CORREO_DEL_EQUIPO_LLAVE`** y la variable `TALENTO_CORREO_DEL_EQUIPO_DIRECCION`
+encienden el correo de esas invitaciones. Son de una cuenta de Resend propia, con su
+propio subdominio: no es la de los códigos para entrar ni la del sitio. Antes de
+escribirlas hacen falta el contrato, el aviso de privacidad que nombre a Resend y el
+trámite por enviar datos a otro país (`arquitectura/consultas/datos-personales.json`).
+
+- Se escriben las dos y se corre «Preparar la base de Talento», que las guarda en las
+  funciones. Sin una de las dos no cambia nada.
+- Mientras falten, se invita igual, con el enlace a la vista para mandarlo por otro medio.
+  (Invitar desde el panel todavía está apagado: lo enciende la solicitud 4 de R44.)
+- También hace falta `TALENTO_PAIS`: el correo dice hasta qué hora vale, en la zona del país.
+- El reloj de la base se pone al correr «Preparar la base de Talento». **Después de unir la
+  solicitud 2 de R44 hay que correrlo una vez:** hasta entonces nadie manda esos correos ni
+  vacía las invitaciones vencidas.
+- Para apagarlo, borre esa llave en Resend. Los correos que esperan se intentan una vez por
+  hora hasta que su invitación vence.
 
 **El 21-dic-2026 faltaban los dos del padrón.** Por eso «Padrón de la SUNAT»
 falla cada día desde el 17-dic-2026 con «Falta BASE_DE_DATOS_URL_PADRON», y sin

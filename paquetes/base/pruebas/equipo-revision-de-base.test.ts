@@ -115,7 +115,9 @@ it("BD-14: las puertas de identidad no reciben columnas que ninguna usa", async 
       from (values
         ('control.invitacion_al_equipo', array['id', 'sistema', 'rol_del_equipo', 'cerrada_en', 'estado', 'version'], 'UPDATE'),
         ('control.nombre_del_equipo', array['id', 'cuenta_id', 'vigente_desde', 'estado', 'version'], 'UPDATE'),
-        ('control.envio_de_correo', array['motivo', 'intentos', 'proximo_intento_en', 'enviado_en'], 'SELECT')
+        -- Desde T23, el trabajo que manda los correos lee qué correo es, cuántas veces se intentó y desde cuándo se puede.
+        ('control.envio_de_correo', array['enviado_en', 'creado_en', 'estado', 'version'], 'SELECT'),
+        ('control.envio_de_correo', array['id', 'motivo', 'invitacion_id', 'numero_de_envio', 'estado', 'version'], 'UPDATE')
       ) t (tabla, columnas, permiso), unnest(columnas) columna
      where has_column_privilege('coddvisor_puertas_identidad', tabla, columna, permiso)`);
   assert.deepStrictEqual(

@@ -45,14 +45,14 @@
     {
       "empresa": "Resend",
       "encargado": true,
-      "para": "Manda el correo con el código para entrar a Coddvisor Talento (RF-TAL-55). Todavía no recibe nada: está apagado hasta que un administrador lo contrate, el aviso de privacidad lo nombre y esté hecho el trámite por enviar datos a otro país (T44 a T46 de R47).",
-      "que_recibe": "El correo de quien pide un código y el código, que vale 10 minutos. Nunca su nombre, si tiene cuenta ni qué hace en Talento. El seguimiento de aperturas y de clics va apagado.",
+      "para": "Manda el correo con el código para entrar a Coddvisor Talento (RF-TAL-55) y el de cada invitación al equipo de Coddvisor (RF-TAL-52), cada uno con su propia cuenta y su propio subdominio. Todavía no recibe nada: está apagado hasta que un administrador lo contrate, el aviso de privacidad lo nombre y esté hecho el trámite por enviar datos a otro país (T44 a T46 de R47; T46 de R44).",
+      "que_recibe": "El correo de quien pide un código y el código, que vale 10 minutos. Nunca su nombre, si tiene cuenta ni qué hace en Talento. De una invitación: el correo y el nombre de la persona invitada, el nombre de quien la invita, el rol y el enlace para aceptarla, que solo sirve a la cuenta de ese correo. El seguimiento de aperturas y de clics va apagado.",
       "pais": "Estados Unidos",
-      "desde": "R47 de Talento, cuando se encienda"
+      "desde": "R47 y R44 de Talento, cuando se encienda cada una"
     }
   ],
   "despues": [
     "El proveedor de mensajes (WhatsApp), cuando Talento avise por ahí.",
-    "El proveedor de correo de los avisos (R37) y el de las invitaciones al equipo (R44), cuando Talento mande esos correos. El de los códigos para entrar ya está en la lista."
+    "El proveedor de correo de los avisos (R37), cuando Talento mande esos correos. El de los códigos para entrar y el de las invitaciones al equipo ya están en la lista."
   ]
 }

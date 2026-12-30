@@ -19,6 +19,5 @@ export type {
 export {
   CLAVE_DE_ANONIMIZAR,
   LOTES_POR_DEFECTO,
-  SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "./trabajos.ts";
