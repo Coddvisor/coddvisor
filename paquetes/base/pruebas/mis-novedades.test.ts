@@ -11,6 +11,7 @@ import {
   enDias,
   enNegocio,
   enPersona,
+  entrevista,
   equipo,
   postulacionCon,
   postularComo,
@@ -173,6 +174,27 @@ describe("RF-TAL-63: lo que cambió, de quien busca trabajo", () => {
     await propuesta(c, 2);
     assert.deepEqual(await tipos(c), [], "con otra propuesta, la cancelada ya no dice nada");
 
+    // El negocio cancela una que ya pasó, para poder proponer otra: no es una noticia.
+    const pasada = await postulacionCon(db, t);
+    const deAyer = await propuesta(pasada);
+    await db.query(
+      "update empleo.entrevista set inicia_en = now() - interval '1 day', propuesta_en = now() - interval '2 days' where id = $1",
+      [deAyer],
+    );
+    await db.query(
+      "update empleo.postulacion set respondida_en = now() - interval '3 days' where id = $1",
+      [pasada.id],
+    );
+    const { version } = await entrevista(db, deAyer);
+    await enNegocio(db, pasada.g, () =>
+      db.query("select empleo.cancelar_entrevista_del_negocio($1, $2, $3)", [
+        op(),
+        deAyer,
+        version,
+      ]),
+    );
+    assert.notInclude(await tipos(pasada), "entrevista_cancelada");
+
     const suya = await postulacionCon(db, t);
     const e = await propuesta(suya);
     await enPersona(db, suya.cuenta, () =>
@@ -196,7 +218,21 @@ describe("RF-TAL-63: lo que cambió, de quien busca trabajo", () => {
     const b = await postulacionCon(db, t);
     await escribeElNegocio(b);
     await bloquear(db, b.cuenta, b.id);
-    assert.notInclude(await tipos(b), "mensaje");
+    assert.deepEqual(
+      await tipos(b),
+      [],
+      "nada de un negocio bloqueado, tampoco lo que ya le respondió",
+    );
+
+    const sinRespuesta = await postulacionCon(db, t, null);
+    await bloquear(db, sinRespuesta.cuenta, sinRespuesta.id);
+    await enNegocio(db, sinRespuesta.g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2, 'termino', 'publicado')", [
+        op(),
+        sinRespuesta.aviso,
+      ]),
+    );
+    assert.deepEqual(await tipos(sinRespuesta), []);
   });
 
   it("RF-TAL-63: el aviso que venció o se cerró sin respuesta sale con el día en que terminó", async () => {
@@ -311,9 +347,9 @@ describe("RF-TAL-63: sin leer y por páginas", () => {
       assert.strictEqual(await enNegocio(db, c.g, () => codigoDeError(db, sql)), "CV058");
   });
 
-  it("RF-TAL-63: los días son una política para todos: ni cero ni una por país", async () => {
+  it("RF-TAL-63: los días son una política para todos: ni un solo día ni una por país", async () => {
     for (const [pais, valor] of [
-      [null, 0],
+      [null, 1],
       ["PE", 10],
     ])
       assert.strictEqual(

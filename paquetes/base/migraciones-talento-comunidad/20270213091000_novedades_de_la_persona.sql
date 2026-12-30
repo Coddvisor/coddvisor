@@ -13,11 +13,12 @@ set local statement_timeout = '30s';
 
 alter table empleo.politica
   add constraint politica_dias_de_novedades_para_todos
-    check (clave <> 'talento.dias_de_novedades' or (valor between 1 and 365 and pais_codigo is null));
+    check (clave <> 'talento.dias_de_novedades' or (valor between 2 and 365 and pais_codigo is null));
 insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
   (nucleo.uuid_nuevo(), null, 'talento.dias_de_novedades', '2026-12-01', 30,
    'RF-TAL-63 y el plan de R56 de Talento, aprobado por FA el 30-dic-2026');
 comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje, talento.dias_por_vencer, talento.oficios_del_perfil, talento.trabajos_anteriores_del_perfil, talento.distritos_del_perfil, talento.dias_de_empezar_ya, talento.letras_de_la_frase, talento.letras_del_nombre_del_negocio, talento.dias_de_cambios_de_la_ficha, talento.dias_de_entrevistas_en_inicio o talento.dias_de_novedades.';
+comment on column empleo.politica.valor is 'El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, para decir que un aviso está por vencer, desde hoy para contar las entrevistas en Inicio, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47), o cuántas letras llevan el nombre y la frase de un negocio y cuántos días se guarda el texto de un cambio resuelto (RF-TAL-54). O de cuántos días son las novedades (RF-TAL-63).';
 
 create function empleo.entrevista_se_puede_responder(p_negocio uuid, p_aviso uuid, p_entrevista empleo.entrevista,
                                                      p_cuenta uuid, p_tenant_previo uuid) returns boolean
@@ -207,6 +208,8 @@ begin
       from empleo.entrevista e join mias m on m.id = e.postulacion_id and m.situacion = 'me_interesa'
       where e.cuenta_id = v_cuenta and e.situacion = 'cancelada' and e.estado = 'activo'
         and e.lado_que_cancelo in ('negocio', 'coddvisor') and e.cancelada_en > m.respondida_en
+        -- Cancelar una cuya hora ya pasó es solo el paso para proponer otra: no se le avisa de una cita de ayer.
+        and e.cancelada_en < e.inicia_en
         -- Con otra entrevista después, esta ya no dice nada.
         and e.id = (empleo.ultima_entrevista(m.id)).id
       union all
@@ -227,16 +230,18 @@ begin
         and (p_desde is null or (n.ocurrido_en, n.id, n.tipo) < (p_desde, p_desde_postulacion, p_desde_tipo))
       order by n.ocurrido_en desc, n.id desc, n.tipo desc
     )
-    -- Si todavía conversa se pregunta al final y ya en orden: solo por las que se van a mostrar, no por todas.
+    -- Si bloqueó al negocio y si todavía conversa se pregunta al final y ya en orden: solo por las que se van a
+    -- mostrar, no por todas.
     select n.tipo, n.id, n.puesto, n.nombre_publico, n.ocurrido_en, n.ocurrido_en > v_visto, v_visto
     from en_orden n
-    where n.tipo <> 'mensaje'
+    where not empleo.negocio_bloqueado(v_cuenta, (select m.negocio_id from mias m where m.id = n.id))
+      and (n.tipo <> 'mensaje'
        or (select empleo.la_persona_conversa(v_cuenta, m.id, m.situacion, m.negocio_id, m.aviso_publicado_id,
-                                             m.numero_de_version_del_aviso) from mias m where m.id = n.id)
+                                             m.numero_de_version_del_aviso) from mias m where m.id = n.id))
     limit least(greatest(coalesce(p_limite, 20), 1), 50);
 end
 $$;
-comment on function empleo.mis_noticias(timestamptz, uuid, text, timestamptz, integer) is 'Lo que cambió en las postulaciones de la persona abierta por el portero (RF-TAL-63), en los días de talento.dias_de_novedades, lo más nuevo primero: la última respuesta del negocio, la entrevista que le cancelaron, el último mensaje si es del negocio y el aviso que terminó sin respuesta. tipo es la situación, entrevista_cancelada o mensaje; nunca el texto de un mensaje ni el motivo. Por páginas, desde la fecha, la postulación y el tipo de la última fila; sin_leer compara con p_visto, que la página siguiente devuelve como vino en visto_hasta, o con lo guardado. Hasta 50. Con un negocio abierto, CV058. No cambia nada.';
+comment on function empleo.mis_noticias(timestamptz, uuid, text, timestamptz, integer) is 'Lo que cambió en las postulaciones de la persona abierta por el portero (RF-TAL-63), en los días de talento.dias_de_novedades, lo más nuevo primero: la última respuesta del negocio, la entrevista que le cancelaron, el último mensaje si es del negocio y el aviso que terminó sin respuesta. Nada de un negocio que bloqueó. tipo es la situación, entrevista_cancelada o mensaje; nunca el texto de un mensaje ni el motivo. Por páginas, desde la fecha, la postulación y el tipo de la última fila; sin_leer compara con p_visto, que la página siguiente devuelve como vino en visto_hasta, o con lo guardado. Hasta 50. Con un negocio abierto, CV058. No cambia nada.';
 select nucleo.preparar_puerta('empleo.mis_noticias(timestamptz, uuid, text, timestamptz, integer)');
 grant execute on function empleo.mis_noticias(timestamptz, uuid, text, timestamptz, integer) to coddvisor_app;
 

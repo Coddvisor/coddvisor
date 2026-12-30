@@ -1164,7 +1164,7 @@ export const listaDeFilas = tv({
       "flex min-h-control items-center text-foreground no-underline",
       "after:absolute after:inset-0 focus-visible:outline-none",
     ],
-    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    detalle: "text-small leading-small wrap-anywhere",
     pie: "flex flex-col gap-2 [&_a]:relative [&_button]:relative",
     // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
     estado: "flex flex-col items-start gap-2",
@@ -1178,6 +1178,8 @@ export const listaDeFilas = tv({
       // cuándo pasó o la flecha de lo que se hace. En el teléfono, cuándo baja y la flecha se queda al lado. El
       // enlace mide lo que un control, pero no separa el título de su frase.
       noticias: {
+        // Más oscura que cuándo pasó: la frase es lo que se lee.
+        detalle: "text-subtle-foreground",
         raiz: [
           "rounded-card border border-border bg-card",
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
@@ -1194,6 +1196,7 @@ export const listaDeFilas = tv({
       },
       // Una tarjeta con una fila por cosa: se resalta al pasar.
       caja: {
+        detalle: "text-muted-foreground",
         raiz: [
           "rounded-card border border-border bg-card",
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
@@ -1215,6 +1218,7 @@ export const listaDeFilas = tv({
       },
       // Una tarjeta por fila, con todo en una columna a cualquier ancho: las de un Tablero (R41).
       tarjetas: {
+        detalle: "text-muted-foreground",
         raiz: "gap-2",
         fila: [
           "flex-col gap-2 p-3 rounded-card border bg-card",
@@ -1227,6 +1231,7 @@ export const listaDeFilas = tv({
       // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
       // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
       accesos: {
+        detalle: "text-muted-foreground",
         fila: "items-center gap-3 py-1 border-t",
         cuerpo: "flex-1",
         enlace: "hover:underline underline-offset-4",

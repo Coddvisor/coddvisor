@@ -1,6 +1,7 @@
 // RF-TAL-63 por las rutas del servidor (R56, T5): la campana de quien busca trabajo, su página y marcar lo visto.
 
 import type { CuentaDeNovedades, MisNovedades } from "@coddvisor/empleo/contratos";
+import { ENCABEZADO_DE_LA_CUENTA } from "@coddvisor/identidad/contratos/pestana";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Navegador } from "./apoyo.ts";
@@ -145,12 +146,38 @@ describe("RF-TAL-63: la campana de quien busca trabajo", () => {
     const sin = new Navegador(e.app);
     for (const camino of ["", "/cuenta"]) expect((await sin.pedir(RUTA + camino)).status).toBe(403);
     const p = await entrar(e);
-    for (const cursor of ["x", "a|b|c|d", "-infinity|2026-12-01T00:00:00.000000Z|x|mensaje"])
+    for (const cursor of [
+      "x",
+      "a|b|c|d",
+      "-infinity|2026-12-01T00:00:00.000000Z|x|mensaje",
+      `-infinity|2026-02-30T00:00:00.000000Z|${crypto.randomUUID()}|mensaje`,
+    ])
       expect((await p.n.pedir(`${RUTA}?cursor=${encodeURIComponent(cursor)}`)).status).toBe(400);
-    for (const hasta of [undefined, "ayer", "2026-12-01T00:00:00Z"]) {
+    for (const hasta of [
+      undefined,
+      "ayer",
+      "2026-12-01T00:00:00Z",
+      "2026-13-45T00:00:00.000000Z",
+    ]) {
       const r = await marcar(p, hasta);
       expect(r.status).toBe(400);
       expect((await problema(r)).clave).toBe("talento.errores.datos_invalidos");
     }
+  });
+
+  it("RF-TAL-10: si la pestaña dice que es de otra cuenta, no recibe ni marca lo de esta", async () => {
+    const c = await postulacionCon(e);
+    const otra = await entrar(e);
+    const headers = { [ENCABEZADO_DE_LA_CUENTA]: otra.cuenta, "content-type": "application/json" };
+    for (const camino of [RUTA, `${RUTA}/cuenta`])
+      expect((await c.p.n.pedir(camino, { headers })).status, camino).toBe(409);
+    const hasta = (await novedades(c.p)).loQueCambio.filas[0]?.ocurridoEn;
+    const r = await c.p.n.pedir(`${RUTA}/vistas`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ hasta }),
+    });
+    expect(r.status).toBe(409);
+    expect(await campana(c.p)).toBe(1);
   });
 });

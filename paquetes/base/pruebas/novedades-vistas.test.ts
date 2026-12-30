@@ -112,4 +112,17 @@ describe("RF-TAL-16: olvidar borra cuándo vio sus novedades", () => {
     await enNegocio(db, g, () => marcar("2026-12-03 00:00:00+00"));
     assert.lengthOf(await guardado(g.cuenta), 1);
   });
+
+  it("RF-TAL-16: un pedido de olvido repetido no borra lo que vio después", async () => {
+    const g = await negocioNuevo(db);
+    const opId = crypto.randomUUID();
+    const olvidar = "select empleo.olvidar_persona($1)";
+    await enPersona(db, g.cuenta, () => db.query(olvidar, [opId]));
+    await enPersona(db, g.cuenta, () => marcar("2026-12-03 00:00:00+00"));
+    assert.strictEqual(
+      await enPersona(db, g.cuenta, () => codigoDeError(db, olvidar, [opId])),
+      "CV051",
+    );
+    assert.lengthOf(await guardado(g.cuenta), 1);
+  });
 });

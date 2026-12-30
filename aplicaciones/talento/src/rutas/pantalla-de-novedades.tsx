@@ -20,8 +20,8 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { quienMira } from "../al-volver.ts";
+import { useEffect, useRef, useState } from "react";
+import { cuentaDe, quienMira } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { dia, frase } from "../formato.ts";
@@ -34,31 +34,73 @@ const CUANDO = {
   otro: "talento.novedades.entrevista.cuando",
 } as const;
 
-/** Con el nombre del negocio, si lo muestra; si no, la misma frase sin él (RF-TAL-04). */
-function conNombre(
-  tipo: "entrevista" | NoticiaDeLaPersona["tipo"],
+/** Los textos de cada fila, con su clave entera. Sin el nombre del negocio, la misma frase sin él (RF-TAL-04). */
+const TEXTOS = {
+  entrevista: {
+    titulo: "talento.novedades.entrevista.titulo",
+    conNombre: "talento.novedades.entrevista.texto",
+    sinNombre: "talento.novedades.entrevista.texto_sin_nombre",
+  },
+  me_interesa: {
+    titulo: "talento.novedades.me_interesa.titulo",
+    conNombre: "talento.novedades.me_interesa.texto",
+    sinNombre: "talento.novedades.me_interesa.texto_sin_nombre",
+  },
+  para_la_proxima: {
+    titulo: "talento.novedades.para_la_proxima.titulo",
+    conNombre: "talento.novedades.para_la_proxima.texto",
+    sinNombre: "talento.novedades.para_la_proxima.texto_sin_nombre",
+  },
+  esta_vez_no: {
+    titulo: "talento.novedades.esta_vez_no.titulo",
+    conNombre: "talento.novedades.esta_vez_no.texto",
+    sinNombre: "talento.novedades.esta_vez_no.texto_sin_nombre",
+  },
+  entrevista_cancelada: {
+    titulo: "talento.novedades.entrevista_cancelada.titulo",
+    conNombre: "talento.novedades.entrevista_cancelada.texto",
+    sinNombre: "talento.novedades.entrevista_cancelada.texto_sin_nombre",
+  },
+  mensaje: {
+    titulo: "talento.novedades.mensaje.titulo",
+    conNombre: "talento.novedades.mensaje.texto",
+    sinNombre: "talento.novedades.mensaje.texto_sin_nombre",
+  },
+  aviso_cerrado: {
+    titulo: "talento.novedades.aviso_cerrado.titulo",
+    conNombre: "talento.novedades.aviso_cerrado.texto",
+    sinNombre: "talento.novedades.aviso_cerrado.texto_sin_nombre",
+  },
+  aviso_vencido: {
+    titulo: "talento.novedades.aviso_vencido.titulo",
+    conNombre: "talento.novedades.aviso_vencido.texto",
+    sinNombre: "talento.novedades.aviso_vencido.texto_sin_nombre",
+  },
+} as const satisfies Readonly<Record<"entrevista" | NoticiaDeLaPersona["tipo"], object>>;
+
+const laFrase = (
+  tipo: keyof typeof TEXTOS,
   { negocio, puesto }: { readonly negocio: string | null; readonly puesto: string },
-): string {
-  return negocio === null
-    ? texto(`talento.novedades.${tipo}.texto_sin_nombre`, { puesto })
-    : texto(`talento.novedades.${tipo}.texto`, { negocio, puesto });
-}
+): string =>
+  negocio === null
+    ? texto(TEXTOS[tipo].sinNombre, { puesto })
+    : texto(TEXTOS[tipo].conNombre, { negocio, puesto });
 
 const enSuPostulacion = (id: string) => `/mis-postulaciones/${id}`;
 
 const porHacer = (e: EntrevistaPorResponder): FilaDeNoticia => ({
   id: e.postulacionId,
-  titulo: texto("talento.novedades.entrevista.titulo"),
+  titulo: texto(TEXTOS.entrevista.titulo),
   href: enSuPostulacion(e.postulacionId),
   // El día y la hora son los del local: es cuando tiene que estar (EX-19).
-  detalles: [conNombre("entrevista", e), frase(CUANDO, e.iniciaEn, {}, e.zonaHoraria)],
+  detalles: [laFrase("entrevista", e), frase(CUANDO, e.iniciaEn, {}, e.zonaHoraria)],
 });
 
 const loQueCambio = (n: NoticiaDeLaPersona): FilaDeNoticia => ({
   id: `${n.tipo} ${n.postulacionId}`,
-  titulo: texto(`talento.novedades.${n.tipo}.titulo`),
+  titulo: texto(TEXTOS[n.tipo].titulo),
   href: enSuPostulacion(n.postulacionId),
-  detalles: [conNombre(n.tipo, n)],
+  detalles: [laFrase(n.tipo, n)],
   cuando: {
     texto: n.sinLeer
       ? texto("talento.novedades.sin_leer", { dia: dia(n.ocurridoEn) })
@@ -80,29 +122,50 @@ export function Novedades() {
     setDesde(inicial);
     setFilas(inicial.loQueCambio.filas);
     setSiguiente(inicial.loQueCambio.siguiente);
+    setCargando(false);
+    setError(null);
   }
+  // Lo que se pidió para otra lista, o para otra cuenta, no se suma a esta (RF-TAL-59).
+  const deAhora = useRef(inicial);
+  useEffect(() => {
+    deAhora.current = inicial;
+  }, [inicial]);
+  // «Ver más» puede irse con lo que trae: el foco sigue en la primera fila nueva, que es lo que se pidió.
+  const cambios = useRef<HTMLDivElement>(null);
+  const [desdeCual, setDesdeCual] = useState<number | null>(null);
+  useEffect(() => {
+    if (desdeCual === null) return;
+    cambios.current?.querySelectorAll<HTMLElement>("li a")[desdeCual]?.focus();
+    setDesdeCual(null);
+  }, [desdeCual]);
 
   useEffect(() => {
     const [nueva] = inicial.loQueCambio.filas;
     // De quien se leyó: si en otra pestaña entró otra cuenta, el servidor no marca las de ella.
-    const cuenta = quienMira(router)?.split(" ")[0];
-    if (!nueva?.sinLeer || !cuenta) return;
+    const mira = quienMira(router);
+    if (!nueva?.sinLeer || !mira) return;
     // Si no se guarda, la campana sigue igual y se marca la próxima vez que la abra: no hay nada que decir.
     void pedir(RUTA_DE_VISTAS, {
       metodo: "POST",
       cuerpo: { hasta: nueva.ocurridoEn },
-      deLaCuenta: cuenta,
+      deLaCuenta: cuentaDe(mira),
     });
   }, [inicial, router]);
 
   async function mas() {
     if (!siguiente) return;
+    const mira = quienMira(router);
     setCargando(true);
-    const r = await pedir<MisNovedades>(rutaDeMisNovedades(siguiente), { sinCache: true });
+    const r = await pedir<MisNovedades>(rutaDeMisNovedades(siguiente), {
+      sinCache: true,
+      ...(mira ? { deLaCuenta: cuentaDe(mira) } : {}),
+    });
+    if (deAhora.current !== inicial || quienMira(router) !== mira) return;
     setCargando(false);
     if (!r.ok) return setError(texto(r.clave));
     setError(null);
-    setFilas((f) => [...f, ...r.datos.loQueCambio.filas]);
+    setDesdeCual(filas.length);
+    setFilas([...filas, ...r.datos.loQueCambio.filas]);
     setSiguiente(r.datos.loQueCambio.siguiente);
   }
 
@@ -143,11 +206,13 @@ export function Novedades() {
       {nada ? null : (
         <Apartado conLinea={false} titulo={texto("talento.novedades.lo_que_cambio")}>
           {filas.length > 0 ? (
-            <ListaDeFilas
-              nombre={texto("talento.novedades.lo_que_cambio")}
-              forma="noticias"
-              filas={filas.map(loQueCambio)}
-            />
+            <div ref={cambios}>
+              <ListaDeFilas
+                nombre={texto("talento.novedades.lo_que_cambio")}
+                forma="noticias"
+                filas={filas.map(loQueCambio)}
+              />
+            </div>
           ) : (
             <Parrafo tono="suave">{texto("talento.novedades.nada_mas")}</Parrafo>
           )}

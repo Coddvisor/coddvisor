@@ -10,7 +10,12 @@ export const TOPE_DE_LA_CAMPANA = 10;
 
 /** Una fecha de la base con sus microsegundos: con menos, la última novedad quedaría siempre sin leer. */
 const FECHA_EXACTA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
-export const FechaExacta = z.string().regex(FECHA_EXACTA);
+/** El 30 de febrero tiene la forma y no existe: la base lo rechazaría como un fallo nuestro. */
+const existe = (fecha: string): boolean => {
+  const dia = new Date(fecha);
+  return !Number.isNaN(dia.getTime()) && dia.toISOString().slice(0, 19) === fecha.slice(0, 19);
+};
+export const FechaExacta = z.string().regex(FECHA_EXACTA).refine(existe);
 
 /** Una entrevista propuesta que todavía puede responder. */
 export const EntrevistaPorResponder = z
@@ -52,7 +57,7 @@ export type NoticiaDeLaPersona = z.infer<typeof NoticiaDeLaPersona>;
 export const MisNovedades = z
   .object({
     /** De cuántos días es lo que cambió. */
-    dias: z.number().int().min(1),
+    dias: z.number().int().min(2),
     porHacer: z.object({
       filas: z.array(EntrevistaPorResponder),
       /** Cuántas hay, con las que no se muestran. */
@@ -72,7 +77,13 @@ export type MisNovedades = z.infer<typeof MisNovedades>;
 const CURSOR = new RegExp(
   `^(-infinity|${FECHA_EXACTA.source.slice(1, -1)})\\|${FECHA_EXACTA.source.slice(1, -1)}\\|[0-9a-f-]{36}\\|(${TIPOS_DE_NOTICIA_DE_LA_PERSONA.join("|")})$`,
 );
-export const PaginaDeNovedades = z.object({ cursor: z.string().regex(CURSOR).optional() });
+export const PaginaDeNovedades = z.object({
+  cursor: z
+    .string()
+    .regex(CURSOR)
+    .refine((c) => c.split("|", 2).every((f) => f === "-infinity" || existe(f)))
+    .optional(),
+});
 
 export const CuentaDeNovedades = z
   .object({ cuantas: z.number().int().min(0).max(TOPE_DE_LA_CAMPANA) })

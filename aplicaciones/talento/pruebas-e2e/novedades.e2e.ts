@@ -228,6 +228,8 @@ test("RF-TAL-63, EX-18, EX-19: con muchas filas se lee en claro y en oscuro, a 3
   await page.getByRole("button", { name: texto("talento.novedades.mas") }).click();
   await expect(filas).toHaveCount(7);
   await expect(filas.last()).toContainText("sin leer");
+  // «Ver más» se fue: el foco sigue en la primera fila nueva.
+  await expect(filas.nth(6).getByRole("link")).toBeFocused();
   // Sin nombre público, la frase no lo inventa; y las fechas van como en todo Coddvisor.
   await expect(filas.nth(3)).toContainText("Esta vez no quedó para");
   await expect(filas.nth(0)).toContainText("Hoy");

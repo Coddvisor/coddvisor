@@ -4,7 +4,7 @@
 import type { CuentaDeNovedades } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { useEffect, useState } from "react";
-import { alVolverALaPestana } from "./al-volver.ts";
+import { alVolverALaPestana, cuentaDe } from "./al-volver.ts";
 import { alCambiarLasNovedades, pedir, type Respuesta } from "./cliente.ts";
 
 const RUTA = "/api/talento/mis-novedades/cuenta";
@@ -41,16 +41,17 @@ export interface DelNumero {
   readonly alCambiar: (hacer: () => Promise<void>) => () => void;
 }
 
-const DE_LA_WEB: DelNumero = {
-  leer: () => pedir<CuentaDeNovedades>(RUTA, { sinCache: true }),
+/** Dice de qué cuenta es: si en otra pestaña entró otra, el servidor no entrega el número de ella. */
+const deLaWeb = (cuenta: string): DelNumero => ({
+  leer: () => pedir<CuentaDeNovedades>(RUTA, { sinCache: true, deLaCuenta: cuenta }),
   alVolver: (hacer) => alVolverALaPestana(hacer),
   alCambiar: alCambiarLasNovedades,
-};
+});
 
 /** Pide el número y lo vuelve a pedir cuando toca. Devuelve cómo dejar de seguirlo: desde ahí no llega nada más. */
 export function seguirElNumero(
   llego: (cuantas: number) => void,
-  { leer, alVolver, alCambiar }: DelNumero = DE_LA_WEB,
+  { leer, alVolver, alCambiar }: DelNumero,
 ): () => void {
   let turno = 0;
   const pedirlo = async () => {
@@ -74,7 +75,10 @@ export function useNumeroDeNovedades(de: string | null): number | null {
     null,
   );
   useEffect(
-    () => (de === null ? undefined : seguirElNumero((cuantas) => setLeido({ de, cuantas }))),
+    () =>
+      de === null
+        ? undefined
+        : seguirElNumero((cuantas) => setLeido({ de, cuantas }), deLaWeb(cuentaDe(de))),
     [de],
   );
   return leido !== null && leido.de === de ? leido.cuantas : null;

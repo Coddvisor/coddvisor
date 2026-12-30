@@ -1380,6 +1380,12 @@ de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
   mira, al volver y al guardar algo que lo cambia, y se cuenta hasta 10. Con 300
   postulaciones de una persona, un millón de pasos y 200 000 mensajes tarda unos 20 ms
   en PGlite; antes de preguntar las reglas solo por lo que se muestra, 220.
+- **Un negocio bloqueado no dice nada,** tampoco lo que ya le había respondido. Y la
+  entrevista que el negocio cancela después de su hora, para proponer otra, no es noticia.
+- **Los pedidos dicen de qué cuenta son:** si en otra pestaña entró otra, el servidor
+  responde que no coincide y la campana no muestra el número de ella.
+- **Un límite a sabiendas:** con una sola fecha de lo visto, un mensaje de una
+  conversación silenciada puede salir ya leído si después la persona deja de silenciarla.
 - **Dos reglas en un solo lugar:** cuándo se puede responder una entrevista
   (`empleo.entrevista_se_puede_responder`) y cuándo se avisa de un mensaje
   (`empleo.la_persona_conversa`). Las usan Mis postulaciones y Novedades.
