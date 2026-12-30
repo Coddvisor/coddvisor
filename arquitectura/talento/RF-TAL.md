@@ -674,6 +674,9 @@ Con las mismas condiciones, el Inicio del negocio dice el primer nombre de quien
 tiene la próxima entrevista aceptada (RF-TAL-58). (Cambio del 28-dic-2026, R51:
 antes, el nombre salía solo en la lista.)
 
+Con esas condiciones, Novedades dice el primer nombre de quien aceptó o canceló una
+entrevista (RF-TAL-63). (Cambio del 30-dic-2026, R56.)
+
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
 
@@ -1015,6 +1018,9 @@ después de la copia. La revisión del plan aplicó la misma decisión a los
 demás caminos que quitan acceso, aprobado por FA el 22-dic-2026 con el plan.) Si tenía abierto un pedido de
 que le pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
 celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
+
+Olvidar borra también cuándo abrió Novedades (RF-TAL-63). (Cambio del
+30-dic-2026, R56.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -3801,3 +3807,74 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
   su menú.
 - Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
   oscuro, es oscuro y se lee.
+
+## RF-TAL-63 La campana y Novedades
+
+Ola: 5
+
+**La regla.** Quien busca trabajo y quien trabaja en un negocio tienen en la cabecera
+una campana que lleva a Novedades. La visita y el equipo de Coddvisor, no. Novedades
+tiene dos listas:
+
+- **Por hacer:** lo que pide algo. Del negocio, las filas de «Por resolver» de
+  RF-TAL-58, con su orden y sacadas de la misma cuenta. De quien busca trabajo, las
+  entrevistas propuestas que todavía puede responder (RF-TAL-09), la más cercana
+  primero. Siguen ahí hasta que se hagan.
+- **Lo que cambió:** las noticias de los últimos días, la más nueva primero. De quien
+  busca trabajo: cada respuesta del negocio (me interesa, para la próxima, esta vez no),
+  la entrevista que le cancelaron, el último mensaje si es del negocio, y el aviso que
+  terminó sin responderle. Del negocio: la entrevista que una persona aceptó o canceló,
+  el aviso que el equipo aprobó y lo que el equipo decidió del nombre o la frase de su
+  ficha (RF-TAL-54). Lo que cancela una respuesta no se dice dos veces.
+
+El número de la campana suma las filas de Por hacer y las de Lo que cambió posteriores
+a la última vez que esa cuenta abrió Novedades de ese lado; más de nueve se dice «9+».
+Abrirla guarda solo esa fecha, una por cuenta como persona y una por cuenta en cada
+negocio. Ninguna página espera el número, y si no llega no se dice que no hay nada.
+
+Los dos lados de una cuenta no se juntan (RF-TAL-59): la campana de uno no cuenta, dice
+ni insinúa nada del otro, y tampoco de otro negocio. Cada integrante ve lo de los
+locales donde publica o revisa (RF-TAL-18). El primer nombre sale con las condiciones
+de RF-TAL-10; si no, «Una persona». Contar y mirar no gastan lecturas ni anotan vistas.
+Lo retirado, bloqueado u olvidado no sale ni cuenta, y una conversación silenciada no
+avisa.
+
+**De fábrica.** Lo que cambió muestra 30 días: es una política con fecha. Cada lista
+trae 20 filas por vez.
+
+**Casos que cubre su prueba:**
+
+- Dada una persona con una entrevista por responder y una respuesta nueva, entonces su
+  campana dice 2; cuando abre Novedades y sale, dice 1; cuando acepta la entrevista, no
+  dice nada.
+- Dada una entrevista propuesta cuya hora pasó o cuyo proceso está detenido, entonces no
+  sale ni cuenta.
+- Dado un negocio con personas que esperan en dos avisos, entonces Por hacer tiene las
+  mismas filas que Inicio, en el mismo orden; cuando responde a las de uno, esa fila no
+  está en ninguna de las dos.
+- Dada una noticia que llega después de leer la lista y antes de guardar la visita,
+  entonces sigue sin ver.
+- Dada una dueña que abre Novedades, entonces el número del encargado no cambia.
+- Dada una cuenta con negocio que también postuló, entonces la campana del negocio no
+  cuenta ni dice nada de sus postulaciones, ni la de quien busca trabajo algo del
+  negocio; abrir una no toca la otra.
+- Dado un encargado de un local, entonces no recibe nada de otro local; dado quien solo
+  publica, nada de personas ni entrevistas; dado quien solo revisa, nada de avisos por
+  corregir o por vencer.
+- Dada una persona que aceptó su entrevista, entonces el negocio que la abrió lee su
+  primer nombre; quien es esa misma persona, «Una persona».
+- Dada una persona que se retira, bloquea al negocio o pide que la olviden, entonces nada
+  suyo sale ni cuenta en la campana del negocio.
+- Dada una conversación silenciada o un negocio bloqueado, entonces su mensaje no avisa.
+- Dada una entrevista cancelada al responder «esta vez no», entonces sale una sola fila.
+- Dada una noticia de hace más de 30 días, entonces no sale ni cuenta.
+- Dada una persona que pide que la olviden, entonces no queda cuándo abrió Novedades.
+- Dado un número mayor que nueve, entonces dice «9+», y el lector de pantalla también
+  sabe que hay más de nueve.
+- Dado que el número no llega, entonces la página se ve igual y la campana no dice que no
+  hay nada.
+- Dado que no hay nada, entonces Novedades dice que está todo al día; si no carga, lo dice
+  y deja reintentar.
+- Dado que abre Novedades, entonces el cupo de lecturas no baja ni se anota una vista.
+
+(Escrito el 30-dic-2026 con R56, desde la maqueta de `prototipos/talento/`.)
