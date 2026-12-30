@@ -29,7 +29,7 @@ export const inicioDelNegocio = createRoute({
     ]);
     for (const r of [negocio, inicio]) {
       if (r.ok) continue;
-      if (r.estado === 401) throw redirect({ to: "/entrar" });
+      if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar" });
       if (r.estado === 404) return sinNegocio();
       throw new Error(r.clave);
     }

@@ -62,12 +62,12 @@ test("RF-TAL-12 y EX-08: el escenario deja el aviso largo, una postulación en c
   await expect(cifras.nth(1)).toContainText(`${inicio("nuevos")}1`);
   const [primerNombre] = e.postulaciones.meInteresa.persona.name.split(" ");
   await expect(cifras.nth(2)).toContainText(
-    new RegExp(`1\\d{2}/\\d{2}/\\d{4}, 10:30, ${primerNombre}$`),
+    new RegExp(`1La próxima: \\d{2}/\\d{2}/\\d{4}, 10:30, ${primerNombre}$`),
   );
   await expect(cosas).toHaveCount(2);
   await expect(cosas.nth(0)).toContainText(inicio("esperan.una"));
   await expect(cosas.nth(1)).toContainText(inicio("escribieron.una"));
-  await expect(page.getByText(inicio("postularon.varias", { n: "4" }))).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(`4${inicio("postularon.varias")}`);
 
   // RF-TAL-51: el enlace que da Mis avisos abre ese aviso a quien no tiene cuenta.
   await page.goto("/avisos");
@@ -108,4 +108,10 @@ test("RF-TAL-12 y EX-08: el escenario deja el aviso largo, una postulación en c
   await expect(cifras.nth(1)).toContainText(`${inicio("nuevos")}0`);
   await expect(cosas).toHaveCount(1);
   await expect(cosas).toContainText(inicio("escribieron.una"));
+
+  // El botón de «Su negocio», en Mi cuenta, también llega a Inicio (RF-TAL-58).
+  await page.goto("/cuenta");
+  await expect(
+    page.getByRole("link", { name: texto("talento.cuenta.ir_a_inicio"), exact: true }),
+  ).toHaveAttribute("href", "/negocio/inicio");
 });

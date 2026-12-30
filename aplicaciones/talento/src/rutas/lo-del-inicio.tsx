@@ -7,12 +7,13 @@ import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos/negocio";
 import {
   Accesos,
-  Apartado,
   BandaDeCifras,
+  Cifra,
   type CifraDeLaBanda,
   DosColumnas,
   Encabezado,
   IconoAlerta,
+  IconoBandeja,
   IconoCorrecto,
   IconoMaletin,
   IconoMas,
@@ -22,8 +23,10 @@ import {
   ListaDeTareas,
   Parrafo,
   Pastilla,
+  Pila,
   type TareaPorHacer,
   Tarjeta,
+  Titulo,
   Vacio,
 } from "@coddvisor/ui-web";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
@@ -31,8 +34,6 @@ import { diasDesde, fecha, momento, numero } from "../formato.ts";
 import { zonaDelDia } from "../pais.ts";
 import { claveSegunCantidad } from "../plural.ts";
 import { horasDelSaludo, saludo } from "../saludo.ts";
-
-const CLAVE = "talento.inicio_del_negocio";
 
 export interface LoCargadoDelInicio {
   /** El nombre de la cuenta. */
@@ -44,13 +45,13 @@ export interface LoCargadoDelInicio {
 }
 
 /** Una frase que cambia con la cantidad: «1 persona…» o «{n} personas…». */
-const segun = (n: number, cual: string, datos: Readonly<Record<string, string>> = {}): string =>
-  texto(claveSegunCantidad(n, { una: `${CLAVE}.${cual}.una`, varias: `${CLAVE}.${cual}.varias` }), {
-    n: numero(n),
-    ...datos,
-  });
+const segun = (n: number, una: string, varias: string): string =>
+  texto(claveSegunCantidad(n, { una, varias }), { n: numero(n) });
 
-/** Las postulaciones de un aviso o, si ninguno se publicó, Mis avisos. */
+/**
+ * Las postulaciones de un aviso o, si ninguno se publicó, Mis avisos. «Revisar postulantes» va directo al aviso que
+ * eligió el servidor, con el mismo orden que usa «Postulantes» del menú: pasar por esa página costaría otro pedido.
+ */
 const aPostulantes = (id: string | null): string =>
   id === null ? "/avisos" : `/avisos/${id}/postulaciones`;
 
@@ -58,17 +59,26 @@ type PorResolver = InicioDelNegocio["porResolver"]["filas"][number];
 
 /** Hasta cuándo conviene responder; o, si esos días ya pasaron, desde cuándo espera la primera (RF-TAL-15). */
 function plazo(f: PorResolver & { tipo: "esperan" }): string {
+  const { puesto } = f;
   if (f.hasta === null) {
-    const cual = claveSegunCantidad(f.cuantas, { una: "una", varias: "varias" });
-    const deUnDia = claveSegunCantidad(f.dias, { una: "_un_dia", varias: "" });
-    return texto(`${CLAVE}.espera_desde.${cual}${deUnDia}`, {
-      puesto: f.puesto,
-      ...(deUnDia ? {} : { dias: numero(f.dias) }),
-    });
+    const sola = claveSegunCantidad(f.cuantas, { una: "una", varias: "varias" }) === "una";
+    if (claveSegunCantidad(f.dias, { una: "una", varias: "varias" }) === "una")
+      return texto(
+        sola
+          ? "talento.inicio_del_negocio.espera_desde.una_un_dia"
+          : "talento.inicio_del_negocio.espera_desde.varias_un_dia",
+        { puesto },
+      );
+    return texto(
+      sola
+        ? "talento.inicio_del_negocio.espera_desde.una"
+        : "talento.inicio_del_negocio.espera_desde.varias",
+      { puesto, dias: numero(f.dias) },
+    );
   }
   if (diasDesde(f.hasta, f.zonaHoraria) === 0)
-    return texto(`${CLAVE}.responda_hoy`, { puesto: f.puesto });
-  return texto(`${CLAVE}.responda_hasta`, {
+    return texto("talento.inicio_del_negocio.responda_hoy", { puesto: f.puesto });
+  return texto("talento.inicio_del_negocio.responda_hasta", {
     puesto: f.puesto,
     fecha: fecha(f.hasta, f.zonaHoraria),
   });
@@ -76,50 +86,63 @@ function plazo(f: PorResolver & { tipo: "esperan" }): string {
 
 /** Cuándo vence, contado por el calendario de su local (RF-TAL-51). */
 function vence({ puesto, diasParaVencer: n }: PorResolver & { tipo: "por_vencer" }): string {
-  if (n === 0) return texto(`${CLAVE}.vence_hoy`, { puesto });
-  if (n === 1) return texto(`${CLAVE}.vence_manana`, { puesto });
-  return texto(`${CLAVE}.vence_en`, { puesto, n: numero(n) });
+  if (n === 0) return texto("talento.inicio_del_negocio.vence_hoy", { puesto });
+  if (n === 1) return texto("talento.inicio_del_negocio.vence_manana", { puesto });
+  return texto("talento.inicio_del_negocio.vence_en", { puesto, n: numero(n) });
 }
 
 /** Qué pasa, su detalle, su ícono y a dónde lleva su botón. */
 function loQuePasa(f: PorResolver) {
-  const alAviso = { boton: "abrir_aviso", href: `/avisos/${f.avisoId}`, apura: true };
+  const alAviso = {
+    boton: "talento.inicio_del_negocio.abrir_aviso",
+    href: `/avisos/${f.avisoId}`,
+    apura: true,
+  };
   switch (f.tipo) {
     case "pausado":
       return {
         ...alAviso,
         icono: <IconoAlerta />,
-        titulo: texto(`${CLAVE}.pausado`, { puesto: f.puesto }),
-        detalle: texto("talento.avisos.pausado_texto"),
+        titulo: texto("talento.inicio_del_negocio.pausado", { puesto: f.puesto }),
+        detalle: texto("talento.inicio_del_negocio.pausado_texto"),
       };
     case "no_publicado": {
       const motivo = `talento.motivos_del_equipo.${f.motivo}`;
       return {
         ...alAviso,
         icono: <IconoAlerta />,
-        titulo: texto(`${CLAVE}.no_publicado`, { puesto: f.puesto }),
+        titulo: texto("talento.inicio_del_negocio.no_publicado", { puesto: f.puesto }),
         detalle:
           f.motivo !== null && existe(motivo)
-            ? texto("talento.avisos.rechazado_texto", { motivo: texto(motivo) })
-            : texto(`${CLAVE}.no_publicado_sin_motivo`),
+            ? texto("talento.inicio_del_negocio.no_publicado_texto", { motivo: texto(motivo) })
+            : texto("talento.inicio_del_negocio.no_publicado_sin_motivo"),
       };
     }
     case "esperan":
       return {
-        boton: "responder",
+        boton: "talento.inicio_del_negocio.responder",
         href: aPostulantes(f.avisoId),
         apura: true,
-        icono: <IconoUsuarios />,
-        titulo: segun(f.cuantas, "esperan"),
+        icono: <IconoBandeja />,
+        titulo: segun(
+          f.cuantas,
+          "talento.inicio_del_negocio.esperan.una",
+          "talento.inicio_del_negocio.esperan.varias",
+        ),
         detalle: plazo(f),
       };
     case "escribieron":
       return {
-        boton: "contestar",
+        // La lista no dice todavía quién escribió: el botón promete solo lo que abre.
+        boton: "talento.inicio_del_negocio.responder",
         href: aPostulantes(f.avisoId),
         apura: false,
         icono: <IconoMensaje />,
-        titulo: segun(f.cuantas, "escribieron"),
+        titulo: segun(
+          f.cuantas,
+          "talento.inicio_del_negocio.escribieron.una",
+          "talento.inicio_del_negocio.escribieron.varias",
+        ),
         detalle: f.puesto,
       };
     case "por_vencer":
@@ -140,7 +163,7 @@ function tareaDe(f: PorResolver, locales: MiNegocio["locales"]): TareaPorHacer {
     detalles: [t.detalle, local].filter((d): d is string => typeof d === "string"),
     accion: (
       <BotonALaPagina to={t.href} intent="secundario">
-        {texto(`${CLAVE}.${t.boton}`)}
+        {texto(t.boton)}
       </BotonALaPagina>
     ),
   };
@@ -151,9 +174,13 @@ function cifrasDe({ avisos, revisa }: InicioDelNegocio): CifraDeLaBanda[] {
   if (avisos)
     cifras.push({
       id: "abiertos",
-      rotulo: texto(`${CLAVE}.abiertos`),
+      rotulo: texto("talento.inicio_del_negocio.abiertos"),
       valor: numero(avisos.abiertos),
-      nota: <EnlaceALaPagina to="/avisos">{texto(`${CLAVE}.ver_avisos`)}</EnlaceALaPagina>,
+      nota: (
+        <EnlaceALaPagina to="/avisos">
+          {texto("talento.inicio_del_negocio.ver_avisos")}
+        </EnlaceALaPagina>
+      ),
     });
   if (revisa) {
     const { esperan, entrevistas } = revisa;
@@ -162,24 +189,34 @@ function cifrasDe({ avisos, revisa }: InicioDelNegocio): CifraDeLaBanda[] {
     cifras.push(
       {
         id: "nuevos",
-        rotulo: texto(`${CLAVE}.nuevos`),
+        rotulo: texto("talento.inicio_del_negocio.nuevos"),
         valor: numero(esperan),
-        nota: (
-          <Pastilla tono={esperan > 0 ? "aviso" : "correcto"} forma="texto">
-            {texto(`${CLAVE}.${esperan > 0 ? "por_responder" : "todo_respondido"}`)}
-          </Pastilla>
-        ),
+        nota:
+          esperan > 0 ? (
+            <Pastilla tono="aviso" forma="texto">
+              {texto("talento.inicio_del_negocio.por_responder")}
+            </Pastilla>
+          ) : (
+            texto("talento.inicio_del_negocio.sin_nuevos")
+          ),
       },
       {
         id: "entrevistas",
-        rotulo: segun(entrevistas.dias, "entrevistas"),
+        rotulo: segun(
+          entrevistas.dias,
+          "talento.inicio_del_negocio.entrevistas.una",
+          "talento.inicio_del_negocio.entrevistas.varias",
+        ),
         valor: numero(entrevistas.cuantas),
         nota:
           cuando === null
-            ? texto(`${CLAVE}.sin_entrevistas`)
+            ? texto("talento.inicio_del_negocio.sin_entrevistas")
             : proxima?.primerNombre
-              ? texto(`${CLAVE}.proxima`, { cuando, nombre: proxima.primerNombre })
-              : cuando,
+              ? texto("talento.inicio_del_negocio.proxima", {
+                  cuando,
+                  nombre: proxima.primerNombre,
+                })
+              : texto("talento.inicio_del_negocio.proxima_sin_nombre", { cuando }),
       },
     );
   }
@@ -190,32 +227,55 @@ function PorResolverAhora({ negocio, inicio }: Pick<LoCargadoDelInicio, "negocio
   const { filas, total } = inicio.porResolver;
   const faltan = total - filas.length;
   return (
-    <Apartado titulo={texto(`${CLAVE}.por_resolver`)}>
+    <Pila>
+      <Titulo nivel={2}>{texto("talento.inicio_del_negocio.por_resolver")}</Titulo>
       {filas.length > 0 ? (
         <ListaDeTareas
-          nombre={texto(`${CLAVE}.por_resolver`)}
+          nombre={texto("talento.inicio_del_negocio.por_resolver")}
           tareas={filas.map((f) => tareaDe(f, negocio.locales))}
         />
       ) : (
-        <Vacio nivel={2} icono={<IconoCorrecto />} titulo={texto(`${CLAVE}.nada_por_resolver`)} />
+        <Vacio
+          nivel={3}
+          icono={<IconoCorrecto />}
+          titulo={texto("talento.inicio_del_negocio.nada_por_resolver")}
+        />
       )}
       {faltan > 0 ? (
         <Parrafo>
-          <EnlaceALaPagina to="/avisos">{segun(faltan, "hay_mas")}</EnlaceALaPagina>
+          <EnlaceALaPagina to="/avisos">
+            {segun(
+              faltan,
+              "talento.inicio_del_negocio.hay_mas.una",
+              "talento.inicio_del_negocio.hay_mas.varias",
+            )}
+          </EnlaceALaPagina>
         </Parrafo>
       ) : null}
-    </Apartado>
+    </Pila>
   );
 }
 
 /** Sin nada que contar: quien publica aprende a empezar; a quien no, se le dice qué verá aquí (EX-14). */
-function SinNadaQueContar({ publica, avisos }: { publica: boolean; avisos: boolean }) {
-  if (!avisos)
+function SinNadaQueContar({ publica, inicio }: Pick<LoCargadoDelInicio, "publica" | "inicio">) {
+  if (inicio.avisos === null && (publica || inicio.revisa))
+    return (
+      <Vacio
+        icono={<IconoMaletin />}
+        titulo={texto("talento.inicio_del_negocio.sin_locales_titulo")}
+        detalle={texto("talento.inicio_del_negocio.sin_locales_texto")}
+      >
+        <BotonALaPagina to="/negocio" intent="secundario" ancho="completo">
+          {texto("talento.negocio.titulo")}
+        </BotonALaPagina>
+      </Vacio>
+    );
+  if (inicio.avisos === null)
     return (
       <Vacio
         icono={<IconoUsuarios />}
-        titulo={texto(`${CLAVE}.sin_papel_titulo`)}
-        detalle={texto(`${CLAVE}.sin_papel_texto`)}
+        titulo={texto("talento.inicio_del_negocio.sin_papel_titulo")}
+        detalle={texto("talento.inicio_del_negocio.sin_papel_texto")}
       >
         <BotonALaPagina to="/negocio" intent="secundario" ancho="completo">
           {texto("talento.negocio.titulo")}
@@ -225,8 +285,16 @@ function SinNadaQueContar({ publica, avisos }: { publica: boolean; avisos: boole
   return (
     <Vacio
       icono={<IconoMaletin />}
-      titulo={texto(publica ? `${CLAVE}.sin_avisos_titulo` : "talento.avisos.vacio_titulo")}
-      detalle={texto(`${CLAVE}.${publica ? "sin_avisos_texto" : "sin_avisos_sin_publicar"}`)}
+      titulo={texto(
+        publica ? "talento.inicio_del_negocio.sin_avisos_titulo" : "talento.avisos.vacio_titulo",
+      )}
+      detalle={texto(
+        !publica
+          ? "talento.inicio_del_negocio.sin_avisos_sin_publicar"
+          : inicio.revisa
+            ? "talento.inicio_del_negocio.sin_avisos_texto"
+            : "talento.inicio_del_negocio.sin_avisos_solo_publica",
+      )}
     >
       {publica ? (
         <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
@@ -248,18 +316,18 @@ export function LoDelInicio({ nombre, negocio, publica, inicio }: LoCargadoDelIn
   return (
     <>
       <Encabezado
-        titulo={texto(`${CLAVE}.titulo`)}
+        titulo={texto("talento.inicio_del_negocio.titulo")}
         pregunta={saludo({ nombre, zona, horas: horasDelSaludo() })}
         bajada={
           distrito
-            ? texto(`${CLAVE}.donde_y_cuando_con_distrito`, { ...hoy, distrito })
-            : texto(`${CLAVE}.donde_y_cuando`, hoy)
+            ? texto("talento.inicio_del_negocio.donde_y_cuando_con_distrito", { ...hoy, distrito })
+            : texto("talento.inicio_del_negocio.donde_y_cuando", hoy)
         }
       />
       {avisos?.hay ? (
         <>
           <Accesos
-            nombre={texto(`${CLAVE}.accesos`)}
+            nombre={texto("talento.inicio_del_negocio.accesos")}
             principal={
               publica
                 ? {
@@ -275,25 +343,44 @@ export function LoDelInicio({ nombre, negocio, publica, inicio }: LoCargadoDelIn
                 ? [
                     {
                       id: "revisar",
-                      titulo: texto(`${CLAVE}.revisar`),
+                      titulo: texto("talento.inicio_del_negocio.revisar"),
                       detalle:
                         revisa.esperan > 0
-                          ? segun(revisa.esperan, "esperan_respuesta")
-                          : texto(`${CLAVE}.al_dia`),
+                          ? segun(
+                              revisa.esperan,
+                              "talento.inicio_del_negocio.esperan_respuesta.una",
+                              "talento.inicio_del_negocio.esperan_respuesta.varias",
+                            )
+                          : // Si queda algo por resolver, no se dice que está al día.
+                            inicio.porResolver.total > 0
+                            ? undefined
+                            : texto("talento.inicio_del_negocio.al_dia"),
                       href: aPostulantes(revisa.avisoQueLleva),
-                      icono: <IconoUsuarios />,
+                      icono: <IconoBandeja />,
                     },
                   ]
                 : []
             }
           />
-          <BandaDeCifras nombre={texto(`${CLAVE}.cifras`)} cifras={cifrasDe(inicio)} />
+          <BandaDeCifras
+            nombre={texto("talento.inicio_del_negocio.cifras")}
+            cifras={cifrasDe(inicio)}
+          />
           {postularon > 0 ? (
             <DosColumnas
-              nombreDelLado={texto(`${CLAVE}.lograron`)}
+              nombreDelLado={texto("talento.inicio_del_negocio.lograron")}
               lado={
-                <Tarjeta titulo={texto(`${CLAVE}.lograron`)}>
-                  <Parrafo>{segun(postularon, "postularon")}</Parrafo>
+                <Tarjeta titulo={texto("talento.inicio_del_negocio.lograron")}>
+                  <Cifra
+                    tamano="mediana"
+                    numero={numero(postularon)}
+                    unidad={texto(
+                      claveSegunCantidad(postularon, {
+                        una: "talento.inicio_del_negocio.postularon.una",
+                        varias: "talento.inicio_del_negocio.postularon.varias",
+                      }),
+                    )}
+                  />
                 </Tarjeta>
               }
             >
@@ -304,7 +391,16 @@ export function LoDelInicio({ nombre, negocio, publica, inicio }: LoCargadoDelIn
           )}
         </>
       ) : (
-        <SinNadaQueContar publica={publica} avisos={avisos !== null} />
+        <>
+          {/* Una entrevista ya acordada se dice siempre, también si su aviso ya no se cuenta. */}
+          {revisa && revisa.entrevistas.cuantas > 0 ? (
+            <BandaDeCifras
+              nombre={texto("talento.inicio_del_negocio.cifras")}
+              cifras={cifrasDe(inicio)}
+            />
+          ) : null}
+          <SinNadaQueContar publica={publica} inicio={inicio} />
+        </>
       )}
     </>
   );

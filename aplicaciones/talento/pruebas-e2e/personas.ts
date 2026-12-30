@@ -34,6 +34,10 @@ export const PERSONAS = {
     nombre: "Rosa de Prueba",
   },
   quienSoloPublica: { correo: "quien-solo-publica@example.com", nombre: "Rosa de Prueba" },
+  duenaDelInicioConLetraGrande: {
+    correo: "duena-del-inicio-con-letra-grande@example.com",
+    nombre: "Rosa de Prueba",
+  },
   duenaDelInicioAlDia: { correo: "duena-del-inicio-al-dia@example.com", nombre: "Rosa de Prueba" },
   duenaDelInicioSinRed: {
     correo: "duena-del-inicio-sin-red@example.com",

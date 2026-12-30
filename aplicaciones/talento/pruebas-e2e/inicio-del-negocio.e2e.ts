@@ -79,6 +79,11 @@ const LLENO: InicioDelNegocio = {
     total: 4,
   },
 };
+/** A quien solo revisa no le llega lo que vence: eso es de quien publica. */
+const SOLO_REVISA: InicioDelNegocio = {
+  ...LLENO,
+  porResolver: { filas: LLENO.porResolver.filas.slice(0, 3), total: 3 },
+};
 const PUBLICA = "talento.publicar_avisos";
 const REVISA = "talento.revisar_postulantes";
 
@@ -138,13 +143,13 @@ test("RF-TAL-58, EX-07, EX-15, EX-19, EX-31: la dueña lee qué le falta hacer, 
   await expect(lista(page, "cifras")).toHaveText([
     "Avisos abiertos2Ver avisos",
     "Postulantes nuevos6Por responder",
-    "Entrevistas, próximos 7 días130/12/2026, 15:40, Ana",
+    "Entrevistas, próximos 7 días1La próxima: 30/12/2026, 15:40, Ana",
   ]);
   const cosas = lista(page, "por_resolver");
   await expect(cosas).toHaveText([
     "2 personas esperan su respuestaLimpieza del local. Responda hasta el 01/01/2027.Revisar",
     "4 personas esperan su respuestaAyudante de panadería. La primera espera desde hace más de 10 días.Revisar",
-    "1 persona le escribióAyudante de panaderíaContestar",
+    "1 persona le escribióAyudante de panaderíaRevisar",
     "Caja: vence mañanaAbrir el aviso",
   ]);
   const lleva = await cosas
@@ -156,7 +161,10 @@ test("RF-TAL-58, EX-07, EX-15, EX-19, EX-31: la dueña lee qué le falta hacer, 
     `/avisos/${dos}/postulaciones`,
     `/avisos/${tres}`,
   ]);
-  await expect(page.getByText("24 personas postularon")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: t("lograron") })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: t("lograron") })).toContainText(
+    `24${t("postularon.varias")}`,
+  );
   // Con cuatro de cuatro a la vista, no dice que haya más.
   await expect(page.getByText(/^Hay /)).toHaveCount(0);
   // El menú marca una sola fila: Inicio, la primera.
@@ -222,7 +230,7 @@ test("RF-TAL-58: lo que frena un aviso va con su motivo, dice cuántas cosas má
   await expect(page.getByText("Panadería Trigo Dorado. Hoy es 28/12/2026.")).toBeVisible();
   const cosas = lista(page, "por_resolver");
   await expect(cosas.nth(0)).toContainText("Limpieza del local: está pausado");
-  await expect(cosas.nth(0)).toContainText(deLaWeb("talento.avisos.pausado_texto"));
+  await expect(cosas.nth(0)).toContainText(t("pausado_texto"));
   await expect(cosas.nth(1)).toContainText("Ayudante de panadería: no se publicó");
   await expect(cosas.nth(1)).toContainText(deLaWeb("talento.motivos_del_equipo.no_es_un_trabajo"));
   await expect(cosas.nth(2)).toContainText(t("no_publicado_sin_motivo"));
@@ -256,10 +264,11 @@ test("RF-TAL-58, RF-TAL-18: quien solo publica no ve números de personas, y qui
     r.fulfill({ json: { permisos: [{ codigo: REVISA, locales: null }] } }),
   );
   await page.unroute("**/api/talento/negocio/inicio");
-  await page.route("**/api/talento/negocio/inicio", (r) => r.fulfill({ json: LLENO }));
+  await page.route("**/api/talento/negocio/inicio", (r) => r.fulfill({ json: SOLO_REVISA }));
   await page.reload();
   await expect(lista(page, "accesos")).toHaveText(["Revisar postulantes 6 esperan respuesta"]);
   await expect(lista(page, "cifras")).toHaveCount(3);
+  await expect(lista(page, "por_resolver")).toHaveCount(3);
   await expect(page.locator('a[href="/avisos/nuevo"]')).toHaveCount(0);
 });
 
@@ -280,7 +289,7 @@ test("RF-TAL-58, EX-14: sin pendientes lee que está al día; sin avisos, cómo 
   await expect(page.getByRole("heading", { name: t("nada_por_resolver") })).toBeVisible();
   await expect(lista(page, "accesos").nth(1)).toHaveText("Revisar postulantes Está al día");
   await expect(lista(page, "accesos").nth(1).getByRole("link")).toHaveAttribute("href", "/avisos");
-  await expect(lista(page, "cifras").nth(1)).toHaveText("Postulantes nuevos0Al día");
+  await expect(lista(page, "cifras").nth(1)).toHaveText("Postulantes nuevos0Ninguno");
   await expect(lista(page, "cifras").nth(2)).toContainText("Ninguna");
   // Nadie postuló: no se dice que lograron cero.
   await expect(page.getByText(t("lograron"))).toHaveCount(0);
@@ -299,8 +308,45 @@ test("RF-TAL-58, EX-14: sin pendientes lee que está al día; sin avisos, cómo 
   await revisar(page, "Inicio sin avisos");
 
   // Quien no publica ni revisa tampoco lee un cero: se le dice por qué no hay nada.
+  await page.unroute("**/api/negocio/permisos");
+  await page.route("**/api/negocio/permisos", (r) => r.fulfill({ json: { permisos: [] } }));
   await responde({ ...alDia, avisos: null, revisa: null });
   await expect(page.getByRole("heading", { name: t("sin_papel_titulo") })).toBeVisible();
+});
+
+test("RF-TAL-58, EX-18: con la letra grande, en un celular angosto, ninguna palabra ni número se parte", async ({
+  page,
+}) => {
+  await abrirInicio(page, "duenaDelInicioConLetraGrande", LLENO);
+  for (const width of [320, 360, 375])
+    for (const letra of [16, 20, 24]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((px) => {
+        document.documentElement.style.fontSize = `${px}px`;
+      }, letra);
+      const partidas = await page.evaluate(
+        (nombres) =>
+          nombres.flatMap((nombre) => {
+            const lista = document.querySelector(`ul[aria-label="${nombre}"]`);
+            if (!lista) return [`falta ${nombre}`];
+            const paso = document.createTreeWalker(lista, NodeFilter.SHOW_TEXT);
+            const malas: string[] = [];
+            while (paso.nextNode()) {
+              const nodo = paso.currentNode;
+              for (const p of (nodo.textContent ?? "").matchAll(/\S+/g)) {
+                const r = document.createRange();
+                r.setStart(nodo, p.index);
+                r.setEnd(nodo, p.index + p[0].length);
+                if (new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size > 1)
+                  malas.push(p[0]);
+              }
+            }
+            return malas;
+          }),
+        [t("accesos"), t("cifras")],
+      );
+      expect(partidas, `a ${width} px con letra ${letra}`).toEqual([]);
+    }
 });
 
 test("RF-TAL-58, EX-04: si no carga, lo dice sin ninguna cifra y deja reintentar", async ({

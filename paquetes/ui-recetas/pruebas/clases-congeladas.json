@@ -4,6 +4,7 @@
     "00b724d88c28": "flex flex-col gap-6 min-w-0 tablet:gap-6",
     "00fccda74cfe": "[&>input]:cursor-not-allowed cursor-not-allowed opacity-(--opacity-disabled)",
     "0117afb3aa30": "basis-full min-w-0",
+    "01c7b5bfb0f1": "[&>*]:basis-32 [&>*]:grow [&>:first-child:nth-last-child(odd)]:basis-full flex flex-wrap gap-3 list-none m-0 p-0 tablet:[&>:first-child:nth-last-child(odd)]:basis-32",
     "01ca14c5001e": "flex gap-4 items-baseline justify-between pt-6 px-6",
     "02d407f618d0": "[&>input]:flex-1 [&>input]:min-w-0 flex items-stretch",
     "02f3591865f4": "text-foreground text-small",
@@ -158,7 +159,6 @@
     "3f1ab4701a0a": "focus:outline-(length:--focus-ring-width) focus:outline-offset-(--focus-ring-offset) focus:outline-ring focus:outline-solid font-medium font-sans rounded-control text-balance text-foreground text-h1 tracking-title wrap-break-word",
     "3f9e816f30f8": "basis-32 flex-1 text-muted-foreground text-small",
     "401167f43123": "desktop:col-start-2 desktop:row-span-2 desktop:row-start-1 desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:hidden min-w-0",
-    "406f288127a9": "[&>:last-child:nth-child(odd)]:col-span-2 bg-border border border-border desktop:[&>:last-child:nth-child(odd)]:col-auto desktop:auto-cols-[minmax(0,1fr)] desktop:grid-cols-none desktop:grid-flow-col gap-px grid grid-cols-2 list-none m-0 overflow-hidden p-0 rounded-card",
     "4084420f5191": "border-l border-muted-foreground h-icon-md hidden self-center tablet:block",
     "40930ea134c3": "dark:hidden h-icon-md w-auto",
     "40b417bb6054": "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap align-bottom border-b border-border font-medium hidden px-1 py-3 tablet:table-cell text-center text-label text-muted-foreground w-1/4",
@@ -451,6 +451,7 @@
     "c4c00013b0a3": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-foreground text-small",
     "c51f93259c73": "font-medium leading-[1.1] text-[5cqw]",
     "c522bbc5936b": "flex flex-col gap-[1cqw]",
+    "c5d988660fb1": "[&>*]:basis-32 [&>*]:grow bg-border border border-border flex flex-wrap gap-px list-none m-0 overflow-hidden p-0 rounded-card",
     "c6859b30de28": "font-regular text-muted-foreground text-small",
     "c71eed0d0f3e": "bg-card border border-border-control border-error flex flex-1 font-bold font-mono group-focus-within/codigo:border-ring group-focus-within/codigo:outline-(length:--focus-ring-width) group-focus-within/codigo:outline-ring group-focus-within/codigo:outline-solid h-16 items-center justify-center min-w-0 ml-3 rounded-control text-foreground text-h2",
     "c725723a9f27": "flex gap-2 items-start text-error text-small",
@@ -516,7 +517,6 @@
     "e4cc9a761e37": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-muted-foreground text-small",
     "e5507ec223dd": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-success-surface font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-small text-success",
     "e564b4081d7a": "hidden",
-    "e5a2af10bca6": "[&>:first-child:nth-last-child(odd)]:col-span-2 desktop:[&>:first-child:nth-last-child(odd)]:col-auto desktop:auto-cols-[minmax(0,1fr)] desktop:grid-cols-none desktop:grid-flow-col gap-3 grid grid-cols-2 list-none m-0 p-0",
     "e602546585f3": "m-0 text-label text-subtle-foreground",
     "e60371e3d2ac": "leading-[1.25] text-[4cqw]",
     "e710919d2da4": "bg-foreground",
@@ -586,7 +586,7 @@
         "elemento": "e9b6a5b1e558",
         "enlace": "6cd41b8acbb0",
         "icono": "ecac9f6ab2e4",
-        "raiz": "e5a2af10bca6",
+        "raiz": "01c7b5bfb0f1",
         "titulo": "73f7afa21eb7"
       },
       "principal=false": {
@@ -596,7 +596,7 @@
         "elemento": "e9b6a5b1e558",
         "enlace": "da4fc0ac40f6",
         "icono": "acfe09b021c4",
-        "raiz": "e5a2af10bca6",
+        "raiz": "01c7b5bfb0f1",
         "titulo": "73f7afa21eb7"
       }
     },
@@ -645,7 +645,7 @@
         "cifra": "261afc5c0b68",
         "nota": "9696c4d202bc",
         "numero": "3ad4a94955ab",
-        "raiz": "406f288127a9",
+        "raiz": "c5d988660fb1",
         "rotulo": "58561819e31c"
       }
     },
@@ -7322,6 +7322,14 @@
         "titulo": "2bf96c173197"
       },
       "nivel=2": {
+        "base": "e3b0c44298fc",
+        "detalle": "331fc66aa304",
+        "icono": "40e920efa3d5",
+        "paso": "965c07aa3fc8",
+        "raiz": "f3ad79560e3a",
+        "titulo": "2b19710e79cd"
+      },
+      "nivel=3": {
         "base": "e3b0c44298fc",
         "detalle": "331fc66aa304",
         "icono": "40e920efa3d5",

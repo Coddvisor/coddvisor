@@ -8,7 +8,26 @@ import { paisDelCatalogo } from "./pais.ts";
 export const primerNombre = (nombre: string | null): string | null =>
   nombre?.trim().split(/\s+/u)[0] || null;
 
-type Momento = "dias" | "tardes" | "noches" | "sin_hora";
+/** Cada saludo, con el nombre y sin él. */
+const SALUDOS = {
+  dias: [
+    "talento.inicio_del_negocio.saludo.dias",
+    "talento.inicio_del_negocio.saludo.dias_sin_nombre",
+  ],
+  tardes: [
+    "talento.inicio_del_negocio.saludo.tardes",
+    "talento.inicio_del_negocio.saludo.tardes_sin_nombre",
+  ],
+  noches: [
+    "talento.inicio_del_negocio.saludo.noches",
+    "talento.inicio_del_negocio.saludo.noches_sin_nombre",
+  ],
+  sin_hora: [
+    "talento.inicio_del_negocio.saludo.sin_hora",
+    "talento.inicio_del_negocio.saludo.sin_hora_sin_nombre",
+  ],
+} as const;
+type Momento = keyof typeof SALUDOS;
 
 function momentoDelDia(horas: FormatoDePais["saludo"], zona: string, ahora: Date): Momento {
   if (!horas) return "sin_hora";
@@ -34,11 +53,9 @@ export function saludo({
   readonly ahora?: Date;
   readonly horas: FormatoDePais["saludo"];
 }): string {
-  const momento = momentoDelDia(horas, zona, ahora);
+  const [conNombre, sinNombre] = SALUDOS[momentoDelDia(horas, zona, ahora)];
   const primero = primerNombre(nombre);
-  return primero
-    ? texto(`talento.inicio_del_negocio.saludo.${momento}`, { nombre: primero })
-    : texto(`talento.inicio_del_negocio.saludo.${momento}_sin_nombre`);
+  return primero ? texto(conNombre, { nombre: primero }) : texto(sinNombre);
 }
 
 /** Las horas del saludo en el país del catálogo. */
