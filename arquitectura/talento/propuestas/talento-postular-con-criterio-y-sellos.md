@@ -374,6 +374,10 @@ Fiestas Patrias. Es la relación más valiosa de un negocio de temporada.
   con un toque.
 - **«Llamar a mi gente»** la invita a una opción sin publicar, sin gastar
   publicación ni cupo. Si no alcanzan, el aviso se publica con un toque.
+  (Cambio del 30-dic-2026, R57, decidido por FA: llama a un aviso ya publicado,
+  que gasta su publicación y no el cupo de la persona. Así ella ve el sueldo
+  antes de responder. Se guarda también a quien recibió «Para la próxima»: la
+  lista de reserva y esta son una sola.)
 - Salir es un toque, en cualquier momento.
 - Cada vuelta suma al número que manda.
 
