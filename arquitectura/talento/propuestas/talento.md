@@ -2864,6 +2864,22 @@ y decidió:
 
 El plan: `../rondas/r54-contratados-y-cifras/`.
 
+## Lo que se decidió el 30 de diciembre de 2026: cómo responde el negocio (R58)
+
+FA comparó lo publicado con la maqueta, pidió las señales de confianza que faltan y
+decidió:
+
+1. **La cifra se muestra alta o baja,** desde 5 personas. Se descartó mostrar solo las
+   buenas, que esconde a quien no responde.
+2. **De un RUC de persona sale solo «Responde rápido»,** sin porcentaje ni días: la
+   cifra permitiría unir sus avisos y es un dato personal.
+3. **Cerrar el aviso sin contestar cuenta como sin respuesta.** Cambia lo escrito el
+   3-dic-2026.
+4. **Las valoraciones van después, en su propio plan,** cuando se sepa a quién se
+   contrató (R54), y no salen al público sin la lectura de un abogado.
+
+El plan: `../rondas/r58-responde-y-valoraciones/`.
+
 ## Lo que se decidió el 30 de diciembre de 2026: la página de los planes (R55)
 
 FA pidió la página «Planes» de la maqueta y decidió:

@@ -64,7 +64,9 @@ const h = (texto: string) => texto.replace(/[&<>"']/g, (c) => ENTIDADES[c] ?? c)
  * revisión, no como llegó: así no cuela un salto de línea ni otra dirección. */
 function segura(direccion: string): string {
   const leida = URL.canParse(direccion) ? new URL(direccion) : null;
-  if (leida?.protocol !== "https:")
+  // La de esta misma máquina también vale, para probar y programar: no sale de ella.
+  const deEstaMaquina = leida?.protocol === "http:" && leida.hostname === "localhost";
+  if (leida?.protocol !== "https:" && !deEstaMaquina)
     throw new Error("correo: una dirección tiene que ser completa y en https");
   return leida.href;
 }
