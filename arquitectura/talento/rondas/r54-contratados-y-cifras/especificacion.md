@@ -90,8 +90,9 @@ Las preguntas de la brújula (sección 20):
     «personas».
 13. **La cifra nunca dice quién miró.** Talento no guarda quién abrió el aviso,
     desde dónde ni a qué hora. Al negocio le llega un solo número, contado hasta
-    el día de ayer, y con menos de 10 dice «Menos de 10». Así, si le manda el
-    aviso solo a Ana, no puede saber si ella lo abrió.
+    el día de ayer: con menos de 10 dice «Menos de 10», y desde ahí va de 10 en 10
+    («20 o más» con 25). Así, si le manda el aviso solo a Ana, la cifra casi
+    nunca le dirá si ella lo abrió.
 14. **Se cuenta desde que esta ronda se publique.** En un aviso de antes, la
     pantalla dice desde qué día.
 15. **Por ahora las ven todos.** En la maqueta vienen con el plan Contrata
@@ -125,7 +126,7 @@ Lo que la maqueta tiene y esta ronda no trae:
 | Responder o contratar a quien nadie abrió | Primero se conoce a la persona (RF-TAL-49) |
 | «Ver planes» | Es de R55, y hoy un plan no se puede contratar |
 | Mi gente, valorar y confirmar habilidades después de contratar | R57, R58 y sus propias rondas |
-| Cuántas postularon a cada opción del aviso | No es de esta ronda: no necesita contratar ni las vistas |
+| Cuántas postularon a cada opción del aviso | La toma R41, que rehace esa pantalla |
 
 «Contrató» y «vieron» en Inicio los dibuja R51, con lo que esta ronda deja listo.
 Tampoco entran un aviso por correo (R37), la campana (R56) ni la app.
@@ -155,6 +156,9 @@ Ninguna.
 - ¿Se puede corregir «Contratar»? Sí, y la persona vuelve atrás. FA, 2026-12-29.
 - ¿Cómo se leen las vistas para que no digan quién miró? Contadas hasta ayer y, con
   menos de 10, «Menos de 10». Se descartó el número exacto al momento. FA,
+  2026-12-29.
+- ¿Y desde 10? De 10 en 10. Apareció al planear: con el número exacto, pasar de 25 a
+  26 después de mandarle el aviso a una sola persona diría que lo abrió. FA,
   2026-12-29.
 - Deducido de lo ya decidido, sin preguntar, y confirmado por FA al aprobar esta
   especificación, el 2026-12-29:

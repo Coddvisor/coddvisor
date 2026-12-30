@@ -2835,3 +2835,17 @@ maqueta, y decidió:
 3. **Quien tiene un negocio ve primero su negocio.**
 
 El plan: `../rondas/r52-menu-separado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: a quién contrató y las cifras del aviso (R54)
+
+FA comparó Talento con la maqueta `prototipos/talento/`, pidió las funciones que faltan
+y decidió:
+
+1. **Contratar es solo confirmar.** El primer día va en su propia ronda.
+2. **Se puede corregir**, y la persona vuelve a Me interesa. En la maqueta no se podía.
+3. **Las cifras las ven todos mientras un plan no se pueda contratar.** Después vuelven
+   al plan Contrata seguido (`talento-planes-y-pagos.md`).
+4. **Las vistas se dicen hasta ayer y de 10 en 10.** Se descartó el número exacto: quien
+   le manda el aviso a una sola persona sabría si lo abrió.
+
+El plan: `../rondas/r54-contratados-y-cifras/`.

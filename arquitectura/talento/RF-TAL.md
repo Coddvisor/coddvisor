@@ -3836,15 +3836,16 @@ Contar no es leer: no gasta lecturas ni anota vistas de una postulación.
 Una vista es una vez que se abrió el aviso, sin los robots, las recargas ni quien
 está del lado de un negocio. No se guarda quién fue, desde dónde, desde qué equipo ni
 a qué hora, y no pone nada en el navegador. Al negocio le llega un solo total, contado
-hasta el día de ayer, y por debajo de un mínimo dice solo que son menos. Nunca se les
-llama personas. Contar nunca frena ni rompe la página.
+hasta el día de ayer: con menos de 10 dice solo que son menos, y desde ahí se redondea
+hacia abajo, de 10 en 10, para que una persona más no cambie la cifra. La pantalla
+nunca recibe el número exacto. Nunca se les llama personas. Contar nunca frena ni rompe la página.
 
 Las vistas, cuántas le interesaron y cuánto tardó son un derecho del plan. Cuántas
 postularon y a cuántas contrató son gratis siempre.
 
 **De fábrica.** Todos los planes traen las cifras mientras un plan no se pueda
 contratar, y la pantalla lo dice; después, los que decida un administrador del
-repositorio. El mínimo para decir el número de vistas es 10, un dato con fecha. El día
+repositorio. Las vistas van de 10 en 10, un dato con fecha. El día
 es el del país.
 
 **Casos que cubre su prueba:**
@@ -3874,8 +3875,8 @@ es el del país.
   entonces deja de contar y su nombre no sale.
 - Dado un integrante de otro local, entonces no recibe ni la cuenta ni las cifras, ni
   pasando su número en el pedido; dado quien solo publica, recibe solo las vistas.
-- Dado 25 veces que se abrió un aviso ayer y 5 hoy, entonces el negocio lee 25; mañana,
-  30. Con 9 hasta ayer, lee que son menos de 10.
+- Dado 25 veces que se abrió un aviso ayer y 5 hoy, entonces el negocio lee 20 o
+  más; mañana, 30 o más. Con 9 hasta ayer, lee que son menos de 10.
 - Dado un robot, una recarga, alguien del lado de un negocio, un aviso que no existe o
   uno que ya no está a la vista, entonces no se cuenta.
 - Dado lo que se guarda y lo que se entrega de una vista, entonces no trae la cuenta, la
@@ -3888,4 +3889,5 @@ es el del país.
 - Dado un aviso sin ninguna respuesta, entonces dice que todavía no respondió, sin cero ni
   raya.
 
-(Escrito el 29-dic-2026 con R54, desde la maqueta de `prototipos/talento/`.)
+(Escrito el 29-dic-2026 con R54, desde la maqueta de `prototipos/talento/`. Aprobado
+por FA ese día.)
