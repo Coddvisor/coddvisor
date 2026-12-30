@@ -15,6 +15,7 @@
     --breakpoint-desktop: 61.25rem;
     --breakpoint-tabbar: 13.5rem;
     --breakpoint-tabbar-four: 16.5rem;
+    --breakpoint-table-short: 14rem;
     --breakpoint-tablet: 47.5rem;
     --breakpoint-wide: 75rem;
     --default-font-family: "Outfit";
@@ -48,6 +49,7 @@
     --spacing-amount-field: 3.5rem;
     --spacing-aside: 360px;
     --spacing-aside-narrow: 320px;
+    --spacing-aside-wide: 440px;
     --spacing-board-column: 11rem;
     --spacing-check: 1.25rem;
     --spacing-column: 28rem;
@@ -68,6 +70,7 @@
     --spacing-masthead: 4rem;
     --spacing-masthead-phone: 3.625rem;
     --spacing-menu: 232px;
+    --spacing-page-glow: 520px;
     --spacing-panel: 35rem;
     --spacing-radio: 1.125rem;
     --spacing-sidebar: 15.5rem;
@@ -78,6 +81,7 @@
     --spacing-table-header: 2.5rem;
     --spacing-table-row: 3rem;
     --spacing-tax-id-field: 15rem;
+    --spacing-text-beside: 10rem;
     --spacing-tile-min: 4.75rem;
     --spacing-topbar: 4.5rem;
     --spacing-touch: 3rem;
@@ -273,6 +277,7 @@
     --size-amount-field: 3.5rem;
     --size-aside: 360px;
     --size-aside-narrow: 320px;
+    --size-aside-wide: 440px;
     --size-board-column: 11rem;
     --size-check: 1.25rem;
     --size-column: 28rem;
@@ -293,6 +298,7 @@
     --size-masthead: 4rem;
     --size-masthead-phone: 3.625rem;
     --size-menu: 232px;
+    --size-page-glow: 520px;
     --size-panel: 35rem;
     --size-radio: 1.125rem;
     --size-sidebar: 15.5rem;
@@ -303,6 +309,7 @@
     --size-table-header: 2.5rem;
     --size-table-row: 3rem;
     --size-tax-id-field: 15rem;
+    --size-text-beside: 10rem;
     --size-tile-min: 4.75rem;
     --size-topbar: 4.5rem;
     --size-touch: 3rem;

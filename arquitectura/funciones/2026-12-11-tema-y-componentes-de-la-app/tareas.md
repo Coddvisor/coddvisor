@@ -3,10 +3,20 @@
 Autor: DR
 Fecha: 2026-12-15
 
-Las tareas de `plan.md`, en cuatro solicitudes y en este orden. S0 va primero
-porque la especificación pide empezar por T4 y T9. **S3 empieza cuando la S3
-de «La app arranca» (`../2026-12-11-la-app-arranca/tareas.md`, T24 a T30) esté
-en `main`**: crea `aplicaciones/movil`, que S3 necesita (plan, decisión 1).
+**Qué va ahora y qué espera** (cambio del 29-dic-2026; plan, decisión 1):
+
+- **Primera entrega, lo que usa la app de Talento:** T9 a T14, T18, T19, T24 a
+  T29, T33 a T35, T37, T39, T41 y T42. Va en una sola solicitud. De lo que
+  faltaba al escribir este cambio, el orden es T19, T28, T29, T24, T33, T34,
+  T37 y T42.
+- **Segunda entrega, lo que usa el ERP:** T20 a T23, T30 a T32, T36, T38 y
+  T40. No se empieza mientras el ERP y su app estén en pausa.
+
+Las tareas de `plan.md`, en cuatro partes. S0 va primero
+porque la especificación pide empezar por T4 y T9. S3 esperaba a la S3 de «La
+app arranca» (`../2026-12-11-la-app-arranca/tareas.md`, T24 a T30), que creó
+`aplicaciones/movil` y ya está en `main`. Donde una tarea dice «la solicitud
+S1» o «la solicitud S3», vale la entrega que la traiga (plan, decisión 1).
 Ninguna tarea toca un flujo de GitHub ni el candado. Cada tarea empieza por su
 prueba.
 
@@ -69,8 +79,6 @@ prueba.
 
 ## S3, el teléfono
 
-Empieza cuando la S3 de «La app arranca» esté en `main`.
-
 - [ ] T25 El catálogo de `pnpm-workspace.yaml` suma Uniwind, `@shopify/flash-list`, `react-native-svg`, `react-native-safe-area-context` y Reanimated en las versiones del SDK 58 y, si pasó T9, react-native-web 0.21 y `@storybook/react-native-web-vite`; Dependabot sube juntas las que trae Expo. Necesita: T3. Cumple: EX-17.
   Hecho cuando: `pnpm install` pasa con la espera de 7 días, y la prueba de Dependabot pasa.
 - [ ] T26 El esqueleto de `paquetes/ui-movil`: su `package.json`, su `tsconfig`, jest-expo con el reporter de «La app arranca», el tema del teléfono para las pruebas y su `src/index.ts`. Necesita: T5, T25. Cumple: EX-17.
@@ -81,27 +89,33 @@ Empieza cuando la S3 de «La app arranca» esté en `main`.
   Hecho cuando: las pruebas de jest-expo del botón (48 por 48, presionado, con «reducir movimiento» y con el borde del principal del ancho que dice su token) pasan, y la prueba de la letra al máximo no encuentra ningún alto fijo ni ningún `allowFontScaling={false}`.
 - [ ] T29 `CampoDeTexto` en `ui-movil`, con su etiqueta, su ayuda y su error, controlado, con las opciones comunes. Necesita: T27. Cumple: EX-18.
   Hecho cuando: la prueba de jest-expo «el campo anuncia su etiqueta y su error» pasa.
-- [ ] T30 `EstadoDeLaPantalla` en `ui-movil`, con los cuatro estados. Necesita: T28. Cumple: EX-18.
-  Hecho cuando: la prueba de jest-expo «cada estado se anuncia y dice qué hacer» pasa con los cuatro.
-- [ ] T31 `MarcoConMenu` en `ui-movil`, con la barra de abajo que crece en alto con la letra grande, y la forma sin barra. Necesita: T16, T28. Cumple: EX-26, EX-18.
-  Hecho cuando: la prueba de jest-expo «siempre hay una pestaña marcada, y solo una» pasa en el teléfono, y la forma sin barra no dibuja la barra.
-- [ ] T32 `Tabla` en `ui-movil`: FlashList v2 dentro de un desplazamiento horizontal, la primera columna y la del importe fijas, la primera de a lo más el 40 % con su texto en dos renglones, la tabla entera y la por páginas. Necesita: T17, T28. Cumple: EX-29.
-  Hecho cuando: las pruebas de jest-expo «una tabla con 5,000 filas pide una página y dibuja menos de las que tiene», «33.34 + 33.33 + 33.33 = 100.00» y «tocar una fila la abre» pasan.
-- [ ] T33 La prueba de la misma lista en `herramientas/paridad-de-componentes.test.ts`, con `ui-recetas/paridad.json` y su motivo para lo que solo vive en la web, y la prueba de tipos «los componentes del teléfono cumplen su contrato». Necesita: T20, T21, T23, T29, T30, T31, T32. Cumple: EX-08, EX-17.
+- [ ] T30 `EstadoDeLaPantalla` en `ui-movil`, con los cuatro estados. Necesita: T21, T28. Cumple: EX-18.
+  Hecho cuando: la prueba de jest-expo «cada estado se anuncia y dice qué hacer» pasa con los cuatro, su historia se ve en el navegador y la prueba de la misma lista pasa.
+- [ ] T31 `MarcoConMenu` en `ui-movil`, con la barra de abajo que crece en alto con la letra grande, y la forma sin barra. Necesita: T16, T20, T28. Cumple: EX-26, EX-18.
+  Hecho cuando: la prueba de jest-expo «siempre hay una pestaña marcada, y solo una» pasa en el teléfono, la forma sin barra no dibuja la barra, su historia se ve en el navegador y la prueba de la misma lista pasa.
+- [ ] T32 `Tabla` en `ui-movil`: FlashList v2 dentro de un desplazamiento horizontal, la primera columna y la del importe fijas, la primera de a lo más el 40 % con su texto en dos renglones, la tabla entera y la por páginas. Necesita: T17, T23, T28. Cumple: EX-29.
+  Hecho cuando: las pruebas de jest-expo «una tabla con 5,000 filas pide una página y dibuja menos de las que tiene», «33.34 + 33.33 + 33.33 = 100.00» y «tocar una fila la abre» pasan, su historia se ve en el navegador y la prueba de la misma lista pasa.
+- [ ] T33 La prueba de la misma lista en `herramientas/paridad-de-componentes.test.ts`, con `ui-recetas/paridad.json` y su motivo para lo que solo vive en la web, y la prueba de tipos «los componentes del teléfono cumplen su contrato». Necesita: T19, T28, T29. Cumple: EX-08, EX-17.
   Hecho cuando: la prueba pasa con el repositorio real y, con un componente de más en `ui-movil`, falla diciendo la lista de lo que falta.
+  (Cambio del 29-dic-2026: antes esperaba también a T20, T21, T23 y T30 a T32. Entra con los cinco componentes que ya tienen su par, y T30, T31 y T32 no terminan si ella no pasa.)
 - [ ] T34 Las historias de `ui-movil` (`*.stories.tsx`), cada componente en claro y en oscuro y en las tres escalas y, si pasó T9, Storybook para React Native Web con axe y una captura a 375. Necesita: T33. Cumple: EX-17, EX-18.
   Hecho cuando: cada componente de `ui-movil` tiene su historia, y si pasó T9, la prueba del visor del navegador pasa con axe.
+  (Cambio del 29-dic-2026.) Entra con los cinco componentes de la primera entrega. T30, T31 y T32 traen cada una la historia del suyo.
 - [ ] T35 `aplicaciones/movil` usa el tema: `global.css` con `tema.movil.css`, `withUniwindConfig` en Metro, las letras con el plugin de expo-font según lo que dice `@coddvisor/tokens`, y `Tema` en la raíz. Necesita: T7, T27. Cumple: EX-17.
   Hecho cuando: la app compila en el trabajo «App en Android» y la prueba de jest-expo «la app abre en claro y con la letra de su producto» pasa.
 - [ ] T36 La muestra de «La app arranca» usa `MarcoConMenu`, `Tabla`, `Titulo` y `Parrafo`, y se quita su excepción de Biome; en `herramientas/telefono.test.ts` su caso pasa de «pasa» a «frena», y la solicitud lo dice. Necesita: T31, T32, T35. Cumple: EX-08, EX-26, EX-29.
   Hecho cuando: la prueba de las reglas del teléfono frena la muestra con `Text`, y los flujos de la muestra pasan en el trabajo «App en Android».
-- [ ] T37 Se cierra la puerta: la app no importa `uniwind`, `@shopify/flash-list`, `react-native-svg`, `@rn-primitives/*`, `tailwind-variants` ni `@coddvisor/ui-recetas`. Necesita: T36. Cumple: EX-08, EX-17.
-  Hecho cuando: la prueba de las reglas del teléfono frena un caso de control por cada una, y el repositorio real pasa.
-- [ ] T38 La ruta `app/catalogo/[componente].tsx`, solo en la variante de prueba, que arma cada historia y recibe por enlace el modo y las esquinas; solo su ruta la usa, y `revisar-tienda` frena una versión para las tiendas que la traiga. Necesita: T34, T35. Cumple: EX-17, EX-18.
+- [ ] T37 Se cierra la puerta: la app no importa `uniwind`, `@shopify/flash-list`, `react-native-svg`, `@rn-primitives/*`, `tailwind-variants` ni `@coddvisor/ui-recetas`. Necesita: T35. Cumple: EX-08, EX-17.
+  Hecho cuando: la prueba de las reglas del teléfono frena un caso de control por cada una, también dentro de la muestra, y el repositorio real pasa.
+  (Cambio del 29-dic-2026: antes esperaba a T36.) La muestra conserva hasta T36 su permiso para los controles de `react-native`, y ninguno más. `metro.config.js` y `global.css` siguen usando Uniwind: así se conecta el tema.
+- [ ] T38 La ruta `app/catalogo/[componente].tsx`, solo en la variante de prueba, que arma cada historia y recibe por enlace el modo y las esquinas; solo su ruta la usa, y `revisar-tienda` frena una versión para las tiendas que la traiga. Necesita: T30, T31, T32, T34, T35. Cumple: EX-17, EX-18.
   Hecho cuando: la prueba de fronteras frena el catálogo fuera de su ruta, y la de `revisar-tienda` frena una versión con el catálogo.
 - [ ] T39 Las corridas suman campos optativos (oscuro, letra máxima, ancho de 375 y etiquetas), `flujos-en-el-aparato.ts` los aplica en Android y en iPhone, y entra la cuarta corrida, «Perú, oscuro y letra máxima», solo con la etiqueta del catálogo. Cumple: EX-18.
   Hecho cuando: la prueba de las corridas comprueba los campos nuevos, y las tres corridas de hoy no cambian.
-- [ ] T40 Los flujos de Maestro del catálogo: cada componente en claro y en oscuro a 375; claro de fábrica con el teléfono en oscuro, y oscuro con «aparato»; el botón principal y las pestañas se ven y se tocan con la letra al máximo; recto y redondo con la app abierta. Necesita: T38, T39. Cumple: EX-17, EX-18, EX-26.
+- [ ] T40 Los flujos de Maestro del catálogo: cada componente en claro y en oscuro a 375; claro de fábrica con el teléfono en oscuro, y oscuro con «aparato»; el botón principal y las pestañas se ven y se tocan con la letra al máximo; recto y redondo con la app abierta. Devuelve a `herramientas/corridas-de-flujos.json` la cuarta corrida, que sacó T42. Necesita: T38, T39. Cumple: EX-17, EX-18, EX-26.
   Hecho cuando: en la solicitud S3, el trabajo «App en Android» corre los flujos del catálogo y el informe los muestra, con sus capturas.
 - [ ] T41 `paquetes/LEEME.md`, `paquetes/tokens/LEEME.md` y la skill `sistema-de-diseno` dicen que existen `ui-movil` y el tema del teléfono, y que React Native Reusables llega con lo primero que flota. Necesita: T26. Cumple: EX-17.
   Hecho cuando: las tres páginas lo dicen y la revisión de reglas del proyecto no encuentra nada.
+- [ ] T42 La primera entrega se puede unir sin los flujos del catálogo: la fila de la cuarta corrida sale de `herramientas/corridas-de-flujos.json` hasta T40, porque todavía no hay ningún flujo con su etiqueta. Lo que T39 le enseñó al programa se queda, y sus pruebas usan una corrida escrita en la prueba. Necesita: T39. Cumple: EX-18.
+  Hecho cuando: la prueba «cada corrida con etiquetas tiene al menos un flujo que las lleva» pasa con el repositorio real y frena un caso de control, y el trabajo «App en Android» pasa con las tres corridas de siempre.
+  (Nueva el 29-dic-2026.)

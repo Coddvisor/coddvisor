@@ -26,6 +26,7 @@
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
     "@coddvisor/base": "workspace:*",
+    "@coddvisor/correo": "workspace:*",
     "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/servidor": "workspace:*",
     "@electric-sql/pglite": "catalog:",

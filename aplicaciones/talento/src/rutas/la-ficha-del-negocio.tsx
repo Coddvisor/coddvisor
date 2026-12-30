@@ -1,6 +1,6 @@
 // La pantalla de Mi negocio (RF-TAL-54, R46), como la maqueta: la ficha que se llena y, al lado, «Así ven su negocio
-// quienes postulan», que es la misma pieza del aviso y cambia al escribir. Después su RUC, sus locales y qué ve cada
-// persona. Cada tarjeta es de un solo tema (EX-21).
+// quienes postulan», que es la misma pieza del aviso y cambia al escribir, y qué ve cada persona. Bajo la ficha, sus
+// locales y su RUC, y al final «Guardar cambios». Cada tarjeta es de un solo tema (EX-21).
 //
 // - Lo que se elige de una lista y el año se ven enseguida. El nombre y la frase nuevos los lee antes el equipo de
 //   Coddvisor: la pantalla dice cuál espera, qué se ve hoy, y deja cancelarlo.
@@ -22,12 +22,17 @@ import {
   AvisoFijo,
   Boton,
   CampoDeTexto,
+  DeDosEnDos,
   DosColumnas,
   Encabezado,
   FilaDeBotones,
   Formulario,
+  IconoAlerta,
   IconoEscudo,
+  IconoMaletin,
   IconoPin,
+  IconoReloj,
+  IconoUsuarios,
   ListaDeDatos,
   letrasDe,
   Parrafo,
@@ -37,7 +42,13 @@ import {
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type Dispatch, type FormEvent, type SetStateAction, useState } from "react";
+import {
+  type Dispatch,
+  type FormEvent,
+  type ReactNode,
+  type SetStateAction,
+  useState,
+} from "react";
 import { nombre as nombreDe } from "../catalogos.ts";
 import { olvidarOperacion, operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
@@ -123,53 +134,68 @@ export function LaFicha({ cuenta, negocio, ficha: leida, cat, sePuedeCorregir }:
   );
   // A quien no la cambia, lo que se ve hoy: lo que espera todavía no lo ve nadie de fuera.
   const conEspera = ficha.puedeCambiar && ficha.enEspera !== null;
+  const [unLocal, ...otros] = negocio.locales;
   const visto = {
     nombre: ficha.ruc.esDePersona ? null : escrito.nombre.trim(),
     razonSocial: ficha.ruc.razonSocial,
     rucActivoYHabido: ficha.ruc.situacion === "activo_y_habido",
+    distrito: otros.length === 0 ? (unLocal?.distrito ?? null) : null,
     giro: escrito.giro || null,
     desdeAnio: anioDe(escrito.desdeAnio),
     tamano: escrito.tamano || null,
     frase: escrito.frase.trim() || null,
   };
-  return (
+  const sinLlenar = !visto.giro && visto.desdeAnio === null && !visto.tamano && !visto.frase;
+  const loDemas = (
     <>
+      <SusLocales locales={negocio.locales} administra={ficha.puedeCambiar} />
+      <SuRuc ruc={ficha.ruc} sePuedeCorregir={sePuedeCorregir} administra={ficha.puedeCambiar} />
+    </>
+  );
+  return (
+    <DosColumnas
+      ladoAncho
+      espacio="grande"
+      nombreDelLado={texto("talento.negocio.vista")}
+      lado={
+        <>
+          <Tarjeta
+            enRotulo
+            titulo={texto(conEspera ? "talento.negocio.vista_espera" : "talento.negocio.vista")}
+          >
+            <QuienEsElNegocio negocio={visto} cat={cat} />
+          </Tarjeta>
+          {ficha.puedeCambiar && sinLlenar ? (
+            <Parrafo tono="suave">{texto("talento.negocio.vista_por_llenar")}</Parrafo>
+          ) : null}
+          <QueVeCadaQuien esDePersona={ficha.ruc.esDePersona} />
+        </>
+      }
+    >
       <Encabezado
+        // El guardado, no lo que se escribe: es de quién es la página, no la vista previa.
+        negocio={ficha.nombre}
         titulo={texto("talento.negocio.titulo")}
         bajada={texto("talento.negocio.bajada")}
       />
-      <DosColumnas
-        nombreDelLado={texto("talento.negocio.vista")}
-        arriba={
-          ficha.puedeCambiar ? (
-            <SuFicha
-              deQuien={{ deLaCuenta: cuenta, delNegocio: negocio.id }}
-              ficha={ficha}
-              cat={cat}
-              escrito={escrito}
-              alEscribir={setEscrito}
-              alLeer={setFicha}
-            />
-          ) : (
-            <SoloLectura ficha={ficha} cat={cat} />
-          )
-        }
-        lado={
-          <>
-            <Parrafo tono="rotulo">
-              {texto(conEspera ? "talento.negocio.vista_espera" : "talento.negocio.vista")}
-            </Parrafo>
-            <Tarjeta titulo={texto("talento.negocio.quien_es")}>
-              <QuienEsElNegocio negocio={visto} cat={cat} />
-            </Tarjeta>
-          </>
-        }
-      >
-        <SuRuc ruc={ficha.ruc} sePuedeCorregir={sePuedeCorregir} administra={ficha.puedeCambiar} />
-        <SusLocales locales={negocio.locales} administra={ficha.puedeCambiar} />
-        <QueVeCadaQuien esDePersona={ficha.ruc.esDePersona} />
-      </DosColumnas>
-    </>
+      {ficha.puedeCambiar ? (
+        <SuFicha
+          deQuien={{ deLaCuenta: cuenta, delNegocio: negocio.id }}
+          ficha={ficha}
+          cat={cat}
+          escrito={escrito}
+          alEscribir={setEscrito}
+          alLeer={setFicha}
+        >
+          {loDemas}
+        </SuFicha>
+      ) : (
+        <>
+          <SoloLectura ficha={ficha} cat={cat} />
+          {loDemas}
+        </>
+      )}
+    </DosColumnas>
   );
 }
 
@@ -195,7 +221,7 @@ function DelEquipo({
 }) {
   if (f.enEspera)
     return (
-      <Tarjeta titulo={texto("talento.negocio.espera.titulo")}>
+      <Tarjeta titulo={texto("talento.negocio.espera.titulo")} iconoDelTitulo={<IconoReloj />}>
         <Parrafo>{texto("talento.negocio.espera.texto")}</Parrafo>
         <ListaDeDatos
           datos={[
@@ -230,7 +256,10 @@ function DelEquipo({
     );
   if (f.noAprobado)
     return (
-      <Tarjeta titulo={texto("talento.negocio.no_aprobado.titulo")}>
+      <Tarjeta
+        titulo={texto("talento.negocio.no_aprobado.titulo")}
+        iconoDelTitulo={<IconoAlerta />}
+      >
         <ListaDeDatos
           datos={[
             {
@@ -304,6 +333,7 @@ function SuFicha({
   escrito,
   alEscribir,
   alLeer,
+  children,
 }: {
   /** Va en cada pedido: si en otra pestaña entró otra persona o se eligió otro negocio, el servidor no hace nada. */
   readonly deQuien: { readonly deLaCuenta: string; readonly delNegocio: string };
@@ -312,6 +342,8 @@ function SuFicha({
   readonly escrito: Escrito;
   readonly alEscribir: Dispatch<SetStateAction<Escrito>>;
   readonly alLeer: (f: FichaDelNegocio) => void;
+  /** Lo que va entre los campos y «Guardar cambios», que cierra la página. */
+  readonly children: ReactNode;
 }) {
   const router = useRouter();
   const [errores, setErrores] = useState<Partial<Record<Campo, string>>>({});
@@ -444,34 +476,35 @@ function SuFicha({
         guardando={ocupado === "guardar"}
         alCancelar={() => void cancelar()}
       />
-      <Tarjeta titulo={texto("talento.negocio.ficha")}>
-        <Formulario onSubmit={guardar}>
-          <CampoDeTexto
-            {...campo("nombre", "talento.negocio.nombre")}
-            autoComplete="organization"
-          />
-          <Selector
-            {...campo("giro", "talento.negocio.giro")}
-            opciones={[
-              { valor: "", texto: texto("talento.negocio.giro_sin_elegir") },
-              ...(cat.giros ?? []).map((g) => ({ valor: g.codigo, texto: texto(g.clave) })),
-            ]}
-          />
-          <CampoDeTexto
-            {...campo("desdeAnio", "talento.negocio.desde_anio")}
-            ayuda={texto("talento.negocio.desde_anio_ayuda")}
-            medida="identificador"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-          />
-          <Selector
-            {...campo("tamano", "talento.negocio.tamano")}
-            opciones={[
-              { valor: "", texto: texto("talento.negocio.tamano_sin_decir") },
-              ...(cat.tamanos ?? []).map((t) => ({ valor: t.codigo, texto: texto(t.clave) })),
-            ]}
-          />
+      <Formulario onSubmit={guardar}>
+        <Tarjeta titulo={texto("talento.negocio.ficha")} iconoDelTitulo={<IconoMaletin />}>
+          <DeDosEnDos>
+            <CampoDeTexto
+              {...campo("nombre", "talento.negocio.nombre")}
+              autoComplete="organization"
+            />
+            <Selector
+              {...campo("giro", "talento.negocio.giro")}
+              opciones={[
+                { valor: "", texto: texto("talento.negocio.giro_sin_elegir") },
+                ...(cat.giros ?? []).map((g) => ({ valor: g.codigo, texto: texto(g.clave) })),
+              ]}
+            />
+            <CampoDeTexto
+              {...campo("desdeAnio", "talento.negocio.desde_anio")}
+              ayuda={texto("talento.negocio.desde_anio_ayuda")}
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+            />
+            <Selector
+              {...campo("tamano", "talento.negocio.tamano")}
+              opciones={[
+                { valor: "", texto: texto("talento.negocio.tamano_sin_decir") },
+                ...(cat.tamanos ?? []).map((t) => ({ valor: t.codigo, texto: texto(t.clave) })),
+              ]}
+            />
+          </DeDosEnDos>
           {esDePersona ? (
             <AvisoFijo>{texto("talento.negocio.de_persona")}</AvisoFijo>
           ) : (
@@ -491,27 +524,26 @@ function SuFicha({
               </Parrafo>
             </>
           )}
-          {error ? (
-            <AvisoDeError>
-              {texto(error.clave)}
-              {error.hoy ? <LoGuardadoHoy hoy={error.hoy} escrito={escrito} cat={cat} /> : null}
-            </AvisoDeError>
-          ) : null}
-          <Anuncio>{listo ? <AvisoFijo tono="correcto">{texto(listo)}</AvisoFijo> : null}</Anuncio>
-          <FilaDeBotones>
-            <Boton
-              type="submit"
-              intent="principal"
-              cargando={ocupado === "guardar"}
-              disabled={ocupado === "cancelar"}
-            >
-              {texto(
-                ocupado === "guardar" ? "talento.negocio.guardando" : "talento.negocio.guardar",
-              )}
-            </Boton>
-          </FilaDeBotones>
-        </Formulario>
-      </Tarjeta>
+        </Tarjeta>
+        {children}
+        {error ? (
+          <AvisoDeError>
+            {texto(error.clave)}
+            {error.hoy ? <LoGuardadoHoy hoy={error.hoy} escrito={escrito} cat={cat} /> : null}
+          </AvisoDeError>
+        ) : null}
+        <Anuncio>{listo ? <AvisoFijo tono="correcto">{texto(listo)}</AvisoFijo> : null}</Anuncio>
+        <FilaDeBotones>
+          <Boton
+            type="submit"
+            intent="principal"
+            cargando={ocupado === "guardar"}
+            disabled={ocupado === "cancelar"}
+          >
+            {texto(ocupado === "guardar" ? "talento.negocio.guardando" : "talento.negocio.guardar")}
+          </Boton>
+        </FilaDeBotones>
+      </Formulario>
     </>
   );
 }
@@ -525,7 +557,7 @@ function SoloLectura({
   readonly cat: Catalogos;
 }) {
   return (
-    <Tarjeta titulo={texto("talento.negocio.ficha")}>
+    <Tarjeta titulo={texto("talento.negocio.ficha")} iconoDelTitulo={<IconoMaletin />}>
       {/* Lo que no se llenó no se dice: no es una pregunta para quien solo la lee. */}
       <ListaDeDatos
         datos={[
@@ -592,12 +624,19 @@ function SuRuc({
       : []),
   ];
   return (
-    <Tarjeta titulo={texto("talento.negocio.ruc.titulo")}>
-      <Pastilla tono={s.tono} forma="texto">
-        {texto(s.texto)}
-      </Pastilla>
+    <Tarjeta
+      titulo={texto("talento.negocio.ruc.titulo")}
+      iconoDelTitulo={<IconoEscudo />}
+      juntoAlTitulo={<Pastilla tono={s.tono}>{texto(s.texto)}</Pastilla>}
+    >
       {s.hacer ? <Parrafo tono="suave">{texto(s.hacer)}</Parrafo> : null}
-      {datos.length > 0 ? <ListaDeDatos datos={datos} /> : null}
+      {datos.length > 0 ? (
+        <DeDosEnDos>
+          {datos.map((d) => (
+            <ListaDeDatos key={d.valor} datos={[d]} />
+          ))}
+        </DeDosEnDos>
+      ) : null}
       {ruc.numero === null ? (
         <Parrafo tono="suave">{texto("talento.negocio.ruc.solo_quien_administra")}</Parrafo>
       ) : ruc.esDePersona ? (
@@ -623,7 +662,7 @@ function SusLocales({
   readonly administra: boolean;
 }) {
   return (
-    <Tarjeta titulo={texto("talento.negocio.locales.titulo")}>
+    <Tarjeta titulo={texto("talento.negocio.locales.titulo")} iconoDelTitulo={<IconoPin />}>
       <ListaDeDatos
         datos={locales.map((l) => ({
           etiqueta: l.nombre,
@@ -674,10 +713,10 @@ function QueVeCadaQuien({ esDePersona }: { readonly esDePersona: boolean }) {
       texto("talento.negocio.ve.no")
     );
   return (
-    <Tarjeta titulo={texto("talento.negocio.ve.titulo")}>
+    <Tarjeta titulo={texto("talento.negocio.ve.titulo")} iconoDelTitulo={<IconoUsuarios />}>
       <Tabla
         nombre={texto("talento.negocio.ve.tabla")}
-        filasEnAngosto
+        enTarjeta
         columnas={[
           { clave: "dato", titulo: texto("talento.negocio.ve.dato") },
           { clave: "mira", titulo: texto("talento.negocio.ve.quien_mira") },
