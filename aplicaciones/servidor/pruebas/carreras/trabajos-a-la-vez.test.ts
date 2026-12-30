@@ -314,7 +314,12 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     expect(trabajador.programados()).toEqual([
       { nombre: "anonimizar_vencidos", cada: "30 * * * *", clave: CLAVE_DE_ANONIMIZAR },
       { nombre: "cuidar_el_equipo", cada: "45 * * * *", clave: "cuidar_el_equipo" },
-      { nombre: "enviar_correos", cada: "* * * * *", clave: "enviar_correos" },
+      {
+        nombre: "enviar_correos",
+        cada: "* * * * *",
+        clave: "enviar_correos",
+        soloSi: "identidad.hay_correos_por_mandar",
+      },
       { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
     ]);
   });

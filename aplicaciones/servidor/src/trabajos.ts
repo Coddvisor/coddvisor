@@ -163,13 +163,24 @@ export interface Programado {
   readonly nombre: string;
   readonly cada: string;
   readonly clave: string;
+  /** La función de la base que dice si hay algo que hacer. Si falta, se encola siempre. */
+  readonly soloSi?: string;
 }
 
 /** Los programados de unas definiciones, en orden por nombre. La clave es la fija o el nombre. */
 export function programadosDe(definiciones: readonly DefinicionDeTrabajo[]): Programado[] {
   return definiciones
     .flatMap((d) =>
-      d.cada ? [{ nombre: d.nombre, cada: d.cada, clave: d.claveFija ?? d.nombre }] : [],
+      d.cada
+        ? [
+            {
+              nombre: d.nombre,
+              cada: d.cada,
+              clave: d.claveFija ?? d.nombre,
+              ...(d.soloSi ? { soloSi: d.soloSi } : {}),
+            },
+          ]
+        : [],
     )
     .sort((a, b) => (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
 }

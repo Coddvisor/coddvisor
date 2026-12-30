@@ -26,6 +26,12 @@ export interface DefinicionDeTrabajo<Nombre extends string = string> {
   readonly nombre: Nombre;
   /** Cron en UTC. Sin él, el trabajo solo corre cuando otro lo encola. */
   readonly cada?: string;
+  /**
+   * La función de la base, sin argumentos, que dice si hay algo que hacer: el reloj
+   * encola el trabajo solo si responde que sí. Sin ella, lo encola siempre a su hora.
+   * Es para uno que se mira a cada minuto: así no se despierta a nadie sin motivo.
+   */
+  readonly soloSi?: string;
   /** Cuántas veces se reintenta si falla, con espera que crece. */
   readonly reintentos: number;
   /** Uno por clave a la vez (la del encolado): no hay dos iguales esperando ni corriendo. */

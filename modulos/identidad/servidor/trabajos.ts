@@ -37,6 +37,7 @@ export function trabajosDeIdentidad(
     {
       nombre: "enviar_correos",
       cada: "* * * * *",
+      soloSi: "identidad.hay_correos_por_mandar",
       reintentos: 3,
       unoPorClave: true,
       claveFija: "enviar_correos",
