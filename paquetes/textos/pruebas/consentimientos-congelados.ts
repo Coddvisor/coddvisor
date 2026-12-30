@@ -11,4 +11,6 @@
 /** La huella SHA-256 del texto de cada versión del consentimiento ya publicada. Solo se suman. */
 export const CONSENTIMIENTOS_CONGELADOS: Readonly<Record<string, string>> = {
   "talento.consentimiento.v1": "20750fb0c4c28392d7f3ce681dd81ef3e4bf7b12b256c567d1e2e7c2c45c5fe4",
+  // R45: su fila en la base nace cuando la web ya lo sabe decir (plan, decisión 6).
+  "talento.consentimiento.v2": "5b83e7a9755dde1de2c979e5343ac6dffc3367637db6499dca619f2c127da6de",
 };
