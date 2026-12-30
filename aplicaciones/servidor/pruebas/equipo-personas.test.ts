@@ -11,6 +11,7 @@ import {
   delEquipo,
   type EscenarioDelEquipo,
   escenarioDelEquipo,
+  sumada,
 } from "./equipo-apoyo.ts";
 import { entrar, problema } from "./postulaciones-apoyo.ts";
 
@@ -393,5 +394,167 @@ describe("RF-TAL-52: nace apagada", () => {
       "no_encontrado",
     ]);
     expect((await quien.n.pedir(PERSONAS)).status).toBe(200);
+  });
+});
+
+interface Cambio {
+  id: string;
+  tipo: string;
+  quien: string | null;
+  aQuien: string | null;
+  rolAntes: string | null;
+  rolDespues: string | null;
+  nombreAntes: string | null;
+  nombreDespues: string | null;
+}
+
+/** La persona como la ve Marta en su lista. */
+async function enLaLista(correo: string): Promise<Persona | undefined> {
+  const { filas } = await leer<Pagina<Persona>>(marta.n, `${PERSONAS}?limite=100`);
+  return filas.find((p) => p.correo === correo);
+}
+const op = () => crypto.randomUUID();
+const lugar = async (r: Response): Promise<string> => {
+  expect(r.status, await r.clone().text()).toBe(200);
+  return ((await r.json()) as { lugarId: string }).lugarId;
+};
+
+describe("RF-TAL-52: el nombre, el rol, quitar y devolver", () => {
+  it("RF-TAL-52, RF-TAL-25: corregir un nombre, también el propio, se ve en la lista y el anterior queda en el historial", async () => {
+    const yo = await enLaLista(marta.correo);
+    const ruta = `${PERSONAS}/${yo?.lugarId}/nombre`;
+    const p = { opId: op(), nombreId: yo?.nombreId ?? null, nombre: "Marta Quispe Rojas" };
+    const r = await mandar(marta.n, ruta, p);
+    expect(r.status, await r.clone().text()).toBe(200);
+    const { nombreId } = (await r.json()) as { nombreId: string };
+    expect(await enLaLista(marta.correo)).toMatchObject({
+      nombre: "Marta Quispe Rojas",
+      nombreId,
+    });
+    expect(((await (await mandar(marta.n, ruta, p)).json()) as { nombreId: string }).nombreId).toBe(
+      nombreId,
+    );
+    // Sobre el que ya cambió, no.
+    expect(await rechazo(await mandar(marta.n, ruta, { ...p, opId: op() }))).toEqual([
+      409,
+      "equipo_cambio",
+    ]);
+    const deVuelta = await mandar(marta.n, ruta, { opId: op(), nombreId, nombre: "Marta Quispe" });
+    expect(deVuelta.status).toBe(200);
+    // El historial sigue por su cursor, sin repetir ni saltar ninguno.
+    const [uno] = [await leer<Pagina<Cambio>>(marta.n, `${PERSONAS}/historial?limite=1`)];
+    const dos = await leer<Pagina<Cambio>>(
+      marta.n,
+      `${PERSONAS}/historial?limite=1&cursor=${uno?.cursor}`,
+    );
+    expect(uno?.filas[0]).toMatchObject({
+      tipo: "nombre_corregido",
+      nombreAntes: "Marta Quispe Rojas",
+      nombreDespues: "Marta Quispe",
+    });
+    expect(dos.filas[0]).toMatchObject({ nombreDespues: "Marta Quispe Rojas" });
+    expect(dos.filas[0]?.id).not.toBe(uno?.filas[0]?.id);
+  });
+
+  it("RF-TAL-52: cambiar un rol pide un código, y vale desde el pedido siguiente de esa persona", async () => {
+    const rosa = await sumada(e, marta, "revisor");
+    expect((await rosa.n.pedir("/api/equipo/talento/revisiones")).status).toBe(200);
+    const antes = await enLaLista(rosa.correo);
+    const ruta = `${PERSONAS}/${antes?.lugarId}/rol`;
+    const malo = await mandar(marta.n, ruta, { opId: op(), rol: "solo_cifras", codigo: "000000" });
+    expect(await rechazo(malo)).toEqual([400, "codigo_no_vale"]);
+    const p = { opId: op(), rol: "solo_cifras", codigo: marta.codigo() };
+    const nuevo = await lugar(await mandar(marta.n, ruta, p));
+    expect(await lugar(await mandar(marta.n, ruta, p))).toBe(nuevo);
+    expect(await enLaLista(rosa.correo)).toMatchObject({ lugarId: nuevo, rol: "solo_cifras" });
+    expect((await rosa.n.pedir("/api/equipo/talento/revisiones")).status).toBe(404);
+    // El lugar que se vio ya no es el suyo: otra persona lo cambió antes.
+    expect(
+      await rechazo(
+        await mandar(marta.n, ruta, { opId: op(), rol: "revisor", codigo: marta.codigo() }),
+      ),
+    ).toEqual([409, "equipo_cambio"]);
+  });
+
+  it("RF-TAL-52: quitar no pide código: con el panel abierto, su pedido siguiente no recibe nada, y su cuenta sigue", async () => {
+    const rosa = await sumada(e, marta, "administrador");
+    for (const ruta of LISTAS) expect((await rosa.n.pedir(ruta)).status, ruta).toBe(200);
+    const suya = await enLaLista(rosa.correo);
+    const ruta = `${PERSONAS}/${suya?.lugarId}/quitar`;
+    const p = { opId: op() };
+    expect((await mandar(marta.n, ruta, p)).status).toBe(204);
+    for (const lista of [...LISTAS, "/api/equipo/talento/revisiones"])
+      expect((await rosa.n.pedir(lista)).status, lista).toBe(404);
+    expect((await rosa.n.pedir("/api/cuenta")).status).toBe(200);
+    expect((await mandar(marta.n, ruta, p)).status).toBe(204);
+    expect(await enLaLista(rosa.correo)).toMatchObject({
+      lugarId: suya?.lugarId,
+      tieneAcceso: false,
+      hasta: expect.stringMatching(/Z$/),
+    });
+    // A quien estuvo no se la invita: se le devuelve el acceso.
+    expect(
+      await rechazo(await mandar(marta.n, INVITACIONES, pedido(marta, { correo: rosa.correo }))),
+    ).toEqual([409, "estuvo_en_el_equipo", suya?.lugarId]);
+  });
+
+  it("RF-TAL-52: devolver el acceso pide un código y la deja con el rol que tenía", async () => {
+    const rosa = await sumada(e, marta, "revisor");
+    const suya = await enLaLista(rosa.correo);
+    await mandar(marta.n, `${PERSONAS}/${suya?.lugarId}/quitar`, { opId: op() });
+    const ruta = `${PERSONAS}/${suya?.lugarId}/devolver`;
+    expect(await rechazo(await mandar(marta.n, ruta, { opId: op(), codigo: "000000" }))).toEqual([
+      400,
+      "codigo_no_vale",
+    ]);
+    const p = { opId: op(), codigo: marta.codigo() };
+    const nuevo = await lugar(await mandar(marta.n, ruta, p));
+    expect(await lugar(await mandar(marta.n, ruta, p))).toBe(nuevo);
+    expect(await enLaLista(rosa.correo)).toMatchObject({
+      lugarId: nuevo,
+      rol: "revisor",
+      tieneAcceso: true,
+      hasta: null,
+    });
+    const [ultimo] = (await leer<Pagina<Cambio>>(marta.n, `${PERSONAS}/historial?limite=1`)).filas;
+    expect(ultimo).toMatchObject({ tipo: "acceso_devuelto", quien: "Marta Quispe" });
+  });
+
+  it("RF-TAL-52, EX-04: a una misma y al piso no se les cambia nada, y dice por qué; a quien no existe, 404", async () => {
+    const yo = await enLaLista(marta.correo);
+    const ana = await delEquipo(e, "revisor", "Ana del piso");
+    const suya = await enLaLista(ana.correo);
+    const cambiar = (id: string | undefined) =>
+      mandar(marta.n, `${PERSONAS}/${id}/rol`, {
+        opId: op(),
+        rol: "solo_cifras",
+        codigo: marta.codigo(),
+      });
+    const quitar = (id: string | undefined) =>
+      mandar(marta.n, `${PERSONAS}/${id}/quitar`, { opId: op() });
+    for (const mover of [cambiar, quitar]) {
+      expect(await rechazo(await mover(yo?.lugarId))).toEqual([403, "es_su_propio_lugar"]);
+      expect(await rechazo(await mover(suya?.lugarId))).toEqual([403, "es_del_piso"]);
+      expect(await rechazo(await mover(crypto.randomUUID()))).toEqual([404, "no_encontrado"]);
+    }
+  });
+
+  it("RF-TAL-52: quien revisa no cambia a nadie", async () => {
+    const luis = await delEquipo(e, "revisor", "Luis que revisa");
+    const rosa = await sumada(e, marta, "revisor");
+    const suya = await enLaLista(rosa.correo);
+    for (const [accion, cuerpo] of [
+      ["nombre", { nombreId: suya?.nombreId, nombre: "Otra" }],
+      ["rol", { rol: "administrador", codigo: luis.codigo() }],
+      ["quitar", {}],
+      ["devolver", { codigo: luis.codigo() }],
+    ] as const)
+      expect(
+        await rechazo(
+          await mandar(luis.n, `${PERSONAS}/${suya?.lugarId}/${accion}`, { opId: op(), ...cuerpo }),
+        ),
+        accion,
+      ).toEqual([404, "no_encontrado"]);
+    expect(await enLaLista(rosa.correo)).toEqual(suya);
   });
 });

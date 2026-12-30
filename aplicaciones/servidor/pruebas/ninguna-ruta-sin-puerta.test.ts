@@ -142,6 +142,10 @@ const A_MANO: Record<
       codigo: "123456",
     },
   },
+  "POST /api/equipo/personas/:lugar/rol": {
+    cuerpo: { opId: UN_ID, rol: "revisor", codigo: "123456" },
+  },
+  "POST /api/equipo/personas/:lugar/devolver": { cuerpo: { opId: UN_ID, codigo: "123456" } },
   "POST /api/equipo/personas/invitaciones/:id/reenviar": {
     cuerpo: { opId: UN_ID, envio: 1, codigo: "123456" },
   },

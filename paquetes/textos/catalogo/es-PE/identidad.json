@@ -106,5 +106,8 @@
   "identidad.errores.invitacion_al_equipo_sin_efecto": "Esta invitación ya no vale. Pida otra a quien administra el equipo de Coddvisor.",
   "identidad.errores.equipo_solo_con_google": "Al equipo se entra con Google. Salga y entre otra vez con la cuenta de Google de este correo.",
   "identidad.errores.falta_su_app": "Antes de aceptar, prepare su app de códigos y escriba el código que le muestra.",
-  "identidad.errores.muchas_invitaciones_abiertas": "Se abrieron muchas invitaciones desde su conexión a internet. Espere un rato y vuelva a intentarlo."
+  "identidad.errores.muchas_invitaciones_abiertas": "Se abrieron muchas invitaciones desde su conexión a internet. Espere un rato y vuelva a intentarlo.",
+  "identidad.errores.es_su_propio_lugar": "Su propio rol y su propio acceso los cambia otra persona que administre el equipo.",
+  "identidad.errores.es_del_piso": "Esa persona es fija en el equipo. Desde aquí no se le cambia el rol ni se le quita el acceso.",
+  "identidad.errores.cuenta_ya_no_activa": "La cuenta de esa persona ya no está activa, así que no se puede hacer este cambio."
 }

@@ -7,16 +7,22 @@ import { createHash } from "node:crypto";
 import { nacioEnOtraPagina } from "@coddvisor/nucleo";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
+  CambiarNombreDelEquipo,
+  CambiarRolDelEquipo,
   CancelarInvitacionAlEquipo,
   CodigoDeInvitacionAlEquipo,
+  DevolverAlEquipo,
   EnviarOtraVezAlEquipo,
   HistorialDelEquipo,
   InvitacionAlEquipoHecha,
   InvitacionAlEquipoVista,
   InvitacionesAlEquipo,
   InvitarAlEquipo,
+  LugarDelEquipo,
+  NombreDelEquipo,
   PaginaDelEquipo,
   PersonasDelEquipo,
+  QuitarDelEquipo,
 } from "../contratos/equipo.ts";
 import { Problema } from "../contratos/problema.ts";
 import { enlaceAlEquipo, parteSecretaDelEnlace } from "./correos-del-equipo.ts";
@@ -106,6 +112,13 @@ function falloDelEquipo(e: unknown): Fallo | null {
         clave: "identidad.errores.invitacion_al_equipo_cerrada",
         ...detalleDe(e, /^[a-z_]{1,20}$/),
       };
+    case "CV471":
+      return { status: 403, clave: "identidad.errores.es_su_propio_lugar" };
+    case "CV472":
+      return { status: 403, clave: "identidad.errores.es_del_piso" };
+    // La cuenta de la persona a quien se cambia: suspendida u olvidada.
+    case "CV100":
+      return { status: 409, clave: "identidad.errores.cuenta_ya_no_activa" };
     default:
       return falloDeIdentidad(e);
   }
@@ -263,6 +276,63 @@ const rutaCancelar = createRoute({
     ...DE_CAMBIO,
     409: problema("Se envió otra vez desde que se vio, o el op_id con otros datos"),
     410: problema("Ya no espera respuesta (el detalle dice cómo quedó)"),
+  },
+});
+
+/** Una persona del equipo, por el lugar que se vio en la lista: si ya no es ese, cambió. */
+const Lugar = z.object({ lugar: z.uuid() });
+const YA_CAMBIO = "Cambió desde que se vio, o el op_id con otros datos";
+const NO_SE_MUEVE = "Es su propio lugar, o es del piso del equipo";
+const NO_SE_MUEVE_O_FALTA_APP = `${NO_SE_MUEVE}; o su app de códigos falta o todavía no da accesos`;
+const rutaNombre = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/{lugar}/nombre",
+  request: { params: Lugar, ...cuerpo(CambiarNombreDelEquipo) },
+  responses: {
+    200: json(NombreDelEquipo, "El nombre que quedó; el anterior sigue en el historial"),
+    400: problema("Datos inválidos"),
+    ...DE_CAMBIO,
+    409: problema(YA_CAMBIO),
+  },
+});
+const rutaRol = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/{lugar}/rol",
+  request: { params: Lugar, ...cuerpo(CambiarRolDelEquipo) },
+  responses: {
+    200: json(LugarDelEquipo, "Su lugar nuevo, con ese rol: vale desde su pedido siguiente"),
+    400: problema("Datos inválidos, o un código que no corresponde o ya se usó"),
+    ...DE_CAMBIO,
+    ...DE_CODIGO,
+    403: problema(NO_SE_MUEVE_O_FALTA_APP),
+    409: problema(YA_CAMBIO),
+    422: problema("Ese rol no se da desde el panel"),
+  },
+});
+const rutaQuitar = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/{lugar}/quitar",
+  request: { params: Lugar, ...cuerpo(QuitarDelEquipo) },
+  responses: {
+    204: { description: "Ya no tiene acceso: su pedido siguiente no recibe nada" },
+    400: problema("Datos inválidos"),
+    ...DE_CAMBIO,
+    403: problema(NO_SE_MUEVE),
+    409: problema(YA_CAMBIO),
+  },
+});
+const rutaDevolver = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/{lugar}/devolver",
+  request: { params: Lugar, ...cuerpo(DevolverAlEquipo) },
+  responses: {
+    200: json(LugarDelEquipo, "Su lugar nuevo, con el rol que tenía"),
+    400: problema("Datos inválidos, o un código que no corresponde o ya se usó"),
+    ...DE_CAMBIO,
+    ...DE_CODIGO,
+    403: problema(NO_SE_MUEVE_O_FALTA_APP),
+    409: problema(`${YA_CAMBIO}; o la cuenta de esa persona ya no está activa`),
+    422: problema("El rol que tenía ya no rige"),
   },
 });
 
@@ -444,6 +514,20 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
     );
   });
 
+  /** Una puerta que devuelve el id de lo que dejó: el nombre o el lugar nuevo. */
+  const unId = async (
+    tx: Transaccion,
+    puerta: "corregir_nombre_del_equipo" | "cambiar_rol_del_equipo" | "devolver_al_equipo",
+    datos: readonly unknown[],
+  ): Promise<string> => {
+    const [f] = await tx.consultar<{ id: string }>(
+      `select identidad.${puerta}(${datos.map((_, n) => `$${n + 1}`).join(", ")}) as id`,
+      datos,
+    );
+    if (!f?.id) throw new Error(`identidad.${puerta} no dijo cuál quedó`);
+    return f.id;
+  };
+
   interface FilaHecha {
     readonly id: string;
     readonly numero_de_envio: number;
@@ -504,6 +588,46 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
     );
     if ("fallo" in r) return fallar(r.fallo);
     return c.body(null, 204);
+  });
+
+  app.openapi(rutaNombre, async (c) => {
+    const { lugar } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await conEquipo(c.req.raw.headers, (tx) =>
+      unId(tx, "corregir_nombre_del_equipo", [p.opId, lugar, p.nombreId, p.nombre]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ nombreId: r.ok }, 200);
+  });
+
+  app.openapi(rutaRol, async (c) => {
+    const { lugar } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
+      unId(tx, "cambiar_rol_del_equipo", [p.opId, paso, lugar, p.rol]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ lugarId: r.ok }, 200);
+  });
+
+  app.openapi(rutaQuitar, async (c) => {
+    const { lugar } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await conEquipo(c.req.raw.headers, (tx) =>
+      tx.consultar("select identidad.quitar_del_equipo($1, $2)", [p.opId, lugar]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.body(null, 204);
+  });
+
+  app.openapi(rutaDevolver, async (c) => {
+    const { lugar } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
+      unId(tx, "devolver_al_equipo", [p.opId, paso, lugar]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ lugarId: r.ok }, 200);
   });
 
   // -------------------------------------------------------------------------
