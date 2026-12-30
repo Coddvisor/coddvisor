@@ -215,6 +215,23 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV198":
       // El aviso está en un local que ya no está: no se publica, ni se renueva, ni vuelve de la pausa (RF-TAL-32).
       return { status: 409, clave: "talento.errores.aviso_sin_local" };
+    case "CV192":
+      // El distrito no está en la lista de su país, o se retiró (RF-TAL-32).
+      return {
+        status: 422,
+        clave: "talento.errores.local.distrito_no_existe",
+        detalle: ["local.distrito"],
+      };
+    case "CV490":
+      // Otro local activo del negocio ya lleva ese nombre (RF-TAL-32).
+      return {
+        status: 422,
+        clave: "talento.errores.local.nombre_repetido",
+        detalle: ["local.nombre"],
+      };
+    case "CV491":
+      // Hay una entrevista en el local que no pasó: no se mueve (RF-TAL-32).
+      return { status: 409, clave: "talento.errores.local.con_entrevista" };
     case "CV194":
       // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
       return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });
@@ -262,6 +279,9 @@ const CLAVES_DE_LA_FICHA: Readonly<Record<string, string>> = {
   "frase,contacto": "talento.errores.ficha.frase_con_contacto",
   "frase,persona": "talento.errores.ficha.frase_de_persona",
   "ficha,sin_local": "talento.errores.ficha.sin_local",
+  "local.nombre,vacio": "talento.errores.local.nombre_vacio",
+  "local.direccion,vacia": "talento.errores.local.direccion_vacia",
+  "local.distrito,vacio": "talento.errores.local.distrito_vacio",
 };
 
 /** El fallo de un dato de la ficha: el detalle lleva su campo y, si es por el largo, cuántas letras caben. */

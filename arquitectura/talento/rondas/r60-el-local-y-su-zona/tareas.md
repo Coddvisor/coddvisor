@@ -8,33 +8,33 @@ piden cuando la solicitud está lista para subir.
 
 ## Solicitud 1: corregir un local, la base y el servidor
 
-- [ ] T1 La puerta interna `identidad.corregir_local_de`, con su versión.
+- [x] T1 La puerta interna `identidad.corregir_local_de`, con su versión.
   Cumple: RF-TAL-32, RF-TAL-18.
   Hecho cuando: pasan las pruebas de base de la versión vieja, el local ajeno, el
-  olvidado y que la aplicación no la ejecuta.
-- [ ] T2 Los nombres que ya se repiten se numeran, y el índice de nombre único.
+  olvidado y que la aplicación no la ejecuta. (hecha por FA, 2026-12-30)
+- [x] T2 Los nombres que ya se repiten se numeran, y el índice de nombre único.
   Necesita: T1. Cumple: RF-TAL-32.
   Hecho cuando: pasan la prueba de dos y de tres locales con el mismo nombre, con
-  mayúsculas y espacios, y la de un nombre repetido que se rechaza.
-- [ ] T3 `empleo.guardar_local`: corregir o sumar, con `op_id` y el veto de la
+  mayúsculas y espacios, y la de un nombre repetido que se rechaza. (hecha por FA, 2026-12-30)
+- [x] T3 `empleo.guardar_local`: corregir o sumar, con `op_id` y el veto de la
   cita pendiente. Necesita: T1, T2. Cumple: RF-TAL-32, RF-TAL-14, RF-TAL-18.
   Hecho cuando: pasan las pruebas de cada veto, el mismo pedido repetido, y el
-  encargado y el vendedor rechazados.
-- [ ] T4 El distrito corregido pasa a los avisos y queda el de antes. Necesita: T3.
+  encargado y el vendedor rechazados. (hecha por FA, 2026-12-30)
+- [x] T4 El distrito corregido pasa a los avisos y queda el de antes. Necesita: T3.
   Cumple: RF-TAL-32, RF-TAL-07.
   Hecho cuando: pasan las pruebas de no gastar una publicación, del aviso que pasó
-  a otro local y del distrito que vuelve al original.
-- [ ] T5 Las rutas: listar los locales, `local` optativo al guardar la ficha y
+  a otro local y del distrito que vuelve al original. (hecha por FA, 2026-12-30)
+- [x] T5 Las rutas: listar los locales, `local` optativo al guardar la ficha y
   `distritoAlPostular` en la postulación. Necesita: T3, T4.
   Cumple: RF-TAL-32, RF-TAL-54, RF-TAL-18.
   Hecho cuando: pasan las pruebas de servidor de 403, 404, 409 y «si el local no
-  pasa, la ficha tampoco se guarda».
-- [ ] T6 Dos a la vez, en PostgreSQL: corregir contra proponer, aceptar, publicar,
+  pasa, la ficha tampoco se guarda». (hecha por FA, 2026-12-30)
+- [x] T6 Dos a la vez, en PostgreSQL: corregir contra proponer, aceptar, publicar,
   olvidar y otro corregir. Necesita: T4. Cumple: RF-TAL-32.
-  Hecho cuando: las pruebas de carreras pasan.
-- [ ] T7 `/revision-adversaria` de la solicitud 1, el inventario y los documentos
+  Hecho cuando: las pruebas de carreras pasan. (hecha por FA, 2026-12-30)
+- [x] T7 `/revision-adversaria` de la solicitud 1, el inventario y los documentos
   de los módulos. Necesita: T5, T6. Cumple: RF-TAL-32, RNF-PRI-06.
-  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: el lugar y la zona, la base y el servidor
 

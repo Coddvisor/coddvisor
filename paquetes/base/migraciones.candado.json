@@ -218,5 +218,11 @@
   "20270213124000_de_que_lado_esta_una_cuenta.sql": "ca56f735656924ebd47e4e356c36d7636bf4590c18cec7460103211103e04d0a",
   "20270213125000_el_plazo_y_el_interruptor.sql": "2915736a362d70ce5501219afbe0ce0ce85e9bbd196b4f999155fd6fa7ae33ae",
   "20270213125500_postular_y_registrar_miran_el_lado.sql": "899e0439bbbd4d41a64e7725632a9db2f9e64e5fc0a47b495a38cad4ec119ee5",
-  "20270213125900_el_perfil_de_la_duena_se_borra.sql": "922afe83bf8474651cec495bf3892f9c58aef1e355ee524da5afab81fd806a1c"
+  "20270213125900_el_perfil_de_la_duena_se_borra.sql": "922afe83bf8474651cec495bf3892f9c58aef1e355ee524da5afab81fd806a1c",
+  "20270217090000_como_se_compara_el_nombre_de_un_local.sql": "e56ab2cfa1a225a1bdab96e1fa9bca4a547763ed264746c07b4eb9acb18cc2f2",
+  "20270217091000_numerar_los_locales_repetidos.sql": "c9a5f805a3a6ec9dbeaa27c61893fa8a5fd90a3859886cb8eace1d85f3943095",
+  "20270217092000_nombre_unico_del_local.sql": "9b1314ff1baddb55bf560fe193ff7e66449383e73f75e2729dd5e9273458f46d",
+  "20270217093000_corregir_un_local.sql": "1fd0b4c9ba86ed30baccee3ea4fd7a1d186a9c9c8fa179567dd01257210d393a",
+  "20270217094000_el_distrito_de_antes.sql": "f094c597973352ac4c894c2fd6e4035602ec27475cd9cd08d9436665e99c4703",
+  "20270217095000_guardar_un_local.sql": "ddb00f19cf485945cd83c31b15eb0924747c9c6f223c6019dbbd92292d877ce2"
 }

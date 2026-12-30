@@ -690,7 +690,7 @@ function SuEquipo({ permisos, pagina, negocio, conCodigo }: EquipoCargado) {
             ),
             // Cada papel con su local, uno por renglón: un bloque sin más, que en la computadora hereda de
             // la celda el no partirse (un párrafo se partiría y dejaría la columna en un hilo).
-            // La clave es el rol con su local, que la base no repite: dos locales pueden llamarse igual.
+            // La clave es el rol con su local, que la base no repite: uno quitado puede llamarse como otro.
             rol:
               i.roles.length === 0
                 ? rolesDe(i, negocio.locales)

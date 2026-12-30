@@ -49,7 +49,7 @@ async function empresaDe(pais = "XA"): Promise<{ tenant: string; empresa: string
 
 const LOCAL = `insert into nucleo.establecimiento
   (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
-  values ($1, $2, $3, 'L', 'Calle 1', $4, $5, 'UTC')`;
+  values ($1, $2, $3, 'L ' || pg_catalog.gen_random_uuid(), 'Calle 1', $4, $5, 'UTC')`;
 
 /** Abre un local y devuelve su id. */
 async function local(

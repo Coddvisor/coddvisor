@@ -587,6 +587,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
         p_correo: `nueva-${crypto.randomUUID()}@example.com`,
         p_token_resumen: resumen(enlaceDeA.token),
         "empleo.anotar_verificacion.p_identificador": datosDeA.ruc,
+        // Corregir el local de A sin moverlo: tiene una cita en él (RF-TAL-32).
+        "empleo.guardar_local.p_direccion": datosDeA.direccion,
       }),
       fijos: { p_sesion: [sesionDeA], p_local: [a.local], p_establecimiento: [a.local] },
       // Ordenar los medios pide nombrarlos todos, no uno solo.

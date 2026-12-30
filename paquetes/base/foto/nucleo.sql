@@ -111,11 +111,14 @@ create table nucleo.establecimiento (
 -- regla establecimiento_olvido: CHECK (((olvidado_en IS NULL) OR ((nombre IS NULL) AND (direccion IS NULL) AND (distrito IS NULL) AND (division_territorial IS NULL) AND (estado = 'eliminado'::text))))
 -- regla establecimiento_pkey: PRIMARY KEY (tenant_id, id)
 CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tenant_id, empresa_id);
+CREATE UNIQUE INDEX establecimiento_nombre_unico ON nucleo.establecimiento USING btree (tenant_id, nucleo.nombre_para_comparar(nombre)) WHERE (estado = 'activo'::text);
 CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
+CREATE TRIGGER cita_antes_de_mover BEFORE UPDATE OF direccion, distrito, division_territorial ON nucleo.establecimiento FOR EACH ROW WHEN ((new.olvidado_en IS NULL)) EXECUTE FUNCTION empleo.cita_antes_de_mover_el_local();
 CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territorial, distrito ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER olvidado_en_talento AFTER UPDATE OF olvidado_en ON nucleo.establecimiento FOR EACH ROW WHEN (((old.olvidado_en IS NULL) AND (new.olvidado_en IS NOT NULL))) EXECUTE FUNCTION empleo.al_olvidar_un_local();
 CREATE TRIGGER olvidado_no_cambia BEFORE UPDATE ON nucleo.establecimiento FOR EACH ROW WHEN ((old.olvidado_en IS NOT NULL)) EXECUTE FUNCTION nucleo.local_olvidado_no_cambia();
+CREATE TRIGGER olvidado_sin_rastro AFTER UPDATE OF olvidado_en ON nucleo.establecimiento FOR EACH ROW WHEN (((old.olvidado_en IS NULL) AND (new.olvidado_en IS NOT NULL))) EXECUTE FUNCTION empleo.vaciar_lo_del_local();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.establecimiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -705,6 +708,21 @@ CREATE OR REPLACE FUNCTION nucleo.negocio_de_la_puerta()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   select nucleo.leer_puerta('del_negocio', coalesce(pg_catalog.current_setting('coddvisor.contexto', true), ''))::uuid
+$function$
+;
+
+-- Un nombre como se compara con otro: en minúsculas, con la tilde de una sola forma, sin letras que no se ven y con un solo espacio entre palabras (RF-TAL-32). Vacío si no tiene nada que se vea. No cambia nunca lo que devuelve: la usa un índice.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION nucleo.nombre_para_comparar(p_nombre text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.lower(pg_catalog.btrim(pg_catalog.regexp_replace(
+    pg_catalog.regexp_replace(normalize(p_nombre, nfc),
+      '[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]+', '', 'g'),
+    '[\s\u0000-\u0020\u007F-\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u2800\u3000]+', ' ', 'g')))
 $function$
 ;
 

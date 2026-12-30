@@ -335,21 +335,31 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect.poll(async () => (await papel.boundingBox())?.height).toBeLessThan(32);
   await page.setViewportSize({ width: 375, height: 812 });
 
-  // Dos locales pueden llamarse igual: cada papel sigue siendo su renglón y, al volver a leer la lista, no
-  // queda ninguno viejo. La prueba cambia la respuesta: le pone a la encargada los papeles de cada paso.
+  // El mismo rol en dos locales: cada papel sigue siendo su renglón y, al volver a leer la lista, no queda
+  // ninguno viejo. La prueba cambia la respuesta: le pone a la encargada los papeles de cada paso.
+  const parecido = `${local} 2`;
   const otro = await api(page, "/api/negocio/locales", "POST", {
     opId: crypto.randomUUID(),
-    nombre: local,
+    nombre: parecido,
     direccion: "Jirón de Prueba 789",
     distrito: "Comas",
     zonaHoraria: "America/Lima",
   });
   expect(otro.estado, JSON.stringify(otro.datos)).toBe(201);
-  const tocayos = (
+  // Con el mismo nombre no se suma: no se distinguirían (RF-TAL-32).
+  const repetido = await api(page, "/api/negocio/locales", "POST", {
+    opId: crypto.randomUUID(),
+    nombre: local.toUpperCase(),
+    direccion: "Jirón de Prueba 790",
+    distrito: "Comas",
+    zonaHoraria: "America/Lima",
+  });
+  expect(repetido.estado, JSON.stringify(repetido.datos)).toBe(409);
+  const losDos = (
     await api<{ locales: { id: string; nombre: string }[] }>(page, "/api/negocio")
-  ).datos.locales.filter((l) => l.nombre === local);
-  expect(tocayos).toHaveLength(2);
-  let susLocales = tocayos.map((l) => l.id);
+  ).datos.locales.filter((l) => l.nombre === local || l.nombre === parecido);
+  expect(losDos.map((l) => l.nombre)).toEqual([local, parecido]);
+  let susLocales = losDos.map((l) => l.id);
   await page.route(/\/api\/negocio\/integrantes\?/, async (ruta) => {
     const respuesta = await ruta.fetch();
     const lista = (await respuesta.json()) as {
@@ -371,7 +381,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
       rol: texto("identidad.roles.encargado"),
       local: nombre,
     });
-  await expect(susPapeles).toHaveText([encargadaEn(local), encargadaEn(local)]);
+  await expect(susPapeles).toHaveText([encargadaEn(local), encargadaEn(parecido)]);
   // Ahora es de la casa matriz y nada más. Volver a la pestaña ya no lee la lista (RF-TAL-27): sumar otro
   // local la lee otra vez sin armar de nuevo la pantalla, que es donde quedaría un papel viejo.
   const casaMatriz = despues.datos.locales.find((l) => l.nombre !== local);

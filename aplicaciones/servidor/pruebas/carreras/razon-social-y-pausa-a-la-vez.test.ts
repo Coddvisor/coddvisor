@@ -48,7 +48,7 @@ beforeAll(async () => {
       insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion, creado_en, actualizado_en, version) select t, e, '${CUENTA}', true, 'activa', now(), now(), 1 from s;
       insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, creado_en, actualizado_en, version) select t, nucleo.uuid_nuevo(), e, 'dueno', now(), now(), 1 from s;
       insert into nucleo.empresa (tenant_id, id, identificador_tributario, pais_codigo, razon_social, creado_en, actualizado_en, version) select t, e, ruc, 'PE', case when i = 1 then 'EMPRESA INVENTADA SAC' end, now(), now(), 1 from s;
-      insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, zona_horaria, creado_en, actualizado_en, version) select t, l, e, 'L', 'D', 'X', 'America/Lima', now(), now(), 1 from v;
+      insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, zona_horaria, creado_en, actualizado_en, version) select t, l, e, 'L ' || k, 'D', 'X', 'America/Lima', now(), now(), 1 from v;
       insert into control.verificacion_negocio (id, negocio_id, situacion, es_persona_natural, fuente) select nucleo.uuid_nuevo(), t, 'activo_y_habido', false, 'prueba' from s;
       insert into empleo.aviso (tenant_id, id, establecimiento_id, oficio_codigo, puesto, situacion, publicado_en, vence_en, creado_en, actualizado_en, version) select t, a, l, 'cocina', 'P', 'publicado', now(), now() + interval '30 days', now(), now(), 1 from v order by i, k;
       insert into control.aviso_publicado_de (aviso_publicado_id, negocio_id) select a, t from v order by i, k desc;

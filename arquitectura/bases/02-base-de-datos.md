@@ -1074,10 +1074,11 @@ no pueden saltarse la seguridad por fila. Además:
   `identidad.agregar_local`, que pide `identidad.administrar`). No se
   cambiaron de clase como permite BD-01 (crear otra y mover los datos) porque
   casi todas las tablas de Talento apuntan a ellas y Talento ya está publicado:
-  mudarlas cuesta más y arriesga más que la lista. Hasta que exista la puerta
-  que edita un local o una empresa, nadie los corrige, los desactiva ni los
-  quita: hoy ninguna pantalla ni ruta lo hace, y la función que lo pida trae esa
-  puerta, con su permiso de `update` para `coddvisor_puertas_identidad`. La
+  mudarlas cuesta más y arriesga más que la lista. En la base pública, un local se
+  corrige por `identidad.corregir_local_de`, que solo ejecuta
+  `empleo.guardar_local` (cambio del 30-dic-2026, R60 de Talento). Desactivarlo o
+  quitarlo, y editar una empresa, esperan a su puerta: la función que lo pida la
+  trae, con su permiso de `update` para `coddvisor_puertas_identidad`. La
   lista se cambia con su porqué aquí, y el verificador avisa si nombra una tabla
   que ya no existe o no es de `negocio`. (Cambio del 21-dic-2026: el ensayo de
   la ficha encontró que una vendedora cambiaba el RUC o sumaba un local con un

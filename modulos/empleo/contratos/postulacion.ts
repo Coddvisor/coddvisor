@@ -270,6 +270,11 @@ export const MiPostulacion = MiPostulacionEnLista.omit({
      * si el aviso terminó sin respuesta. Es lo que se manda al retirarla.
      */
     situacionALaVista: z.string(),
+    /**
+     * El distrito que decía el aviso cuando postuló, si hoy dice otro y la postulación sigue en
+     * curso; si no, null (RF-TAL-32, R60). El de hoy es «distrito».
+     */
+    distritoAlPostular: z.string().nullable().optional(),
     /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
     sePuedeRetirar: z.boolean(),
     eventos: z.array(EventoDePostulacion),
