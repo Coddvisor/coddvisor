@@ -63,7 +63,7 @@ la 806 y a la 810; el encendido, a que Talento esté abierto.
   Hecho cuando: en el navegador se lee antes de aceptar, no aceptar no cambia nada, y si cambió lo
   vuelve a mostrar.
 - [ ] T18 Mi cuenta con las postulaciones en curso y la fecha del borrado, y Mi perfil sin cambiar. Necesita: T8, T10. Cumple: RF-TAL-60, EX-22.
-  Hecho cuando: la fila sale solo si hay alguna en curso, la fecha es la que guardó la base, y el
+  Hecho cuando: la fila sale solo si hay alguna en curso y dice si algo espera su respuesta, la fecha es la que guardó la base, y el
   perfil se lee sin botones para cambiarlo.
 - [ ] T19 Con la regla encendida, el menú sale del lado de la cuenta y no hay fila provisional; apagada, como hoy. Necesita: T15, T18. Cumple: RF-TAL-59, RF-TAL-60.
   Hecho cuando: pasa `menu.test.ts` en los dos casos, y con la regla encendida a quien suspenden se

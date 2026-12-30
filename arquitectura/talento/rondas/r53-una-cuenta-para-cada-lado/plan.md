@@ -149,6 +149,9 @@ cambió: cada una pasa a usar dos cuentas, sin quitar lo que comprueba.
 - **Quien cerró su bodega.** Hoy no hay forma de cerrar un negocio, así que su dueña no vuelve
   a buscar trabajo con ese correo. Lo resuelve la ronda que traiga el cierre o el cambio de
   dueño (R27).
+- **La campana (R56) habla de un solo lado.** Con la regla encendida, quien conserva
+  postulaciones en curso ve la campana de su negocio, que no las nombra. Lo que espera su
+  respuesta, como una entrevista, lo dice la fila «Sus postulaciones en curso» de Mi cuenta.
 - **Choques con lo que está en camino.** Las pantallas esperan a la 806 (Mi perfil) y a la 810
   (entrar con el correo), que tocan los mismos archivos, y el regreso nuevo vale también al
   entrar con un código.
