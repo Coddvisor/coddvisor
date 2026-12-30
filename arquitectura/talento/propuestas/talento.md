@@ -2835,3 +2835,16 @@ maqueta, y decidió:
 3. **Quien tiene un negocio ve primero su negocio.**
 
 El plan: `../rondas/r52-menu-separado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: una cuenta para cada lado (R53)
+
+FA completó lo que decidió el 28-dic-2026:
+
+1. **Las cuentas que hoy tienen las dos cosas se quedan con el negocio.** Sus postulaciones
+   en curso siguen hasta terminar. El perfil de la dueña se borra 30 días después de
+   avisarle; el de quien trabaja en un negocio ajeno queda guardado.
+2. **Quien ya busca trabajo registra su negocio con otro correo.**
+3. **Quien acepta una invitación pasa su cuenta al negocio,** con aviso antes, y vuelve a
+   buscar trabajo si lo deja. Se descartó pedirle otro correo: muchos tienen uno solo.
+
+El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.

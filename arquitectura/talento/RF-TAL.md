@@ -176,6 +176,10 @@ la dueña principal; los negocios donde la invitaron no cuentan. (Cambio
 del 20-dic-2026, R29, aprobado por FA el 22-dic-2026: antes, el RUC entraba sin
 revisar, no se podía corregir y una cuenta abría negocios sin límite.)
 
+Quien ya guardó su perfil para buscar trabajo, o postuló, no abre su negocio con esa
+cuenta: lee que use otro correo (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando se
+una su código.)
+
 **De fábrica.** Con fecha, como regla de identidad: los negocios que abre una
 cuenta (3, confirmado por FA el 22-dic-2026 en la duda 1 de R29). La regla
 del RUC es del paquete
@@ -552,6 +556,9 @@ arma solo con el número de un aviso y lleva a la ficha de ese aviso en
 Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
 20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, entrar llevaba
 siempre a la cuenta y el aviso se perdía.)
+
+La cuenta de quien trabaja en un negocio no postula: lee que use otro correo
+(RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando se una su código.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -1271,6 +1278,8 @@ se revisa en cada pedido. Quien postuló a un aviso y después se suma al
 negocio no lee ni toca su propia postulación por ninguna puerta del negocio,
 y la lista del aviso se la marca. (Cambio del 8-dic-2026: antes, la regla no
 decía nada de la postulación propia.)
+Aceptar una invitación pasa la cuenta al lado del negocio, y se le dice antes qué se
+retira (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando se una su código.)
 
 **De fábrica.** Los permisos de cada rol son los de RF-NEG-05.
 
@@ -3774,6 +3783,8 @@ para esa cuenta con ese negocio. El panel tiene los colores de la página, no lo
 menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
 R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
 «Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)
+La fila para pasar al otro lado se quita con RF-TAL-60. (Cambio del 29-dic-2026, R53; rige
+cuando se una su código.)
 
 **De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
 
@@ -3799,3 +3810,48 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
   su menú.
 - Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
   oscuro, es oscuro y se lee.
+
+## RF-TAL-60 Una cuenta para cada lado
+
+Ola: 5
+
+**La regla.** Una cuenta es del lado del negocio mientras trabaja en alguno, como dueña o
+integrante; si no, es de quien busca trabajo. Nunca es las dos cosas. La del negocio no
+postula ni guarda un perfil, y la que ya guardó su perfil o postuló no registra un
+negocio: a las dos se les dice que usen otro correo, y al entrar vuelven a donde estaban.
+Aceptar una invitación pasa la cuenta al lado del negocio: se le dice antes, se retiran
+sus postulaciones a otros negocios y su perfil se guarda sin que nadie lo vea. Si deja de
+trabajar en todos, vuelve a buscar trabajo con ese perfil. Las cuentas que ya tenían las
+dos cosas quedan del lado del negocio: sus postulaciones en curso siguen hasta terminar;
+el perfil de la dueña se borra pasado un plazo desde que lee el aviso, y el de quien
+trabaja en un negocio ajeno queda guardado. A ningún negocio se le dice que alguien de su
+equipo tiene perfil ni a dónde postuló. (Escrito el 29-dic-2026 con R53, decisión de FA.
+Cambia que una persona pudiera ser las dos cosas con una sola cuenta.)
+
+**De fábrica.** 30 días entre leer el aviso y borrar el perfil, con fecha.
+
+**Casos que cubre su prueba:**
+
+- Dada una dueña, cuando postula o guarda un perfil, entonces no se guarda nada y lee que
+  use otro correo; al entrar con otro, vuelve al mismo aviso.
+- Dada una persona con su perfil guardado o una postulación, cuando registra un negocio,
+  entonces no nace nada y lee que use otro correo.
+- Dada una persona sin perfil ni postulaciones, cuando registra su negocio, entonces nace.
+- Dada una persona a quien olvidaron, cuando registra su negocio con el mismo correo,
+  entonces nace.
+- Dada una persona con perfil y tres postulaciones, cuando acepta la invitación de uno de
+  esos negocios, entonces las otras dos quedan retiradas, la de ese negocio queda como
+  está, y ningún negocio ve su perfil. Si algo falla, no cambia nada, y repetirlo da lo
+  mismo.
+- Dada una persona que lee la invitación y no la acepta, entonces todo sigue igual.
+- Dado un integrante con perfil guardado, cuando le dan de baja de su único negocio,
+  entonces ve su perfil otra vez y puede postular; lo retirado no vuelve.
+- Dado quien trabaja en dos negocios, cuando deja uno, entonces sigue sin poder postular.
+- Dada una misma cuenta que postula y acepta una invitación a la vez, o que guarda su
+  perfil y registra su negocio a la vez, entonces nunca queda con las dos cosas.
+- Dada una cuenta que ya tenía las dos cosas, entonces responde sus postulaciones en curso
+  y no puede postular a otras.
+- Dada una dueña con perfil y sin postulaciones en curso, cuando pasa el plazo desde que
+  leyó el aviso, entonces su perfil se borra; si no lo leyó, no se borra.
+- Dado un integrante que ya tenía las dos cosas, entonces su perfil no se borra.
+- Dada cualquier cuenta, entonces Mi cuenta no lleva una fila para pasar al otro lado.
