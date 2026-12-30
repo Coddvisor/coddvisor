@@ -118,6 +118,9 @@ interface Fila {
   etapa: string;
   nombre: string | null;
   se_puede_responder: boolean;
+  pasos: { toque: string; requiereMotivo: boolean }[];
+  distrito: string | null;
+  experiencia: string | null;
   es_suya: boolean;
   version: number;
   entrevista_situacion: string | null;
@@ -277,13 +280,25 @@ describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de
     const [f] = await lista(c);
     assert.strictEqual(f?.nombre, null);
     assert.isFalse(f?.se_puede_responder);
+    assert.deepEqual([f?.pasos, f?.distrito, f?.experiencia], [[], null, null]);
     const todo = JSON.stringify(f);
-    for (const dato of [PERFIL_COMPLETO.nombre, PERFIL_COMPLETO.celular, persona(c, 0).cuenta])
+    for (const dato of [
+      PERFIL_COMPLETO.nombre,
+      PERFIL_COMPLETO.distrito,
+      PERFIL_COMPLETO.experiencia,
+      PERFIL_COMPLETO.celular,
+      persona(c, 0).cuenta,
+    ])
       assert.notInclude(todo, dato as string);
   });
 
   it("RF-TAL-10: abierta, otro integrante que revisa en ese local lee el nombre, y no se anota otra vista ni baja el cupo", async () => {
     const c = await conPostulaciones(2);
+    // Las dos eligieron sus años de experiencia: la que nadie abrió tampoco los dice.
+    await db.query(
+      `update empleo.postulacion set copia = copia || '{"aniosDeExperiencia": "De 1 a 3 años"}' where aviso_publicado_id = $1`,
+      [c.aviso],
+    );
     await enNegocio(db, c.g, () => leer(db, [persona(c, 0).id]));
     const antes = await huella(c.g);
     const encarga = await integrante(db, c.g, "encargado");
@@ -296,7 +311,16 @@ describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de
           [persona(c, 0).id, PERFIL_COMPLETO.nombre, true],
         ],
       );
-      // Solo el nombre: ni el celular, ni la cuenta, ni el resto de lo que envió.
+      // Solo el nombre, el distrito y los años de experiencia, que se eligen de una lista: ni el celular, ni la
+      // cuenta, ni lo que escribió a mano, que puede traer un número.
+      assert.deepEqual(
+        filas.map((f) => [f.distrito, f.experiencia]),
+        [
+          [null, null],
+          [PERFIL_COMPLETO.distrito ?? null, "De 1 a 3 años"],
+        ],
+      );
+      assert.notInclude(JSON.stringify(filas), PERFIL_COMPLETO.experiencia as string);
       const claves = Object.keys(filas[1] ?? {});
       for (const k of ["copia", "cuenta_id", "celular_enviado"]) assert.notInclude(claves, k);
       assert.notInclude(JSON.stringify(filas), PERFIL_COMPLETO.celular as string);
@@ -325,6 +349,7 @@ describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de
     await sumarAlNegocio(c.g, p.cuenta);
     const [suya] = await lista(c, {}, p.cuenta);
     assert.deepEqual([suya?.es_suya, suya?.nombre, suya?.se_puede_responder], [true, null, false]);
+    assert.deepEqual([suya?.pasos, suya?.distrito, suya?.experiencia], [[], null, null]);
     const [otra] = await lista(c);
     assert.deepEqual([otra?.es_suya, otra?.nombre], [false, PERFIL_COMPLETO.nombre]);
   });
