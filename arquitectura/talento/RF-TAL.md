@@ -3859,6 +3859,8 @@ Cambia que una persona pudiera ser las dos cosas con una sola cuenta.)
   perfil y registra su negocio a la vez, entonces nunca queda con las dos cosas.
 - Dada una cuenta que ya tenía las dos cosas, entonces responde sus postulaciones en curso
   y no puede postular a otras.
+- Dada una dueña con una postulación en «Para la próxima» y ninguna otra, entonces no tiene
+  nada en curso; con una en «Me interesa», sí.
 - Dada una dueña con perfil y sin postulaciones en curso, cuando pasa el plazo desde que
   leyó el aviso, entonces su perfil se borra; si no lo leyó, no se borra.
 - Dado un integrante que ya tenía las dos cosas, entonces su perfil no se borra.

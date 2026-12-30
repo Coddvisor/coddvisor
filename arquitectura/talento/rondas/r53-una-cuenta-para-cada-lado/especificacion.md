@@ -140,9 +140,12 @@ Ninguna.
   Así, si lo reactivan, no hay nada que deshacer. FA, 2026-12-29.
 - Si el dueño no le da la baja, ¿queda trabado? No: puede salir él mismo desde Mi cuenta. Se
   descartó dejarlo en manos del negocio. FA, 2026-12-29.
-- ¿Qué es una postulación «en curso»? La que no terminó: ni retirada, ni respondida con
-  «Esta vez no», ni cerrada con su aviso, ni vencida. Es lo que ya dicen RF-TAL-09,
-  RF-TAL-12, RF-TAL-15 y RF-TAL-23.
+- ¿Qué es una postulación «en curso»? La enviada con su aviso abierto y «Me interesa», hasta
+  que el negocio responda o ella la retire. «Para la próxima» ya terminó. Se descartó
+  contarla, porque nada la termina y el perfil quedaría guardado sin fecha. FA, 2026-12-29.
+- Quien ya está del lado del negocio, ¿registra otro o acepta otra invitación con
+  postulaciones en curso? Sí, y no se le retiran: ya había pasado de lado. Está en el plan,
+  decisión D. FA lo aprobó con él, 2026-12-29.
 - ¿Pedir que le pasen un negocio (RF-TAL-38) cuenta como registrarlo? Sí: quien ya busca
   trabajo lo pide con otro correo, por la respuesta sobre registrar. Lo cumple R27 cuando se
   construya. Quien pierde su negocio por ese pedido vuelve a buscar trabajo.
