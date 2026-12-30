@@ -7,6 +7,9 @@ Tres solicitudes, en orden: S1, la base (T1 a T5); S2, el servidor (T6 a T9), y
 S3, la web (T10 a T17). La S1 y la S2 no cambian nada a la vista. La S3 espera a
 que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 
+El cambio del 30-dic-2026 suma dos: S4, los datos de la tarjeta (T18 y T19), y S5,
+la pantalla como el modelo (T20 a T25).
+
 - [x] T1 La etapa de cada postulación y las filas que el negocio ve, en
   `postulantes-por-etapa.test.ts`. Cumple: RF-TAL-49, RF-TAL-21. Hecho cuando:
   cada situación del catálogo está en una sola etapa, y pasan los casos de la
@@ -62,3 +65,27 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
   Necesita: T14, T15, T16. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: el
   recorrido pasa, la web no supera su techo, y cada hallazgo está corregido o
   anotado con su motivo. (hecha por FA, 2026-12-28)
+- [ ] T18 La lista dice los toques posibles y, de lo ya abierto, el distrito y la
+  experiencia. Necesita: T3. Cumple: RF-TAL-10, RF-TAL-12, RF-TAL-49. Hecho
+  cuando: los toques son los de la ficha en cada situación, y sin abrir, retirada,
+  bloqueada u olvidada no trae ningún dato de la persona.
+- [ ] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
+  Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: la web publicada sigue igual con el
+  servidor nuevo, y cada hallazgo está corregido o anotado.
+- [ ] T20 La maqueta del rediseño muestra Postulantes como el modelo. Cumple:
+  RF-TAL-49. Hecho cuando: su prueba en `sistema/` pasa.
+- [ ] T21 `Tablero` con el color de cada columna, en claro y en oscuro. Cumple:
+  EX-08, EX-18. Hecho cuando: sus historias pasan axe a 375 y a 1280 px, y el color
+  nunca es lo único que distingue una etapa.
+- [ ] T22 El encabezado del aviso, con su sueldo, compartir y cerrar. Cumple:
+  RF-TAL-49, EX-22, EX-04. Hecho cuando: pasan los casos publicado, cerrado y sin
+  permiso, y la pestaña del navegador dice «Postulantes».
+- [ ] T23 Las tarjetas con iniciales, datos y un botón por respuesta, y abrir en
+  columnas. Necesita: T19, T21. Cumple: RF-TAL-12, RF-TAL-49, EX-04. Hecho cuando:
+  cada botón mueve la tarjeta y sus cantidades, y una sin abrir lleva solo «Abrir».
+- [ ] T24 El celular: las etapas arriba, las mismas tarjetas, y abre en Nuevos.
+  Necesita: T23. Cumple: RF-TAL-49, EX-18. Hecho cuando: el recorrido pasa a 375 px
+  y con la letra agrandada.
+- [ ] T25 Modelo y pantalla lado a lado, el peso y la revisión de pantallas.
+  Necesita: T20, T22, T24. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: FA dio su
+  visto bueno a las capturas, y la web no supera su techo.

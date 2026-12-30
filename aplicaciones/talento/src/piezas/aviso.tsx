@@ -187,6 +187,7 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
                   nombre: a.nombrePublico,
                   razonSocial: a.razonSocial ?? null,
                   rucActivoYHabido: a.rucActivoYHabido,
+                  distrito: a.distrito,
                   ...a.negocio,
                 }}
               />

@@ -54,3 +54,11 @@ export const PortadaDeUnaPersona: Historia = {
   },
   parameters: { layout: "fullscreen" },
 };
+/** La página de un negocio (R46): sus iniciales en un cuadro y la firma de la marca sobre el título. */
+export const DeUnNegocio: Historia = {
+  args: {
+    negocio: "Panadería Trigo Dorado",
+    titulo: "Mi negocio",
+    bajada: "Lo que lee de su negocio quien busca trabajo, en cada uno de sus avisos.",
+  },
+};
