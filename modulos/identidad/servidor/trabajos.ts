@@ -74,9 +74,10 @@ export function trabajosDeIdentidad(
       },
     },
     {
-      // Una vez al día: los plazos del inventario (datos-personales.json) cuentan con esa vuelta.
+      // Cada hora y no una vez al día: la huella de la conexión no puede llegar a los dos días
+      // (datos-personales.json), y si una vuelta falla, la siguiente la recupera.
       nombre: "limpiar_codigos",
-      cada: "15 8 * * *",
+      cada: "15 * * * *",
       reintentos: 3,
       unoPorClave: true,
       claveFija: "limpiar_codigos",

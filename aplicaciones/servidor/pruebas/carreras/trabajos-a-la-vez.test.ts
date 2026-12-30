@@ -320,7 +320,7 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
         clave: "enviar_correos",
         soloSi: "identidad.hay_correos_por_mandar('talento')",
       },
-      { nombre: "limpiar_codigos", cada: "15 8 * * *", clave: "limpiar_codigos" },
+      { nombre: "limpiar_codigos", cada: "15 * * * *", clave: "limpiar_codigos" },
       { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
     ]);
   });

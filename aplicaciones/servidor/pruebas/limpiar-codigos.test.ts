@@ -1,4 +1,4 @@
-// RF-TAL-55, RNF-PRI-06 (R47, T24): el trabajo de cada día que vacía los códigos viejos para
+// RF-TAL-55, RNF-PRI-06 (R47, T24): el trabajo que vacía cada hora los códigos viejos para
 // entrar con el correo. Qué vacía y cuándo lo prueba la base
 // (paquetes/base/pruebas/codigo-de-entrada); aquí, que el trabajo lo hace entero, por
 // vueltas, y que lo que anota no dice de quién.

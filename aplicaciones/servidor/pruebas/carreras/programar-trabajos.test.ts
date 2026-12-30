@@ -100,7 +100,7 @@ describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
       { jobname: TAREAS_DEL_RELOJ.cuidar_el_equipo, schedule: "45 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.despertar, schedule: "* * * * *" },
       { jobname: TAREAS_DEL_RELOJ.enviar_correos, schedule: "* * * * *" },
-      { jobname: TAREAS_DEL_RELOJ.limpiar_codigos, schedule: "15 8 * * *" },
+      { jobname: TAREAS_DEL_RELOJ.limpiar_codigos, schedule: "15 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.limpiar, schedule: expect.stringMatching(/^\d+ \d+ \* \* \d$/) },
       { jobname: TAREAS_DEL_RELOJ.planear_revision_de_ruc, schedule: "0 * * * *" },
     ]);

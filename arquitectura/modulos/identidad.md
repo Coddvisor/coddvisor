@@ -375,11 +375,12 @@ donde ya nacen con Google.
     conexión.
   - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
     se pidió uno. No dice si tiene cuenta.
-- **Cada día se vacían los códigos viejos.** El trabajo `limpiar_codigos`
-  (`servidor/trabajos.ts`), a las 8:15 UTC, quita la huella de la conexión de los que
+- **Los códigos viejos se vacían solos.** El trabajo `limpiar_codigos`
+  (`servidor/trabajos.ts`), cada hora, quita la huella de la conexión de los que
   pasaron un día y lo demás de los que pasaron 30
   (`identidad.dias_para_vaciar_un_codigo`), por vueltas de 500 hasta que no queda
-  nada. Su hora la deja «Preparar la base de Talento»: hasta que ese flujo corre, no se
+  nada. Si una vuelta falla, la recupera la siguiente; si se abandona, la vigía lo dice.
+  Su hora la deja «Preparar la base de Talento»: hasta que ese flujo corre, no se
   limpia nada, y no se enciende la entrada con el correo.
 
 ## La entrada la pone la aplicación (6-dic-2026)

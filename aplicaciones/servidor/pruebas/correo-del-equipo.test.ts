@@ -328,7 +328,7 @@ describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () 
       },
       {
         nombre: "limpiar_codigos",
-        cada: "15 8 * * *",
+        cada: "15 * * * *",
         claveFija: "limpiar_codigos",
         unoPorClave: true,
         soloSi: undefined,
