@@ -7,7 +7,8 @@
 // entonces publica al unir, como el servicio y el repartidor
 // (arquitectura/propuestas/publicar-al-unir.md).
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
@@ -52,6 +53,8 @@ const VARIABLES_DEL_ENTORNO = [
   "CLOUDFLARE_ACCOUNT_ID",
   // Con él se cuentan las visitas y el equipo ve sus cifras (R13, T26, RF-TAL-24).
   "TALENTO_PAIS",
+  // De quién llegan los códigos para entrar con el correo (R47, T45, RF-TAL-55).
+  "CORREO_DE_CODIGOS_REMITENTE",
 ];
 const SECRETOS_DEL_ENTORNO = [
   "GOOGLE_CLIENTE_ID",
@@ -61,6 +64,7 @@ const SECRETOS_DEL_ENTORNO = [
   "CLOUDFLARE_API_TOKEN",
   "TALENTO_CORREO_COLA",
   "TALENTO_REPARTIDOR_SECRETO",
+  "CORREO_DE_CODIGOS_LLAVE",
 ];
 
 describe("RNF-SEG-01: quién puede correr el flujo", () => {
@@ -367,6 +371,9 @@ describe("RNF-SEG-01: los secretos", () => {
         GOOGLE_CLIENTE_ID: "cliente-de-prueba",
         GOOGLE_CLIENTE_SECRETO: "secreto-de-prueba",
         TALENTO_REPARTIDOR_SECRETO: secreto,
+        // Sin los códigos por correo: GitHub los deja vacíos.
+        CORREO_DE_CODIGOS_LLAVE: "",
+        CORREO_DE_CODIGOS_REMITENTE: "",
       },
     });
     return { estado: r.status, dicho: r.stdout };
@@ -822,5 +829,169 @@ describe("RF-TAL-24: la publicación le dice a la función en qué país opera T
     assert.include(guardar, '[[ "$TALENTO_PAIS" =~ ^[A-Z]{2}$ ]]');
     assert.match(guardar, /::warning::Falta la variable TALENTO_PAIS/);
     assert.notMatch(guardar, /TALENTO_PAIS[^\n]*\n\s*exit 1/);
+  });
+});
+
+// Las dos juntas encienden entrar con el correo y un código, y son el único interruptor
+// (R47 de Talento, decisión 8 y T45). Se corren los guiones del flujo de verdad, con una
+// CLI de Supabase falsa que anota lo que le piden.
+describe("RF-TAL-55: la publicación enciende y apaga los códigos por correo", () => {
+  const LLAVE = "re_llave_de_prueba";
+  const REMITENTE = "Coddvisor Talento <codigos@correo.coddvisor.test>";
+  const LAS_DOS = ["CORREO_DE_CODIGOS_LLAVE", "CORREO_DE_CODIGOS_REMITENTE"];
+  const revisar = pasos[indice(/^name: Revisar las llaves antes de publicar/)] ?? "";
+  const guardar = pasos[indice(/^name: Guardar el secreto compartido/)] ?? "";
+  const guionDe = (paso: string) => paso.split(/\n {8}run: \|\n/)[1] ?? "";
+
+  interface Llaves {
+    llave?: string;
+    remitente?: string;
+  }
+  const entorno = ({ llave = "", remitente = "" }: Llaves) => ({
+    TALENTO_ORIGEN: "https://talento.coddvisor.test",
+    TALENTO_PAIS: "PE",
+    TALENTO_SUPABASE_PROYECTO: "proyecto-de-prueba",
+    GOOGLE_CLIENTE_ID: "cliente-de-prueba",
+    GOOGLE_CLIENTE_SECRETO: "secreto-de-prueba",
+    TALENTO_REPARTIDOR_SECRETO: "a".repeat(43),
+    CORREO_DE_CODIGOS_LLAVE: llave,
+    CORREO_DE_CODIGOS_REMITENTE: remitente,
+  });
+  function revisarCon(llaves: Llaves) {
+    const r = spawnSync("bash", ["-c", guionDe(revisar)], {
+      encoding: "utf8",
+      timeout: 10_000,
+      env: { PATH: process.env.PATH, ...entorno(llaves) },
+    });
+    return { estado: r.status, dicho: r.stdout + r.stderr };
+  }
+  /** Corre el paso que guarda, con esos secretos ya en Supabase. */
+  function guardarCon(llaves: Llaves, enSupabase: string[], falla = "") {
+    const carpeta = mkdtempSync(join(tmpdir(), "talento-llaves-"));
+    try {
+      const cli = join(carpeta, "supabase");
+      const lista = JSON.stringify(enSupabase.map((name) => ({ name, value: "resumen" })));
+      writeFileSync(
+        cli,
+        `#!/bin/bash
+echo "$*" >> "${carpeta}/pedidos"
+if [ "$2" = "${falla}" ]; then exit 1; fi
+if [ "$2" = list ]; then echo '${lista}'; fi
+if [ "$2" = set ]; then cat "\${@: -1}" > "${carpeta}/guardado"; fi
+exit 0
+`,
+      );
+      chmodSync(cli, 0o755);
+      writeFileSync(join(carpeta, "guardado"), "");
+      const r = spawnSync("bash", ["-c", guionDe(guardar)], {
+        encoding: "utf8",
+        timeout: 10_000,
+        env: {
+          ...entorno(llaves),
+          PATH: `${carpeta}:${process.env.PATH}`,
+          RUNNER_TEMP: carpeta,
+          SUPABASE_ACCESS_TOKEN: "prueba",
+        },
+      });
+      const pedidos = readFileSync(join(carpeta, "pedidos"), "utf8").trim().split("\n");
+      return {
+        estado: r.status,
+        dicho: r.stdout + r.stderr,
+        guardado: readFileSync(join(carpeta, "guardado"), "utf8"),
+        pedidos: pedidos.map((p) => p.split(" ")[1]),
+        quitar: pedidos.find((p) => p.startsWith("secrets unset")) ?? "",
+      };
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  }
+
+  it("RF-TAL-55: ningún otro flujo las nombra", () => {
+    const flujos = join(raiz, ".github/workflows");
+    const conEllas = readdirSync(flujos).filter((f) =>
+      readFileSync(join(flujos, f), "utf8").includes("CORREO_DE_CODIGOS"),
+    );
+    assert.deepEqual(conEllas, ["desplegar-talento-real.yml"]);
+    const pasosConEllas = pasos.filter((p) => p.includes("CORREO_DE_CODIGOS_"));
+    assert.deepEqual(pasosConEllas, [revisar, guardar], "y en este, solo los dos que las usan");
+  });
+
+  it("RF-TAL-55: con las dos, las guarda en la función y no quita nada", () => {
+    const llaves = { llave: LLAVE, remitente: REMITENTE };
+    assert.strictEqual(revisarCon(llaves).estado, 0);
+    const r = guardarCon(llaves, LAS_DOS);
+    assert.strictEqual(r.estado, 0, r.dicho);
+    assert.include(r.guardado, `CORREO_DE_CODIGOS_LLAVE="${LLAVE}"\n`);
+    assert.include(r.guardado, `CORREO_DE_CODIGOS_REMITENTE="${REMITENTE}"\n`);
+    assert.include(r.guardado, 'GOOGLE_CLIENTE_ID="cliente-de-prueba"\n');
+    assert.strictEqual(r.quitar, "");
+    assert.notInclude(r.dicho, LLAVE);
+  });
+
+  it("RF-TAL-55: sin ellas, el flujo termina bien, no guarda ninguna y no avisa de más", () => {
+    const { estado, dicho } = revisarCon({});
+    assert.strictEqual(estado, 0);
+    assert.notMatch(dicho, /::(warning|error)::/);
+    const r = guardarCon({}, ["GOOGLE_CLIENTE_ID"]);
+    assert.strictEqual(r.estado, 0, r.dicho);
+    assert.notInclude(r.guardado, "CORREO_DE_CODIGOS");
+    assert.include(r.guardado, 'GOOGLE_CLIENTE_ID="cliente-de-prueba"\n');
+    assert.strictEqual(r.quitar, "", "no había nada que quitar");
+  });
+
+  it("RF-TAL-55: quitar cualquiera de las dos en GitHub apaga: se quitan de la función las que tenga", () => {
+    for (const llaves of [{}, { llave: LLAVE }, { remitente: REMITENTE }]) {
+      const r = guardarCon(llaves, [...LAS_DOS, "GOOGLE_CLIENTE_ID"]);
+      assert.strictEqual(r.estado, 0, r.dicho);
+      assert.notInclude(r.guardado, "CORREO_DE_CODIGOS");
+      for (const una of LAS_DOS) assert.include(r.quitar, una);
+      assert.notInclude(r.quitar, "GOOGLE");
+      assert.include(r.quitar, "--yes", "nadie contesta la pregunta de la CLI");
+    }
+    const { quitar } = guardarCon({}, ["CORREO_DE_CODIGOS_LLAVE"]);
+    assert.notInclude(quitar, "CORREO_DE_CODIGOS_REMITENTE");
+  });
+
+  it("RF-TAL-55: si no se pueden quitar, la corrida falla antes de tocar el secreto del repartidor", () => {
+    for (const falla of ["list", "unset"]) {
+      const r = guardarCon({}, LAS_DOS, falla);
+      assert.notStrictEqual(r.estado, 0, falla);
+      assert.notInclude(r.pedidos, "set", falla);
+    }
+  });
+
+  it("RF-TAL-55: con una sola, avisa cuál falta y publica con el correo apagado", () => {
+    for (const [llaves, falta] of [
+      [{ llave: LLAVE }, "CORREO_DE_CODIGOS_REMITENTE"],
+      [{ remitente: REMITENTE }, "CORREO_DE_CODIGOS_LLAVE"],
+    ] as const) {
+      const { estado, dicho } = revisarCon(llaves);
+      assert.strictEqual(estado, 0);
+      assert.match(dicho, new RegExp(`::warning::Falta ${falta}`));
+    }
+  });
+
+  it("RF-TAL-55: una mal escrita no se publica, y no se dice la llave", () => {
+    for (const llave of ["con espacio", 'con"comilla', "con$dinero", "dos\nlineas", "termina\n"]) {
+      const { estado, dicho } = revisarCon({ llave, remitente: REMITENTE });
+      assert.strictEqual(estado, 1, llave);
+      assert.include(dicho, "CORREO_DE_CODIGOS_LLAVE");
+      assert.notInclude(dicho, llave.split("\n")[0] ?? "");
+    }
+    for (const remitente of [
+      "codigos@correo.coddvisor.test",
+      "Coddvisor <sin-arroba>",
+      "Coddvisor <a@b>",
+      'Coddvisor "Talento" <a@b.test>',
+      "Coddvisor `x` <a@b.test>",
+      "Coddvisor $X <a@b.test>",
+      "Coddvisor\\n <a@b.test>",
+      "Coddvisor <a@b.test>\n",
+      "Coddvisor <a@b.test> <c@d.test>",
+    ]) {
+      const { estado, dicho } = revisarCon({ llave: LLAVE, remitente });
+      assert.strictEqual(estado, 1, remitente);
+      assert.include(dicho, "CORREO_DE_CODIGOS_REMITENTE");
+    }
   });
 });
