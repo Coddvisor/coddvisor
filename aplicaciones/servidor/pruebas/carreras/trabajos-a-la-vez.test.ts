@@ -10,7 +10,7 @@
 // - La cola de punta a punta (R9, T13): encola, corre, reintenta, abandona
 //   y no deja dos iguales por clave, sin tocar el esquema. Cada caso es el
 //   par de uno que probaba pg-boss; los de pg-boss se borraron con él (T18).
-import { CLAVE_DE_ANONIMIZAR } from "@coddvisor/empleo/servidor";
+import { CLAVE_DE_ANONIMIZAR, CLAVE_DE_MEDIR } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type postgres from "postgres";
@@ -313,6 +313,7 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     expect(await objetosDeLaCola()).toBe(antes);
     expect(trabajador.programados()).toEqual([
       { nombre: "anonimizar_vencidos", cada: "30 * * * *", clave: CLAVE_DE_ANONIMIZAR },
+      { nombre: "medir_respuestas", cada: "15 8 * * *", clave: CLAVE_DE_MEDIR },
       { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
     ]);
   });
