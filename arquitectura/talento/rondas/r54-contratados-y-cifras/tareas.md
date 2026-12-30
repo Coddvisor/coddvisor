@@ -8,17 +8,17 @@ y el servidor (T7 a T14); S3, la cuenta y las cifras (T15 a T19), y S4, la web (
 T27). S1, S2 y S3 no cambian nada a la vista. S4 espera a que el diseño nuevo de R41
 esté en `main`. Cada tarea empieza por su prueba.
 
-- [ ] T1 La tabla de las vistas, su sello con el día y sus registros, con los avisos de
+- [x] T1 La tabla de las vistas, su sello con el día y sus registros, con los avisos de
   hoy sembrados. Cumple: RF-TAL-61, RF-TAL-24. Hecho cuando: el verificador la acepta, y
-  `vistas-del-aviso` comprueba que ninguna columna guarda una hora ni una cuenta.
-- [ ] T2 La puerta que anota una vista. Necesita: T1. Cumple: RF-TAL-61, RF-TAL-24. Hecho
-  cuando: pasan el cambio de día, el robot y el aviso que no está a la vista.
-- [ ] T3 El derecho, el mínimo y la puerta que lee las vistas de hasta 200 avisos.
+  `vistas-del-aviso` comprueba que ninguna columna guarda una hora ni una cuenta. (hecha por FA, 2026-12-30)
+- [x] T2 La puerta que anota una vista. Necesita: T1. Cumple: RF-TAL-61, RF-TAL-24. Hecho
+  cuando: pasan el cambio de día, el robot y el aviso que no está a la vista. (hecha por FA, 2026-12-30)
+- [x] T3 El derecho, el mínimo y la puerta que lee las vistas de hasta 200 avisos.
   Necesita: T2. Cumple: RF-TAL-61, RF-TAL-18. Hecho cuando: con 25 hasta ayer y 5 hoy no
-  entrega ni 25 ni 30, sino 20 o más; con 9, menos de 10; y otro local no recibe nada.
-- [ ] T4 La ruta que recibe la vista, con su freno. Necesita: T2. Cumple: RF-TAL-61,
+  entrega ni 25 ni 30, sino 20 o más; con 9, menos de 10; y otro local no recibe nada. (hecha por FA, 2026-12-30)
+- [x] T4 La ruta que recibe la vista, con su freno. Necesita: T2. Cumple: RF-TAL-61,
   RF-TAL-24. Hecho cuando: responde 204 siempre, también con la base caída o un aviso que
-  no existe.
+  no existe. (hecha por FA, 2026-12-30)
 - [ ] T5 El contador manda la vista al abrir un aviso, desde su página o al lado de la
   lista. Necesita: T4. Cumple: RF-TAL-61. Hecho cuando: una recarga o quien está del lado
   de un negocio no mandan nada, y `contador-privado` comprueba que no viaja la sesión.

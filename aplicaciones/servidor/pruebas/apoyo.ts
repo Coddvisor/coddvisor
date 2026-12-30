@@ -69,7 +69,13 @@ export async function servidorEnPGlite({
   ...extra
 }: Pick<
   DependenciasDelServidor,
-  "consultas" | "identificadores" | "ahora" | "correo" | "frenoDeReportes" | "frenoDeVisitas"
+  | "consultas"
+  | "identificadores"
+  | "ahora"
+  | "correo"
+  | "frenoDeReportes"
+  | "frenoDeVisitas"
+  | "frenoDeVistas"
 > & {
   entorno?: Entorno;
 } = {}): Promise<Servidor & { pg: PGlite }> {
