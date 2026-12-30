@@ -11,7 +11,11 @@ import {
   trabajosDeIdentidad,
 } from "@coddvisor/identidad/servidor";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cartaDeLaInvitacion, correoDelEquipo } from "../src/correo-de-la-invitacion.ts";
+import {
+  cartaDeLaInvitacion,
+  correoDelEquipo,
+  saleElCorreoDelEquipo,
+} from "../src/correo-de-la-invitacion.ts";
 import { LOGO_DEL_CORREO } from "../src/correo-del-codigo.ts";
 import { ORIGEN } from "./apoyo.ts";
 import {
@@ -355,5 +359,17 @@ describe("RF-TAL-52: de quién llega el correo", () => {
       { CORREO_DEL_EQUIPO_LLAVE: llave, CORREO_DEL_EQUIPO_DIRECCION: "sin-arroba" },
     ])
       expect(correoDelEquipo(mal).encendido, JSON.stringify(mal)).toBe(false);
+  });
+
+  it("RF-TAL-52: a quien invita se le dice que sale solo si el trabajo que lo manda tiene todo lo que necesita", () => {
+    const todo = {
+      CORREO_DEL_EQUIPO_LLAVE: "re_de_prueba",
+      CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com",
+      TALENTO_ORIGEN: ORIGEN,
+      TALENTO_PAIS: "PE",
+    };
+    expect(saleElCorreoDelEquipo(todo)).toBe(true);
+    for (const falta of Object.keys(todo))
+      expect(saleElCorreoDelEquipo({ ...todo, [falta]: undefined }), falta).toBe(false);
   });
 });

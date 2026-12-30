@@ -27,7 +27,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
-import { correoDelEquipo } from "./correo-de-la-invitacion.ts";
+import { saleElCorreoDelEquipo } from "./correo-de-la-invitacion.ts";
 import { cartaDelCodigo } from "./correo-del-codigo.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
@@ -197,7 +197,7 @@ export function crearApp({
         cierraLaSesionEquivocada: true,
         ...(ahora ? { ahora } : {}),
       },
-      correoEncendido: correoDelEquipo(entorno).encendido,
+      correoEncendido: saleElCorreoDelEquipo(entorno),
       freno: crearFrenoPorIp(entorno.INVITACIONES_POR_IP_POR_HORA),
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
     }),

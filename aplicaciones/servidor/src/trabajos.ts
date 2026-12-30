@@ -25,11 +25,6 @@ import type { ColaDeTrabajos, DefinicionDeTrabajo } from "@coddvisor/nucleo";
 import postgres from "postgres";
 import { z } from "zod";
 import { consultasPorPais } from "./consultas.ts";
-import {
-  cartaDeLaInvitacion,
-  correoDelEquipo,
-  type EntornoDelCorreoDelEquipo,
-} from "./correo-de-la-invitacion.ts";
 import { esOrigen, LO_DEL_CORREO_DEL_EQUIPO, PAIS_DE_TALENTO } from "./entorno.ts";
 
 const entero = (porDefecto: number, max: number) =>
@@ -198,23 +193,6 @@ function trabajosDeTalento(d: {
     ...trabajosDeEmpleo({ base, consultas: d.consultas, cola, lotes: d.lotes }),
     ...trabajosDeIdentidad({ base, correos: d.correos, cola }),
   ];
-}
-
-/** Por dónde sale el correo de una invitación al equipo y qué dice, con lo del entorno (RF-TAL-52). */
-export function correosDelEquipo(
-  e: EntornoDelCorreoDelEquipo & {
-    readonly TALENTO_ORIGEN?: string | undefined;
-    readonly TALENTO_PAIS?: string | undefined;
-  },
-): DependenciasDeTrabajosDeIdentidad["correos"] {
-  const { TALENTO_ORIGEN: origen, TALENTO_PAIS: pais } = e;
-  if (origen === undefined || pais === undefined) return null;
-  return {
-    correo: correoDelEquipo(e),
-    origen,
-    pais,
-    carta: (i) => cartaDeLaInvitacion({ ...i, origen, pais }),
-  };
 }
 
 /**

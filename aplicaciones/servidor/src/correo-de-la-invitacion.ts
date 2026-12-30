@@ -2,7 +2,10 @@
 // invita, con qué rol, hasta cuándo vale y un solo botón. La única imagen es el logo,
 // la misma para todos: no cuenta quién lo abrió.
 import { armarCarta, type CartaArmada, type Correo, crearCorreo } from "@coddvisor/correo";
-import type { InvitacionEnCarta } from "@coddvisor/identidad/servidor";
+import type {
+  DependenciasDeTrabajosDeIdentidad,
+  InvitacionEnCarta,
+} from "@coddvisor/identidad/servidor";
 import { fechaCompleta, formatoDe, hora, IDIOMA, texto } from "@coddvisor/textos/correo";
 import { LOGO_DEL_CORREO } from "./correo-del-codigo.ts";
 
@@ -76,3 +79,27 @@ export function cartaDeLaInvitacion(i: CartaDeLaInvitacion): CartaArmada {
     ],
   });
 }
+
+/**
+ * Por dónde sale el correo de una invitación al equipo y qué dice, con lo del entorno
+ * (RF-TAL-52). Vacío si no se sabe dónde se acepta o en qué país: tampoco sale ninguno.
+ */
+export function correosDelEquipo(
+  e: EntornoDelCorreoDelEquipo & {
+    readonly TALENTO_ORIGEN?: string | undefined;
+    readonly TALENTO_PAIS?: string | undefined;
+  },
+): DependenciasDeTrabajosDeIdentidad["correos"] {
+  const { TALENTO_ORIGEN: origen, TALENTO_PAIS: pais } = e;
+  if (origen === undefined || pais === undefined) return null;
+  return {
+    correo: correoDelEquipo(e),
+    origen,
+    pais,
+    carta: (i) => cartaDeLaInvitacion({ ...i, origen, pais }),
+  };
+}
+
+/** Si hoy sale el correo de una invitación: lo mismo que necesita el trabajo que los manda. */
+export const saleElCorreoDelEquipo = (e: Parameters<typeof correosDelEquipo>[0]): boolean =>
+  correosDelEquipo(e)?.correo.encendido === true;

@@ -3,9 +3,9 @@
 // secreto. Es una capa delgada, como servir.ts: lee el entorno, pone la
 // puerta y corre una corrida del trabajador. La lógica vive en trabajos.ts.
 import { resumenDelFallo } from "@coddvisor/identidad/servidor";
+import { correosDelEquipo } from "../correo-de-la-invitacion.ts";
 import { conPuerta, siNoEstaCerrado } from "../puerta.ts";
 import {
-  correosDelEquipo,
   ENCABEZADO_DE_TRABAJOS,
   iniciarTrabajador,
   LOTES_DEL_TRABAJADOR,
