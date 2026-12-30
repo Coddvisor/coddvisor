@@ -270,6 +270,35 @@ async function mensajeA(db: PGlite, cuenta: string): Promise<{ id: string; texto
   return { id: r.rows[0]?.id as string, texto };
 }
 
+/**
+ * Cada negocio guarda su ficha, y el nombre y la frase nuevos quedan esperando al
+ * equipo (R46), si la base ya los tiene. Devuelve el cambio que espera.
+ */
+async function fichaEnEspera(
+  db: PGlite,
+  g: Negocio,
+): Promise<{ id: string; nombre: string; frase: string } | null> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('empleo.ficha_del_negocio') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return null;
+  const nombre = marca("Nombre en espera");
+  // Con letras y no con cifras: siete seguidas serían un teléfono.
+  const frase = marca("Frase en espera").replace(/\d/g, (n) => "abcdefghij"[Number(n)] ?? "");
+  await enNegocio(db, g, () =>
+    db.query(
+      "select empleo.guardar_ficha(gen_random_uuid(), 0, $1, 'bodega', 2014, 'de_uno_a_tres', $2)",
+      [nombre, frase],
+    ),
+  );
+  const r = await db.query<{ id: string }>(
+    "select id from control.cambio_de_ficha where negocio_id = $1 and situacion = 'pendiente'",
+    [g.negocio],
+  );
+  assert.isDefined(r.rows[0], "la ficha no dejó un cambio en espera");
+  return { id: r.rows[0]?.id as string, nombre, frase };
+}
+
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
   const datosDeB = { nombre: marca("Negocio B"), ruc: marca("RUC B"), direccion: marca("Calle B") };
@@ -329,6 +358,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     );
     assert.lengthOf(primerosAvisos, 2, "falta el caso del primer aviso de A o de B");
   }
+  const fichaDeA = await fichaEnEspera(db, a);
+  const fichaDeB = await fichaEnEspera(db, b);
   const revisorDeB = await integrante(db, b, "encargado");
   // El equipo de B se reconoce por su nombre, no solo por sus ids.
   const duenaDeB = marca("Duena de B");
@@ -456,6 +487,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     ...marcasDe(sinPostular),
     deQuienBloquea,
     ...marcasDe(bloquea),
+    ...(fichaDeB ? [fichaDeB.id, fichaDeB.nombre, fichaDeB.frase] : []),
   ];
   const mensajeACoddvisor = await mensajeA(db, pDeB.cuenta);
   const ids = [
@@ -497,6 +529,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     ...primerosAvisos,
     ...cobro.idsDeB,
     ...(mensajeACoddvisor ? [mensajeACoddvisor.id] : []),
+    ...(fichaDeA ? [fichaDeA.id] : []),
+    ...(fichaDeB ? [fichaDeB.id] : []),
     crypto.randomUUID(),
   ];
   return {
@@ -515,7 +549,9 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
       ? [...marcasDeB, mensajeACoddvisor.id, mensajeACoddvisor.texto]
       : marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
-    publicasDeB: [datosDeB.nombre],
+    // Desde R46, al saberse que su RUC es de una persona, sus avisos dejan de decir su nombre
+    // y lo que esperaba al equipo se vacía (RF-TAL-04). En una base de antes, el nombre sigue.
+    publicasDeB: fichaDeB ? [] : [datosDeB.nombre],
     direccionDeB: datosDeB.direccion,
     cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
     camino: {
@@ -574,6 +610,7 @@ async function textosDelCamino(
     // Me interesa no lleva motivo, ni aprobar un caso.
     "empleo.responder.p_motivo": null,
     "empleo.resolver_revision.p_motivo": null,
+    "empleo.resolver_cambio_de_ficha.p_motivo": null,
     "identidad.no_fui_yo.p_motivo": "no_fui_yo",
     "configuracion.derecho_del_negocio.p_clave": await uno(
       "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
@@ -699,6 +736,24 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
     });
 }
 
+/** R44: mover la lista del equipo. Todas son del plano de control. */
+const ES_DE_LA_LISTA = (quien: string, donde: string) =>
+  `RF-TAL-52 (R44): ${quien} Su camino feliz y sus rechazos los prueba ${donde}; lo que podría decir de más, equipo-fugas.test.ts. No lee ni escribe nada de un negocio: es del plano de control.`;
+const PIDE_SUMAR = (donde: string) =>
+  ES_DE_LA_LISTA(
+    "la responde quien tiene la parte «sumar_al_equipo», que nace sin ningún rol, y con un código nuevo de su app.",
+    donde,
+  );
+const PIDE_QUIENES = (donde: string) =>
+  ES_DE_LA_LISTA(
+    "la responde quien administra el equipo (la parte «quienes»); el barrido lo abre con un revisor, que no la ve.",
+    donde,
+  );
+const PIDE_UNA_INVITACION = ES_DE_LA_LISTA(
+  "responde al enlace de una invitación al equipo, y el barrido no arma ninguna: invitar nace apagado.",
+  "equipo-aceptar.test.ts",
+);
+
 /**
  * Las funciones que no responden sin error en ningún contexto del barrido,
  * cada una con su motivo. Una función nueva que no responde no pasa hasta que
@@ -721,6 +776,18 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
     "RF-NEG-12: la decide quien administra el equipo, abierto en un sistema con la llave de ese sistema (portero.abrir_equipo_de), y sobre un pedido de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, su rechazo por contexto y su idempotencia los prueba decidir-pedido.test.ts. No lee nada de un negocio: es del plano de control.",
   "identidad.pedir_acceso":
     "RF-NEG-12: la pide quien administra el equipo, abierto en un sistema con la llave de ese sistema (portero.abrir_equipo_de), y una persona del equipo con su acceso en ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz y su aislamiento los prueba pedir-acceso.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.invitar_al_equipo": PIDE_SUMAR("equipo-invitar.test.ts"),
+  "identidad.enviar_otra_vez_al_equipo": PIDE_SUMAR("equipo-invitar.test.ts"),
+  "identidad.cambiar_rol_del_equipo": PIDE_SUMAR("equipo-administrar.test.ts"),
+  "identidad.devolver_al_equipo": PIDE_SUMAR("equipo-administrar.test.ts"),
+  "identidad.cancelar_invitacion_al_equipo": PIDE_QUIENES("equipo-invitar.test.ts"),
+  "identidad.quitar_del_equipo": PIDE_QUIENES("equipo-administrar.test.ts"),
+  "identidad.corregir_nombre_del_equipo": PIDE_QUIENES("equipo-administrar.test.ts"),
+  "identidad.personas_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.invitaciones_al_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.historial_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.ver_invitacion_al_equipo": PIDE_UNA_INVITACION,
+  "identidad.aceptar_invitacion_al_equipo": PIDE_UNA_INVITACION,
 };
 
 /** Lo que llama a cada puerta por su camino feliz, sacado del recorrido y de los catálogos. */
@@ -762,6 +829,8 @@ function valor(
   if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
   // Los minutos sin uso de la sesión: uno de la lista corta del rol del barrido (RF-NEG-13).
   if (f.funcion === "identidad.cambiar_tiempo_de_sesion" && nombre === "p_minutos") return 60;
+  // Desde qué año trabaja el negocio: uno que ya llegó (R46).
+  if (nombre === "p_desde_anio") return 2014;
   if (["integer", "bigint", "smallint"].includes(tipo))
     return /version/.test(nombre) ? version : /limite/.test(nombre) ? 50 : 1;
   if (tipo === "boolean") return true;
@@ -937,7 +1006,7 @@ export function enContextoDelBarrido<T>(db: PGlite, c: Contexto, fn: () => Promi
  * conversación, y la que tiene una entrevista propuesta y la invitación de A.
  * Ninguna tiene nada con B. Son dos y no todas: cada barrido suma errores, y
  * PGlite 0.4.6 deja de responder pasados unos 12 400 errores por base
- * («ERRORDATA_STACK_SIZE exceeded»). Por eso el del equipo corre en la suya.
+ * («ERRORDATA_STACK_SIZE exceeded»). Por eso cada una y el equipo corren en la suya.
  */
 export const personasDeA = (r: DosNegocios): string[] => [
   r.conEntrevista.p.cuenta,

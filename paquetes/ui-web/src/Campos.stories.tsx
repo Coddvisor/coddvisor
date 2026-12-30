@@ -51,10 +51,36 @@ function ConCuenta() {
   );
 }
 export const UnAreaQueCuenta: StoryObj<typeof AreaDeTexto> = { render: () => <ConCuenta /> };
+function ConLoQueQueda() {
+  const [valor, setValor] = useState("");
+  return (
+    <AreaDeTexto
+      etiqueta="En una frase, ¿cómo es su negocio?"
+      rows={2}
+      value={valor}
+      onChange={(e) => setValor(e.currentTarget.value)}
+      cuenta={`Le quedan ${160 - letrasDe(valor)} letras`}
+    />
+  );
+}
+/** Un tope corto se dice al revés: cuántas letras quedan (R46). */
+export const UnAreaQueDiceLoQueQueda: StoryObj<typeof AreaDeTexto> = {
+  render: () => <ConLoQueQueda />,
+};
 export const UnaCasilla: StoryObj<typeof Casilla> = {
   render: () => (
     <Casilla etiqueta="Acepto que el negocio vea mis datos." error="Marque la casilla." />
   ),
+};
+/** El código del país va delante y no se escribe. */
+export const ConPrefijo: Historia = {
+  args: {
+    etiqueta: "Celular",
+    ayuda: "Solo lo ve un negocio con el que aceptó una entrevista.",
+    prefijo: "+51",
+    type: "tel",
+    defaultValue: "987 654 321",
+  },
 };
 const OFICIOS = [
   { valor: "cocina", texto: "Cocina" },
@@ -85,6 +111,24 @@ export const FichasDeOficios: StoryObj<typeof GrupoDeCasillas> = {
       elegidas={["Cocina", "Caja"]}
     />
   ),
+};
+/** Hasta tres: al llegar, las demás se apagan hasta quitar una. */
+export const FichasConMaximo: StoryObj<typeof GrupoDeCasillas> = {
+  render: function Historia() {
+    const [elegidas, setElegidas] = useState<string[]>(["Cocina", "Caja"]);
+    return (
+      <GrupoDeCasillas
+        forma="fichas"
+        leyenda="Los trabajos que busca"
+        name="oficios"
+        opciones={MUCHOS_OFICIOS}
+        elegidas={elegidas}
+        alCambiar={setElegidas}
+        maximo={3}
+        alcance={`Eligió ${elegidas.length} de 3.${elegidas.length === 3 ? " Para cambiar, quite uno." : ""}`}
+      />
+    );
+  },
 };
 export const UnaEleccion: StoryObj<typeof Eleccion> = {
   render: () => (

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "construir": "vite build",
+    "construir": "vite build && vite build --config vite.cv.config.ts",
     "tipos": "tsc",
     "pruebas": "vitest run",
     "e2e": "node ../../herramientas/e2e-en-trozos.mjs . 2",

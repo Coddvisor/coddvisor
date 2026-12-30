@@ -182,6 +182,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV116":
       // El RUC del negocio abierto ya no es el que la persona vio: otra pestaña u otro negocio.
       return { status: 409, clave: "talento.errores.ruc_cambio" };
+    case "CV400":
+      // Un dato de la ficha del negocio no sirve: el detalle dice [campo, por qué, tope].
+      return datoDeLaFicha(detalle);
+    case "CV401":
+      // El equipo decidió sobre un nombre o una frase que el negocio cambió mientras los leía.
+      return { status: 409, clave: "talento.errores.lo_leido_cambio" };
     case "CV115":
       // El primer aviso de una empresa espera a que la carga del padrón mire su razón social.
       return { status: 409, clave: "talento.errores.falta_razon_social" };
@@ -212,6 +218,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV194":
       // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
       return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });
+    case "CV390":
+      // Se pasa de un tope del perfil (RF-TAL-53): el detalle dice cuál y su máximo.
+      return con({ status: 422, clave: "talento.errores.tope_del_perfil" });
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
@@ -234,6 +243,28 @@ export function falloDeLaBase(e: unknown): Fallo | null {
         return { status: 400, clave: "talento.errores.datos_invalidos" };
       return null;
   }
+}
+
+/** Cada razón con que la base rechaza un dato de la ficha del negocio (CV400), en palabras (RF-TAL-54). */
+const CLAVES_DE_LA_FICHA: Readonly<Record<string, string>> = {
+  "nombre,vacio": "talento.errores.ficha.nombre_vacio",
+  "nombre,largo": "talento.errores.ficha.nombre_largo",
+  "giro,no_existe": "talento.errores.ficha.giro_no_existe",
+  "tamano,no_existe": "talento.errores.ficha.tamano_no_existe",
+  "desdeAnio,no_llega": "talento.errores.ficha.anio_no_llega",
+  "desdeAnio,no_existe": "talento.errores.ficha.anio_no_existe",
+  "frase,largo": "talento.errores.ficha.frase_larga",
+  "frase,contacto": "talento.errores.ficha.frase_con_contacto",
+  "frase,persona": "talento.errores.ficha.frase_de_persona",
+  "ficha,sin_local": "talento.errores.ficha.sin_local",
+};
+
+/** El fallo de un dato de la ficha: el detalle lleva su campo y, si es por el largo, cuántas letras caben. */
+export function datoDeLaFicha(detalle: readonly string[] | undefined): Fallo {
+  const [campo = "", razon = "", tope] = detalle ?? [];
+  const clave = CLAVES_DE_LA_FICHA[`${campo},${razon}`];
+  if (!clave) return { status: 400, clave: "talento.errores.datos_invalidos" };
+  return { status: 422, clave, detalle: tope === undefined ? [campo] : [campo, tope] };
 }
 
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "talento.errores.no_encontrado" };

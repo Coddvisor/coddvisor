@@ -5,7 +5,7 @@
 import type { GrupoDeAvisos, MisAvisos, PublicacionesDelMes } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { type LoCargado, rutaDeMisAvisos, tomarLeido } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { misPermisos, sinNegocio } from "../negocio.ts";
@@ -39,7 +39,7 @@ const avisos_ = createRoute({
   loader: async ({ deps: { grupo } }): Promise<LoCargado> => {
     const leido = tomarLeido(grupo);
     if (leido) return leido;
-    const [lista] = await Promise.all([misAvisos(grupo), Lista.preload?.()]);
+    const lista = await misAvisos(grupo);
     // Sin los nombres de los locales o sin lo que usó de su plan, la lista se ve igual, solo que sin decirlos.
     const [permisos, negocio, uso] = await Promise.all([
       misPermisos(),
@@ -53,10 +53,10 @@ const avisos_ = createRoute({
       uso: uso.ok ? uso.datos : null,
     };
   },
-  component: function Avisos() {
+  component: conSuPantalla(Lista, function Avisos() {
     const datos = avisos_.useLoaderData();
     return <Lista {...datos} pedido={avisos_.useSearch().grupo} />;
-  },
+  }),
 });
 
 export { avisos_ as avisos };

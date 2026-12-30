@@ -223,6 +223,31 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("RF-TAL-29: con las salidas aparte, la firma y el pie abren otra pestaña; sin ellas, no", () => {
+    const enlaces = (salidasAparte?: boolean) =>
+      [
+        ...html(
+          <Marco
+            nombre="Coddvisor Talento"
+            lineaPrivada="Servicio privado"
+            textoSaltar="Ir al contenido"
+            hrefInicio="/"
+            enlacesDelPie={[{ texto: "Libro", href: "/libro", icono: <IconoLibro /> }]}
+            salidasAparte={salidasAparte}
+          >
+            x
+          </Marco>,
+        ).matchAll(/<a [^>]*>/g),
+      ].map(([a]) => a);
+    const aparte = enlaces(true).filter((a) => !a.includes("#contenido"));
+    assert.lengthOf(aparte, 2);
+    for (const a of aparte) {
+      assert.include(a, 'target="_blank"');
+      assert.include(a, 'rel="noreferrer"');
+    }
+    for (const a of enlaces()) assert.notInclude(a, "target=");
+  });
+
   it("EX-08, EX-11: el Marco lleva la región donde se anuncian los mensajes, y nace vacía", () => {
     const h = html(
       <Marco
@@ -418,9 +443,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf([...panel.matchAll(/<ul/g)], 2);
     assert.match(panel, /<li[^>]*><a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a><\/li>/);
     assert.match(panel, /<li[^>]*><button[^>]*type="button"[^>]*>Salir<\/button><\/li>/);
-    // Un menú no es un botón ámbar, y no lleva sombra en reposo (EX-10, EX-17).
+    // Un menú no es un botón ámbar. Solo lleva sombra su panel, y solo abierto, que es cuando flota (EX-10, EX-17).
     assert.notInclude(h, "bg-primary");
-    assert.notMatch(h, /\bshadow-(?!\[inset)/);
+    assert.match(panel, /^<div[^>]*class="[^"]*\bopen:shadow-menu\b/);
+    assert.notMatch(h.replace(/(?:open|data-abierto):shadow-menu/g, ""), /\bshadow-(?!\[inset)/);
     // El patrón de divulgación: ni role="menu" ni role="menuitem", que piden flechas y no Tab.
     assert.notInclude(h, 'role="menu');
   });
@@ -615,11 +641,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<\/h1>.*Registre su negocio\..*Entrar<\/button>.*<p>Tres pasos<\/p>/s);
   });
 
-  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, común, angosta, de entrar o la columna de hoy", () => {
-    const ancho = (a: "ancha" | "comun" | "angosta" | "entrar" | "columna") =>
+  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
+    const ancho = (a: "ancha" | "angosta" | "entrar" | "columna") =>
       /max-w-([a-z-]+)/.exec(html(<Pagina ancho={a}>Texto</Pagina>))?.[1];
     assert.strictEqual(ancho("ancha"), "content-wide");
-    assert.strictEqual(ancho("comun"), "content-common");
     assert.strictEqual(ancho("angosta"), "content-narrow");
     assert.strictEqual(ancho("entrar"), "content-entry");
     assert.strictEqual(ancho("columna"), "column");
@@ -643,8 +668,8 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
-  it("EX-26, EX-17: la cabecera, el pie y la portada siguen el ancho común de la página, y ningún otro", () => {
-    const anchos = (ancho: PropsDelMarco["ancho"]) => {
+  it("EX-33, EX-17: la cabecera, la portada y el pie van siempre a lo ancho, sea cual sea la página que llevan", () => {
+    for (const ancho of ["ancha", "angosta", "entrar", "columna"] as const) {
       const h = html(
         <Marco
           nombre="Coddvisor Talento"
@@ -652,21 +677,19 @@ describe("ui-web: los componentes del catálogo", () => {
           textoSaltar="Ir al contenido"
           hrefInicio="/"
           enlacesDelPie={[]}
-          ancho={ancho}
         >
           <Encabezado portada="baja" titulo="Mi cuenta" bajada="ana@ejemplo.pe" />
+          <Pagina ancho={ancho}>Texto</Pagina>
         </Marco>,
       );
-      return {
-        comun: /^<div data-ancho="comun"/.test(h),
-        // La línea privada, la firma, la portada y el pie: los cuatro con la misma regla.
-        cajas: [...h.matchAll(/group-data-\[ancho=comun\]\/marco:max-w-content-common/g)].length,
-      };
-    };
-    assert.deepEqual(anchos("comun"), { comun: true, cajas: 4 });
-    // Una página de entrar o angosta va bajo la cabecera de siempre: solo la común la angosta.
-    for (const otro of ["ancha", "angosta", "entrar", "columna", undefined] as const)
-      assert.deepEqual(anchos(otro), { comun: false, cajas: 4 });
+      // La línea privada, la firma, la portada y el pie. La página, aparte, con su propio ancho.
+      const suyas = h.replace(/<div class="mx-auto w-full flex flex-col[^>]*>Texto<\/div>/, "");
+      assert.notInclude(suyas, "Texto<");
+      const topes = [...suyas.matchAll(/class="mx-auto w-full ([^"]*)"/g)].map((m) =>
+        (m[1] ?? "").split(" ").filter((c) => c.includes("max-w-")),
+      );
+      assert.deepEqual(topes, Array(4).fill(["max-w-content-wide"]), ancho);
+    }
   });
 
   // El marco con su menú (R12, T28): el menú del lado, la cuenta y la barra de abajo del teléfono.
@@ -757,6 +780,19 @@ describe("ui-web: los componentes del catálogo", () => {
       cabecera,
       /<button[^>]*aria-expanded="false"[^>]*><span[^>]*sr-only[^>]*>Su cuenta<\/span><span aria-hidden="true"[^>]*>RQ<\/span><\/button>/,
     );
+  });
+
+  it("RF-TAL-59, EX-08, EX-18: el panel de la cuenta va justo después de la cabecera, fuera del bloque oscuro, y su botón lo sigue abriendo", () => {
+    const h = conMenu({ pestanas, cuenta });
+    const cabecera = /<header[^>]*data-tema="oscuro"[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    const id = /<button[^>]*aria-controls="([^"]+)"/.exec(cabecera)?.[1];
+    assert.isString(id);
+    // Dentro del bloque oscuro tomaría sus colores: el panel sigue los de la página.
+    assert.notInclude(cabecera, `id="${id}"`);
+    const sigue = h.slice(h.indexOf("</header>") + "</header>".length);
+    assert.match(sigue, new RegExp(`^<div[^>]*id="${id}"[^>]*>`));
+    // Sin cuenta no hay panel.
+    assert.match(conMenu({ pestanas }), /<\/header><main/);
   });
 
   it("EX-20, EX-26: mientras no se sabe quién mira, la barra de abajo guarda los lugares que faltan, vacíos y sin nombre", () => {

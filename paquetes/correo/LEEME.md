@@ -45,7 +45,7 @@ franja, un rótulo, un título, las partes del cuerpo (`parrafo`, `codigo` o
   Sin imágenes se lee el nombre.
 
 Está probada en Chromium a 320, 375 y 1280 px. Falta verla en Gmail y en el correo
-del iPhone, que es la T44 de R47.
+del iPhone, que es la T46 de R47.
 
 ## En las pruebas
 

@@ -101,6 +101,7 @@ async function leerLaSesion(auth: Autenticacion, headers: Headers) {
     sesion: s.session.id,
     token: s.session.token,
     negocioActivo,
+    entroCon: (s.session as { entroCon?: CuentaActual["entroCon"] }).entroCon ?? null,
   };
 }
 type Lectura = ReturnType<typeof leerLaSesion>;
@@ -408,6 +409,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
         negocioActivo,
+        entroCon: s.entroCon,
         // También si iba a entrar al único y se cruzó con otra operación: quien
         // trabaja en alguno nunca se queda como si no tuviera ninguno (R24).
         ...(d.entraASuUnicoNegocio
@@ -566,8 +568,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       const [t] = await tx.consultar<{ id: string; nombre: string }>(
         "select id, nombre from nucleo.tenant where estado = 'activo'",
       );
-      const [e] = await tx.consultar<{ identificador_tributario: string; pais_codigo: string }>(
-        "select identificador_tributario, pais_codigo from nucleo.empresa where estado = 'activo' order by creado_en limit 1",
+      // El número, solo a quien administra todo el negocio: el de una persona natural
+      // lleva su DNI, y no sale de aquí hacia quien solo trabaja en él (RF-TAL-04).
+      const [e] = await tx.consultar<{
+        identificador_tributario: string | null;
+        pais_codigo: string;
+      }>(
+        `select case when identidad.administra_el_negocio() then identificador_tributario end as identificador_tributario,
+                pais_codigo
+           from nucleo.empresa where estado = 'activo' order by creado_en limit 1`,
       );
       const locales = await tx.consultar<{
         id: string;

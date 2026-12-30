@@ -194,7 +194,7 @@ export async function leerEsquemaDeProveedor(
  * abre sin negocio se quita.
  */
 export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
-  "empleo.retirar_postulacion":
+  "empleo.retirar_postulacion_de":
     "la persona retira su postulación a cualquier negocio: lee su postulación sin saber de qué negocio es, y después firma ese negocio para vaciarla",
   "empleo.olvidar_persona":
     "reconoce el mismo pedido de olvidar por su op_id y lo anota sin la cuenta (RF-TAL-16): la fila no es de nadie; la abre para esa consulta, que da un sí o un no, y para agregar esa fila",
@@ -202,6 +202,10 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
   "empleo.operacion_de_persona_hecha":
     "reconoce el op_id de un pedido que ya se olvidó, cuya fila no tiene cuenta y no es de nadie (RF-TAL-16); la abre para una sola consulta, que da un sí o un no, nunca una fila",
+  "empleo.volver_a_olvidar":
+    "después de restaurar una copia de la base mira si a una persona de la lista todavía le queda algo en Talento, en cualquier negocio (RF-TAL-16, R21); solo devuelve cuántas fueron",
+  "empleo.olvidos_pendientes":
+    "después de restaurar una copia, mira si a alguna persona ya olvidada le queda algo; devuelve solo cuántas (RF-TAL-16)",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
   "empleo.trabajo_negocios_por_revisar":
@@ -231,6 +235,12 @@ export const ABRE_SIN_EL_CODIGO: Readonly<Record<string, string>> = {
     "marcar la dirección de un local es parte de revisar (RF-TAL-14); anota quién",
   "empleo.negocios_del_equipo":
     "la lista de negocios, sin su RUC ni su dirección; anota la lectura",
+  "empleo.cambios_de_ficha_del_equipo":
+    "dice que un negocio cambió su nombre o su frase, no cuál ni qué escribió (RF-TAL-54)",
+  "empleo.leer_cambio_de_ficha":
+    "el nombre o la frase nuevos de un negocio, con su RUC si es de una empresa, como un caso; anota la lectura",
+  "empleo.resolver_cambio_de_ficha":
+    "aprobar o no un nombre o una frase es revisar (RF-TAL-06); anota quién",
   "empleo.mensajes_del_equipo":
     "dice que llegó un mensaje y su asunto, no quién escribió ni qué (RF-TAL-47)",
 };
@@ -257,6 +267,12 @@ const SIN_PREGUNTAR_LA_PARTE: Readonly<Record<string, string>> = {
   "identidad.anotar_segundo_paso": "la app de códigos de la propia cuenta",
   "identidad.dar_segundo_paso": "la app de códigos de la propia cuenta",
   "identidad.codigo_equivocado": "la app de códigos de la propia cuenta",
+  "identidad.exigir_codigo_del_equipo":
+    "gasta el código de la propia app; la parte la pregunta la puerta que la llama",
+  "identidad.operacion_del_equipo_hecha":
+    "lee una operación ya hecha por la propia cuenta; la parte la pregunta la puerta que la llama",
+  "identidad.anotar_operacion_del_equipo":
+    "anota una operación de la propia cuenta; la parte la pregunta la puerta que la llama",
 };
 
 /** Las formas de saber que alguien es del equipo: la persona abierta, su firma, o si una cuenta lo es. */
@@ -345,11 +361,16 @@ const PROPIO = (n: string) =>
  * borra sus filas, las de lo que ella misma retira, apagando y volviendo a
  * encender su candado en la misma transacción. La lista de olvidados, desde R21
  * de Talento: si una fila se pudiera cambiar o borrar, restaurar una copia
- * devolvería a quien pidió que lo olvidaran (RF-TAL-16).
+ * devolvería a quien pidió que lo olvidaran (RF-TAL-16). Los accesos retirados,
+ * por lo mismo: restaurar una copia devolvería un acceso ya quitado. Las
+ * versiones de un caso, desde R34: si se pudieran cambiar, el equipo decidiría
+ * sobre un texto que nadie reportó (RF-TAL-17).
  */
 export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = [
+  "control.acceso_retirado",
   "control.migracion_aplicada",
   "control.olvido",
+  "control.version_del_caso",
   "nucleo.tabla_registrada",
 ] as const;
 
@@ -389,10 +410,12 @@ export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
 // no figura aquí es una falta; para agregar una se cambia la lista con su
 // porqué en 02-base-de-datos.md, y lo aprueba un administrador.
 const TABLAS_DE_CONTROL: readonly string[] = [
+  "control.acceso_retirado",
   "control.alta_de_negocio",
   "control.alta_permitida",
   "control.anotacion_del_equipo",
   "control.aviso_publicado_de",
+  "control.cambio_de_ficha",
   "control.cambio_del_equipo",
   "control.cancelacion_del_negocio",
   "control.codigo_de_entrada",
@@ -433,6 +456,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.sistema_del_negocio",
   "control.verificacion",
   "control.verificacion_negocio",
+  "control.version_del_caso",
   "control.visita_por_hora",
   // El registro de tablas del núcleo: tampoco es de un negocio.
   "nucleo.tabla_registrada",
@@ -460,7 +484,6 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.abrir_negocio": {
       noDa: "la persona abre su propio negocio: no le da acceso a otra",
     },
-    "identidad.cancelar_invitacion": { noDa: "quita: en una emergencia no se espera" },
     "identidad.olvidar_locales": {
       noDa: "borrar la dirección de los locales cancela las invitaciones pendientes: quita (RF-TAL-16)",
     },
@@ -468,15 +491,45 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.vaciar_invitaciones_vencidas": { noDa: "vacía el correo de las vencidas" },
     "identidad.olvidar_correo_de_invitacion": { noDa: "vacía el correo de una ya cerrada" },
     "identidad.olvidar_cuenta": { noDa: "olvidar a una persona cierra lo suyo" },
+    "identidad.cerrar_lugar_del_equipo_de": {
+      noDa: "cierra un lugar del equipo de Coddvisor, nunca lo abre ni lo alarga: quita (RF-TAL-16)",
+    },
+    "identidad.quitar_acceso_de": {
+      noDa: "suspende, da de baja o deja sin rol a un integrante, y nunca le da más: quita (RF-TAL-16)",
+    },
+    "identidad.cancelar_invitacion_de": { noDa: "cancela una invitación pendiente: quita" },
     "control.rol_del_equipo_espera_decisiones": {
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },
+    "identidad.invitar_al_equipo": "mira",
+    "identidad.enviar_otra_vez_al_equipo": "mira",
+    "identidad.cancelar_invitacion_al_equipo": {
+      noDa: "quita: en una emergencia no se espera (RF-TAL-52)",
+    },
+    "identidad.aceptar_invitacion_al_equipo": "mira",
+    "identidad.cambiar_rol_del_equipo": "mira",
+    "identidad.devolver_al_equipo": "mira",
+    "identidad.quitar_del_equipo": { noDa: "quita: en una emergencia no se espera (RF-TAL-52)" },
+    "identidad.cuidar_el_equipo": { noDa: "vence y vacía las que pasaron su plazo (RF-TAL-52)" },
+    "identidad.cancelar_invitaciones_al_equipo": {
+      noDa: "cancela las que esperaban en una copia restaurada (RF-TAL-16)",
+    },
+    "identidad.cancelar_lo_que_mando": {
+      noDa: "cancela las que mandó quien ya no puede sumar gente (RF-TAL-52)",
+    },
+    "identidad.lo_que_cuelga_de_la_invitacion": {
+      noDa: "el alta sigue a su invitación al equipo; quien la escribe es la puerta que invita, y esa sí mira (RF-TAL-52)",
+    },
+    "identidad.recibir_un_lugar_cierra_la_invitacion": {
+      noDa: "cierra la invitación al equipo de quien ya recibió su lugar (RF-TAL-52)",
+    },
   };
 /** Lo que revisa la app de códigos de quien da el acceso (o, al responder un pedido, la propia). */
-const MIRA_LA_APP = /\bidentidad\.(exigir_app_que_vale|invito_con_una_app_que_sirve|app_de)\s*\(/;
+const MIRA_LA_APP =
+  /\bidentidad\.(exigir_app_que_vale|exigir_codigo_del_equipo|invito_con_una_app_que_sirve|app_de)\s*\(/;
 /** Escribir en una de las tablas que dicen quién entra a dónde. */
 const ESCRIBE_UN_ACCESO =
-  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\b/;
+  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio|invitacion_al_equipo))\b/;
 /** Una orden armada en el momento: no se puede leer qué escribe. */
 const ORDEN_ARMADA = /\bexecute\s+(?!(on\s+)?(function|procedure)\b)/;
 
@@ -544,6 +597,18 @@ export async function revisarPuertasQueDanAcceso(consultar: Consultar): Promise<
   if (permiso && !permiso.texto.includes("identidad.exigir_app_que_vale("))
     faltas.push(
       "identidad.exigir_permiso: dejó de mirar la app de códigos, y con ella invitar, cambiar un rol y reactivar (RF-NEG-15)",
+    );
+  // Quien acepta mira su propia app; la de quien invitó, con esta otra (RF-TAL-52).
+  const aceptar = funciones.find((f) => f.funcion === "identidad.aceptar_invitacion_al_equipo");
+  if (aceptar && !aceptar.texto.includes("identidad.invitacion_al_equipo_da_acceso("))
+    faltas.push(
+      "identidad.aceptar_invitacion_al_equipo: dejó de mirar si quien la mandó todavía puede, con la app con que la mandó (RF-NEG-15)",
+    );
+  // Lo mismo la que gasta el código de quien suma al equipo (RF-TAL-52).
+  const codigo = funciones.find((f) => f.funcion === "identidad.exigir_codigo_del_equipo");
+  if (codigo && !codigo.texto.includes("identidad.exigir_app_que_vale("))
+    faltas.push(
+      "identidad.exigir_codigo_del_equipo: dejó de mirar la app de códigos, y con ella invitar al equipo, cambiar un rol y devolver el acceso (RF-NEG-15)",
     );
   const nombres = new Set(escriben.map((f) => f.funcion));
   for (const funcion of Object.keys(PUERTAS_QUE_DAN_ACCESO))
@@ -1025,36 +1090,43 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
 
   // BD-05: los roles de la aplicación no saltan la seguridad por fila, no entran
   // solos, no heredan de quien sí puede y no son dueños de nada.
+  const DE_LA_APLICACION =
+    "('coddvisor_app', 'coddvisor_libros', 'coddvisor_olvidos', 'coddvisor_padron', 'coddvisor_trabajos')";
   await regla(
     `select rolname as donde from pg_roles
-     where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
+     where rolname in ${DE_LA_APLICACION} and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
     "es un rol de la aplicación con permisos de más",
   );
-  // El rol de la carga del padrón va solo y sin tablas: con él solo se
-  // ejecutan las funciones de la carga (R9 de Talento).
-  await regla(
-    `select r.rolname || ' recibe el rol ' || g.rolname as donde from pg_auth_members a
-       join pg_roles r on r.oid = a.member join pg_roles g on g.oid = a.roleid
-     where r.rolname = 'coddvisor_padron'
-        or (g.rolname = 'coddvisor_padron'
-            and r.rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos'))
-     order by 1`,
-    "el rol de la carga del padrón no se mezcla con los de la aplicación",
-  );
-  await regla(
-    `select 'coddvisor_padron sobre ' || ${NOMBRE} as donde
-     from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       join pg_roles r on r.rolname = 'coddvisor_padron'
-     where ${PROPIO("n")} and c.relkind in ('r', 'p', 'v', 'm', 'f')
-       and (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
-            or has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES'))
-     order by 1`,
-    "el rol de la carga del padrón no tiene permisos sobre ninguna tabla",
-  );
+  // Los roles de un solo flujo van solos y sin tablas: con el de la carga del
+  // padrón solo se ejecutan las funciones de la carga (R9 de Talento), y con el
+  // de los olvidos, las de exportar la lista y volver a olvidar (R21).
+  for (const [rol, que] of [
+    ["coddvisor_padron", "el rol de la carga del padrón"],
+    ["coddvisor_olvidos", "el rol que vuelve a olvidar"],
+  ] as const) {
+    await regla(
+      `select r.rolname || ' recibe el rol ' || g.rolname as donde from pg_auth_members a
+         join pg_roles r on r.oid = a.member join pg_roles g on g.oid = a.roleid
+       where r.rolname = '${rol}'
+          or (g.rolname = '${rol}' and r.rolname in ${DE_LA_APLICACION})
+       order by 1`,
+      `${que} no se mezcla con los de la aplicación`,
+    );
+    await regla(
+      `select '${rol} sobre ' || ${NOMBRE} as donde
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         join pg_roles r on r.rolname = '${rol}'
+       where ${PROPIO("n")} and c.relkind in ('r', 'p', 'v', 'm', 'f')
+         and (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+              or has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES'))
+       order by 1`,
+      `${que} no tiene permisos sobre ninguna tabla`,
+    );
+  }
   for (const f of await consultar<{ donde: string; de: string }>(
     `with recursive h(rol, de) as (
        select m.member, m.roleid from pg_auth_members m
-       where m.member in (select oid from pg_roles where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos'))
+       where m.member in (select oid from pg_roles where rolname in ${DE_LA_APLICACION})
        union select h.rol, m.roleid from h join pg_auth_members m on m.member = h.de)
      select r.rolname as donde, d.rolname as de from h
      join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
@@ -1068,7 +1140,7 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
        union all select r.rolname, n.nspname from pg_namespace n join pg_roles r on r.oid = n.nspowner
        union all select r.rolname, n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
        union all select r.rolname, n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace join pg_roles r on r.oid = t.typowner
-     ) x where dueño in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos') order by 1`,
+     ) x where dueño in ${DE_LA_APLICACION} order by 1`,
     "un rol de la aplicación no es dueño de nada",
   );
 

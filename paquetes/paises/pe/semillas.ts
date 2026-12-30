@@ -184,6 +184,293 @@ export const MEDIOS_DE_COBRO: readonly MedioDeFabrica[] = (
   siempreEsta,
 }));
 
+/** Una opción de una lista del perfil: su código, que es lo que se guarda, y cómo se lee. */
+export type Opcion = readonly [codigo: string, nombre: string];
+
+/**
+ * RF-TAL-53: las listas con que se arma el perfil, en el orden en que se
+ * muestran. Los estudios, los tiempos y los horarios son los del CV a toques
+ * (cv.json), con sus mismos códigos: lo exige pruebas/perfil.test.ts. Para
+ * retirar una opción se quita de aquí: en la base queda inactiva y quien ya la
+ * tenía la conserva. Un código no se vuelve a usar para otra cosa.
+ *
+ * Van en este archivo y no en uno propio porque el flujo que migra la base de
+ * Talento ya lo mira.
+ */
+export const LISTAS_DEL_PERFIL: Readonly<Record<string, readonly Opcion[]>> = {
+  estudios: [
+    ["primaria", "Primaria"],
+    ["secundaria_incompleta", "Secundaria incompleta"],
+    ["secundaria_completa", "Secundaria completa"],
+    ["tecnico_curso_terminado", "Técnico, en curso o terminado"],
+    ["universitario_curso_terminado", "Universitario, en curso o terminado"],
+  ],
+  // sin_experiencia es el código que la base reconoce: con él, los trabajos anteriores no viajan.
+  anios_de_experiencia: [
+    ["sin_experiencia", "Sin experiencia"],
+    ["menos_1_ano", "Menos de 1 año"],
+    ["n_1_3_anos", "De 1 a 3 años"],
+    ["n_3_5_anos", "De 3 a 5 años"],
+    ["mas_5_anos", "Más de 5 años"],
+  ],
+  tiempo: [
+    ["menos_3_meses", "Menos de 3 meses"],
+    ["n_3_6_meses", "De 3 a 6 meses"],
+    ["n_6_meses_1", "De 6 meses a 1 año"],
+    ["n_1_3_anos", "De 1 a 3 años"],
+    ["mas_3_anos", "Más de 3 años"],
+  ],
+  tipo_de_negocio: [
+    ["panaderia", "Panadería"],
+    ["bodega_minimarket", "Bodega y minimarket"],
+    ["restaurante", "Restaurante"],
+    ["ferreteria", "Ferretería"],
+    ["tienda_de_ropa", "Tienda de ropa"],
+    ["taller", "Taller"],
+    ["almacen_distribuidora", "Almacén o distribuidora"],
+    ["casa_de_familia", "Casa de familia"],
+    ["otro", "Otro"],
+  ],
+  horario: [
+    ["mananas", "Mañanas"],
+    ["tardes", "Tardes"],
+    ["noches", "Noches"],
+    ["madrugadas", "Madrugadas"],
+    ["fines_semana", "Fines de semana"],
+  ],
+  jornada: [
+    ["tiempo_completo", "Tiempo completo"],
+    ["medio_tiempo", "Medio tiempo"],
+    ["por_horas", "Por horas"],
+    ["por_turnos", "Por turnos"],
+  ],
+};
+
+const GRUPOS = { I: "indispensable", S: "suma", E: "ensena" } as const;
+
+// El texto que la persona acepta nombra el carné de sanidad y la licencia de conducir (RF-TAL-08). Si se suma otro
+// documento que vaya en el perfil, ese texto necesita una versión nueva que lo nombre.
+/** Lo que no se ofrece en un perfil: no se sabe de qué local, o ya lo dicen los horarios (RF-TAL-53). */
+const FUERA_DEL_PERFIL: readonly string[] = ["conocer_los_productos", "fines_de_semana"];
+
+export interface Requisito {
+  readonly codigo: string;
+  readonly nombre: string;
+  /** Completa «Deja fuera a quien…». */
+  readonly dejaFuera: string;
+  readonly grupos: readonly string[];
+  /** Vacío: es de todo oficio. */
+  readonly oficios: readonly string[];
+  readonly vaEnElPerfil: boolean;
+}
+
+/**
+ * RF-TAL-30: lo que un aviso puede pedir y una persona puede decir que sabe
+ * hacer. Los oficios donde sale, en qué grupos va (I: indispensable, S: suma,
+ * E: se enseña aquí), cómo se lee y a quién deja fuera. La lista es la del plan
+ * de R18; el abogado la revisa entera antes de abrir al público. Ningún
+ * criterio que discrimine (Ley 26772). Se retira quitándola de aquí.
+ */
+export const REQUISITOS: readonly Requisito[] = (
+  [
+    [
+      "fines_de_semana",
+      "todos",
+      "I S",
+      "Trabajar sábados, domingos y feriados",
+      "no puede trabajar esos días",
+    ],
+    ["atender_clientes", "todos", "I S E", "Atender a los clientes", "nunca ha atendido público"],
+    [
+      "sacar_cuentas",
+      "todos",
+      "I S E",
+      "Sacar cuentas y dar el vuelto",
+      "todavía no se maneja con las cuentas",
+    ],
+    [
+      "anotar_en_celular",
+      "todos",
+      "I S E",
+      "Usar un celular para anotar pedidos o registros",
+      "no está acostumbrado a anotar en un celular",
+    ],
+    [
+      "cobrar_billeteras",
+      "tienda mesas caja reparto ventas",
+      "S E",
+      "Cobrar con billeteras del celular",
+      "no ha cobrado así antes",
+    ],
+    [
+      "carne_de_sanidad",
+      "cocina mesas panaderia",
+      "I S",
+      "Carné de sanidad vigente",
+      "todavía no lo saca",
+    ],
+    [
+      "higiene_al_preparar",
+      "cocina panaderia",
+      "I S E",
+      "Conocer las reglas de higiene al preparar comida",
+      "no conoce esas reglas",
+    ],
+    [
+      "recetas_de_la_casa",
+      "cocina panaderia",
+      "E",
+      "Preparar las recetas y salsas de la casa",
+      "no las conoce todavía",
+    ],
+    [
+      "reponer_productos",
+      "tienda",
+      "I S E",
+      "Ordenar y reponer los productos",
+      "nunca lo ha hecho",
+    ],
+    [
+      "revisar_vencimientos",
+      "tienda",
+      "I S E",
+      "Revisar las fechas de vencimiento",
+      "no está acostumbrado a revisarlas",
+    ],
+    [
+      "usar_freidora_o_plancha",
+      "cocina",
+      "I S E",
+      "Saber usar freidora o plancha",
+      "nunca las ha usado",
+    ],
+    ["servir_mesas", "mesas", "I S E", "Servir en las mesas", "nunca lo ha hecho"],
+    [
+      "pedidos_por_mesa",
+      "mesas",
+      "I S E",
+      "Tomar pedidos y llevar la cuenta de cada mesa",
+      "no lo ha hecho antes",
+    ],
+    ["conocer_la_carta", "mesas", "E", "Conocer la carta del local", "no la conoce todavía"],
+    [
+      "programa_de_ventas",
+      "caja",
+      "I S E",
+      "Cobrar con un programa de ventas o una máquina registradora",
+      "no ha usado uno",
+    ],
+    ["boletas_y_facturas", "caja", "I S E", "Entregar boletas y facturas", "nunca las ha hecho"],
+    [
+      "cuadrar_la_caja",
+      "caja",
+      "I S E",
+      "Cuadrar la caja al final del turno",
+      "nunca ha cuadrado una caja",
+    ],
+    [
+      "licencia_de_moto",
+      "reparto",
+      "I S",
+      "Licencia para manejar moto, vigente",
+      "no tiene esa licencia",
+    ],
+    [
+      "licencia_de_auto",
+      "reparto",
+      "I S",
+      "Licencia para manejar auto o furgoneta, vigente",
+      "no tiene esa licencia",
+    ],
+    [
+      "usar_mapa_del_celular",
+      "reparto",
+      "I S E",
+      "Usar el mapa del celular para llegar",
+      "no lo ha usado",
+    ],
+    [
+      "contar_mercaderia",
+      "almacen",
+      "I S E",
+      "Contar y registrar la mercadería",
+      "nunca lo ha hecho",
+    ],
+    [
+      "revisar_lo_que_llega",
+      "almacen",
+      "I S E",
+      "Comparar lo que llega con la guía o la factura",
+      "no conoce esos papeles",
+    ],
+    [
+      "ordenar_por_fecha",
+      "almacen",
+      "S E",
+      "Ordenar la mercadería para que salga primero la más antigua",
+      "no conoce esa forma de ordenar",
+    ],
+    ["hojas_de_calculo", "almacen", "I S E", "Usar hojas de cálculo", "no sabe usarlas"],
+    [
+      "productos_de_limpieza",
+      "limpieza",
+      "I S E",
+      "Usar productos de limpieza con cuidado",
+      "no los conoce",
+    ],
+    [
+      "limpiar_banos_y_cocinas",
+      "limpieza",
+      "I S E",
+      "Limpiar baños y cocinas",
+      "nunca lo ha hecho en un local",
+    ],
+    [
+      "maquinas_de_limpieza",
+      "limpieza",
+      "I S E",
+      "Usar lustradora o aspiradora de local",
+      "nunca las ha usado",
+    ],
+    ["masas_y_horno", "panaderia", "I S E", "Preparar masas y hornear", "todavía no sabe hacerlo"],
+    [
+      "ofrecer_y_cerrar_ventas",
+      "ventas",
+      "I S E",
+      "Ofrecer productos y cerrar una venta",
+      "nunca ha vendido",
+    ],
+    [
+      "pedidos_por_mensaje",
+      "ventas",
+      "I S E",
+      "Responder pedidos por mensajes",
+      "no lo ha hecho antes",
+    ],
+    [
+      "volver_a_contactar",
+      "ventas",
+      "I S E",
+      "Anotar a los clientes y volver a buscarlos",
+      "no lo ha hecho antes",
+    ],
+    [
+      "conocer_los_productos",
+      "ventas",
+      "S E",
+      "Conocer los productos del local",
+      "no los conoce todavía",
+    ],
+  ] as const
+).map(([codigo, oficios, grupos, nombre, dejaFuera]) => ({
+  codigo,
+  nombre,
+  dejaFuera,
+  grupos: grupos.split(" ").map((g) => GRUPOS[g as keyof typeof GRUPOS]),
+  oficios: oficios === "todos" ? [] : oficios.split(" "),
+  vaEnElPerfil: !FUERA_DEL_PERFIL.includes(codigo),
+}));
+
 /** Ejecuta un texto SQL con parámetros, con el rol de quien migra. */
 export type EjecutarConParametros = (sql: string, params: readonly unknown[]) => Promise<unknown>;
 
@@ -194,7 +481,8 @@ export type EjecutarConParametros = (sql: string, params: readonly unknown[]) =>
 // hasta el paso 11, y hasta entonces llegan a las dos. Lo que sume el ERP va
 // solo en semillas-de-gestion.ts, nunca aquí: la corrida de Talento lo
 // sembraría en la base pública y, si fallara, frenaría su publicación. Los
-// distritos van solo en la pública: la del ERP no tiene su tabla.
+// distritos y las listas del perfil van solo en la pública: la del ERP no tiene
+// sus tablas.
 
 /** Siembra la moneda y los parámetros legales del Perú, lo que necesitan las dos bases. Repetirla no cambia nada. */
 export async function sembrarComunPeru(ejecutar: EjecutarConParametros): Promise<void> {
@@ -232,12 +520,95 @@ export async function sembrarMediosPeru(ejecutar: EjecutarConParametros): Promis
 }
 
 /**
- * Siembra la base pública: la moneda, los parámetros, los medios de cobro y
- * los distritos del Perú, en ese orden.
+ * Siembra las listas del perfil y los requisitos del Perú (RF-TAL-53 y
+ * RF-TAL-30). La lista manda: lo que ya no está queda inactivo, nunca borrado,
+ * y lo que vuelve, activo. Lo único que respeta es lo que una migración dejó
+ * «eliminado». Repetirla no cambia ninguna fila. Una lista vacía, o que
+ * falta, se niega: apagaría todas sus opciones sin que nadie lo note.
+ */
+export async function sembrarPerfilPeru(
+  ejecutar: EjecutarConParametros,
+  listas: Readonly<Record<string, readonly Opcion[]>> = LISTAS_DEL_PERFIL,
+  requisitos: readonly Requisito[] = REQUISITOS,
+): Promise<void> {
+  if (requisitos.length === 0 || Object.keys(LISTAS_DEL_PERFIL).some((l) => !listas[l]?.length))
+    throw new Error("Una lista del perfil llegó vacía o no llegó: no se sembró ninguna.");
+  const opciones = Object.entries(listas).flatMap(([lista, l]) =>
+    l.map(([codigo, nombre], i) => ({ lista, codigo, nombre, orden: i + 1 })),
+  );
+  await ejecutar(
+    `with nuevas as (select * from jsonb_to_recordset($2::text::jsonb) as x(lista text, codigo text, nombre text, orden smallint)),
+     retiradas as (
+       update empleo.opcion_de_perfil o set estado = 'inactivo'
+        where o.pais_codigo = $1 and o.estado = 'activo'
+          and not exists (select 1 from nuevas n where n.lista = o.lista and n.codigo = o.codigo))
+     insert into empleo.opcion_de_perfil as o (pais_codigo, lista, codigo, nombre, orden)
+     select $1, n.lista, n.codigo, n.nombre, n.orden from nuevas n
+     on conflict (pais_codigo, lista, codigo) do update
+       set nombre = excluded.nombre, orden = excluded.orden, estado = 'activo'
+       where o.estado <> 'eliminado'
+         and (o.nombre, o.orden, o.estado) is distinct from (excluded.nombre, excluded.orden, 'activo')`,
+    [PAIS, JSON.stringify(opciones)],
+  );
+  const filas = JSON.stringify(
+    requisitos.map((r, i) => ({
+      codigo: r.codigo,
+      nombre: r.nombre,
+      deja_fuera: r.dejaFuera,
+      grupos: r.grupos,
+      todos: r.oficios.length === 0,
+      perfil: r.vaEnElPerfil,
+      orden: i + 1,
+    })),
+  );
+  await ejecutar(
+    `with nuevos as (select x.codigo, x.nombre, x.deja_fuera, array(select jsonb_array_elements_text(x.grupos)) as grupos, x.todos, x.perfil, x.orden
+                       from jsonb_to_recordset($2::text::jsonb)
+                         as x(codigo text, nombre text, deja_fuera text, grupos jsonb, todos boolean, perfil boolean, orden smallint)),
+     retirados as (
+       update empleo.requisito r set estado = 'inactivo'
+        where r.pais_codigo = $1 and r.estado = 'activo'
+          and not exists (select 1 from nuevos n where n.codigo = r.codigo))
+     insert into empleo.requisito as r (pais_codigo, codigo, nombre, deja_fuera, grupos, es_de_todo_oficio, es_para_el_perfil, orden)
+     select $1, n.codigo, n.nombre, n.deja_fuera, n.grupos, n.todos, n.perfil, n.orden from nuevos n
+     on conflict (pais_codigo, codigo) do update
+       set nombre = excluded.nombre, deja_fuera = excluded.deja_fuera, grupos = excluded.grupos,
+           es_de_todo_oficio = excluded.es_de_todo_oficio, es_para_el_perfil = excluded.es_para_el_perfil,
+           orden = excluded.orden, estado = 'activo'
+       where r.estado <> 'eliminado'
+         and (r.nombre, r.deja_fuera, r.grupos, r.es_de_todo_oficio, r.es_para_el_perfil, r.orden, r.estado)
+         is distinct from
+         (excluded.nombre, excluded.deja_fuera, excluded.grupos, excluded.es_de_todo_oficio, excluded.es_para_el_perfil,
+          excluded.orden, 'activo')`,
+    [PAIS, filas],
+  );
+  await ejecutar(
+    `with nuevos as (select * from jsonb_to_recordset($2::text::jsonb) as x(requisito text, oficio text)),
+     retirados as (
+       update empleo.requisito_de_oficio o set estado = 'inactivo'
+        where o.pais_codigo = $1 and o.estado = 'activo'
+          and not exists (select 1 from nuevos n where n.requisito = o.requisito_codigo and n.oficio = o.oficio_codigo))
+     insert into empleo.requisito_de_oficio as o (pais_codigo, requisito_codigo, oficio_codigo)
+     select $1, n.requisito, n.oficio from nuevos n
+     on conflict (pais_codigo, requisito_codigo, oficio_codigo) do update
+       set estado = 'activo' where o.estado = 'inactivo'`,
+    [
+      PAIS,
+      JSON.stringify(
+        requisitos.flatMap((r) => r.oficios.map((oficio) => ({ requisito: r.codigo, oficio }))),
+      ),
+    ],
+  );
+}
+
+/**
+ * Siembra la base pública: la moneda, los parámetros, los medios de cobro, los
+ * distritos y las listas del perfil del Perú, en ese orden.
  * Repetirla no cambia nada.
  */
 export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void> {
   await sembrarComunPeru(ejecutar);
   await sembrarMediosPeru(ejecutar);
   await sembrarDistritos(ejecutar);
+  await sembrarPerfilPeru(ejecutar);
 }

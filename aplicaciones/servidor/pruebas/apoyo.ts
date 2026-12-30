@@ -48,6 +48,7 @@ export const IDENTIFICADORES_DE_PRUEBA: ReglasDeIdentificadorPorPais = {
       const identificador = escrito.trim();
       return identificador === "" ? { pasa: false } : { pasa: true, identificador };
     },
+    esDePersonaNatural: () => false,
   },
 };
 
@@ -68,7 +69,7 @@ export async function servidorEnPGlite({
   ...extra
 }: Pick<
   DependenciasDelServidor,
-  "consultas" | "identificadores" | "ahora" | "frenoDeReportes" | "frenoDeVisitas"
+  "consultas" | "identificadores" | "ahora" | "correo" | "frenoDeReportes" | "frenoDeVisitas"
 > & {
   entorno?: Entorno;
 } = {}): Promise<Servidor & { pg: PGlite }> {

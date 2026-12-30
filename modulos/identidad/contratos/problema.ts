@@ -11,7 +11,8 @@ export const Problema = z
     /**
      * El dato que lleva la frase. En un error de un campo, el nombre de ese campo
      * en la pantalla (por ejemplo, «ruc»); en una app de códigos que espera, el
-     * instante desde el que da accesos.
+     * instante desde el que da accesos; en un código para entrar (RF-TAL-55), los
+     * segundos que faltan para pedir otro, los intentos que quedan o los que hubo.
      */
     detalle: z.array(z.string()).optional(),
   })

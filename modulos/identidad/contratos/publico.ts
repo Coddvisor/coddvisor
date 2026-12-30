@@ -1,4 +1,12 @@
 // Los contratos de identidad: lo que entra y sale, para el servidor, la web y la app.
+export {
+  CodigoComprobado,
+  CodigoEnviado,
+  ComprobarCodigo,
+  DecirNombre,
+  EntradaConCorreo,
+  PedirCodigo,
+} from "./codigo.ts";
 export { CuentaActual } from "./cuenta.ts";
 export { claveDelErrorAlEntrar } from "./errores.ts";
 export type {

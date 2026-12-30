@@ -2,7 +2,7 @@
 // en su bloque, y en invitar y sumar un local el botón al pie, a la vista. Ningún panel lleva ámbar
 // (RF-TAL-18, EX-08, EX-10). El negocio va simulado: el recorrido de verdad lo prueba integrantes.e2e.ts.
 import type { Integrantes, MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { revisar } from "./revisar.ts";
 
@@ -260,6 +260,9 @@ test("RF-TAL-27, EX-04: con la versión de antes abierta en Safari, Su equipo y 
     ["integrantes", "/avisos", "talento.integrantes.titulo"],
   ] as const) {
     await page.goto(desde);
+    // Su equipo va en el menú de la cuenta (R52).
+    if (archivo === "integrantes")
+      await page.getByRole("button", { name: texto("talento.menu.cuenta"), exact: true }).click();
     const pestana = page
       .getByRole("link", { name: texto(clave), exact: true })
       .filter({ visible: true });

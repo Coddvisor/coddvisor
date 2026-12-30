@@ -2,7 +2,7 @@
 // regla del país del negocio. Regla pura: el país sale del dato, nunca del código.
 import { assert, describe, it } from "vitest";
 import type { ReglaDelIdentificadorTributario } from "../contratos/publico.ts";
-import { revisarIdentificador } from "../dominio/publico.ts";
+import { esDePersonaNatural, revisarIdentificador } from "../dominio/publico.ts";
 
 // Un país inventado cuyo identificador son tres letras seguidas de tres números.
 const reglaDeJuguete: ReglaDelIdentificadorTributario = {
@@ -10,6 +10,8 @@ const reglaDeJuguete: ReglaDelIdentificadorTributario = {
     const identificador = escrito.replace(/[\s-]/g, "").toUpperCase();
     return /^[A-Z]{3}\d{3}$/.test(identificador) ? { pasa: true, identificador } : { pasa: false };
   },
+  // Los que empiezan por P son de una persona.
+  esDePersonaNatural: (identificador) => identificador.startsWith("P"),
 };
 
 describe("RF-TAL-02: revisar el identificador con la regla del país", () => {
@@ -45,5 +47,15 @@ describe("RF-TAL-02: revisar el identificador con la regla del país", () => {
       pasa: false,
       motivo: "pais_sin_regla",
     });
+  });
+});
+
+describe("RF-TAL-04: de quién es un identificador, con la regla del país", () => {
+  it("RF-TAL-04: lo dice la regla de su país; un país sin regla se trata como de una persona", () => {
+    const reglas = { XX: reglaDeJuguete };
+    assert.isTrue(esDePersonaNatural(reglas, "XX", "PAB123"));
+    assert.isFalse(esDePersonaNatural(reglas, "XX", "ABC123"));
+    assert.isTrue(esDePersonaNatural(reglas, "ZZ", "ABC123"));
+    assert.isTrue(esDePersonaNatural(reglas, "toString", "ABC123"));
   });
 });

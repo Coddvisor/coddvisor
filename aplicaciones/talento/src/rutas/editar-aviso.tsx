@@ -5,7 +5,7 @@ import type { Aviso, ParaPublicar } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
 import { aLoMas } from "../a-lo-mas.ts";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import {
   abrirElQueYaSeCreo,
   enCamino,
@@ -27,7 +27,6 @@ async function cargar(id: string | null) {
     pedir<MiNegocio>("/api/negocio"),
     catalogos(),
     aLoMas(pedir<ParaPublicar>("/api/talento/para-publicar"), ESPERA_DE_LAS_AYUDAS),
-    Editor.preload?.(),
   ]);
   if (!negocio.ok) {
     if (negocio.estado === 401) throw redirect({ to: "/entrar" });
@@ -80,10 +79,10 @@ export const nuevoAviso = createRoute({
   // de un aviso nuevo justo cuando se descubre que ya existe.
   gcTime: 0,
   // Otra cuenta, u otro negocio, es otro editor: lo escrito en este no pasa al de la otra.
-  component: function NuevoAviso() {
+  component: conSuPantalla(Editor, function NuevoAviso() {
     const datos = nuevoAviso.useLoaderData();
     return <Editor key={datos.permisos.membresiaId} {...datos} />;
-  },
+  }),
 });
 
 export const editarAviso = createRoute({
@@ -99,7 +98,7 @@ export const editarAviso = createRoute({
   // Al volver se lee de nuevo, sin mostrar antes lo de la visita anterior: el editor parte
   // de la versión vigente y con ella decide si lo escrito todavía vale.
   gcTime: 0,
-  component: function EditarAviso() {
+  component: conSuPantalla(Editor, function EditarAviso() {
     const datos = editarAviso.useLoaderData();
     const { guardado, paso } = editarAviso.useSearch();
     return (
@@ -110,5 +109,5 @@ export const editarAviso = createRoute({
         pasoInicial={enUnPaso(paso)}
       />
     );
-  },
+  }),
 });

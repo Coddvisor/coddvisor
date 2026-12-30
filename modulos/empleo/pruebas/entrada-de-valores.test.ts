@@ -23,6 +23,8 @@ describe("RF-TAL-27: la entrada de empleo sin Zod", () => {
       "LIMITES_DE_OPCION",
       "MODALIDADES_DE_ENTREVISTA",
       "MOTIVOS_DE_ENTRADA",
+      "SIN_EXPERIENCIA",
+      "SITUACIONES_DEL_IDENTIFICADOR",
       "esModalidadDeEntrevista",
       "horasCabenEnLosDias",
     ]);

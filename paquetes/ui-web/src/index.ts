@@ -2,9 +2,15 @@
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 
 export type { EstadoDelPaso } from "@coddvisor/ui-recetas";
+export { type Acceso, Accesos, type PropsDeAccesos } from "./Accesos.tsx";
 export { Anuncio } from "./Anuncio.tsx";
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
+export {
+  BandaDeCifras,
+  type CifraDeLaBanda,
+  type PropsDeBandaDeCifras,
+} from "./BandaDeCifras.tsx";
 export { BarraDeAccion, type PropsDeLaBarraDeAccion } from "./BarraDeAccion.tsx";
 export { BarraDeAvance } from "./BarraDeAvance.tsx";
 export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
@@ -25,6 +31,7 @@ export {
   Apartado,
   ConIcono,
   type Dato,
+  DeDosEnDos,
   FilaDeBotones,
   Formulario,
   ListaDeDatos,
@@ -52,6 +59,12 @@ export {
   type PropsDeLaEscenaDeEntrada,
 } from "./EscenaDeEntrada.tsx";
 export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
+export { type Etiqueta, Etiquetas, type PropsDeLasEtiquetas } from "./Etiquetas.tsx";
+export {
+  type FilaDeCampos,
+  FilasDeCampos,
+  type PropsDeFilasDeCampos,
+} from "./FilasDeCampos.tsx";
 export {
   type BarraDelGrafico,
   type FilaConBarra,
@@ -59,11 +72,17 @@ export {
   ListaConBarras,
 } from "./Graficos.tsx";
 export {
+  IconoAjustes,
   IconoAlerta,
+  IconoBajar,
+  IconoBandeja,
+  IconoBasura,
   IconoBillete,
   IconoBuscar,
   IconoCandado,
+  IconoCasa,
   IconoCorrecto,
+  IconoCorregir,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -71,6 +90,7 @@ export {
   IconoLista,
   IconoMaletin,
   IconoMas,
+  IconoMensaje,
   IconoOpciones,
   IconoPin,
   IconoReloj,
@@ -95,6 +115,12 @@ export {
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
 export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
+export { ListaDePuntos, type PropsDeLaListaDePuntos } from "./ListaDePuntos.tsx";
+export {
+  ListaDeTareas,
+  type PropsDeListaDeTareas,
+  type TareaPorHacer,
+} from "./ListaDeTareas.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,
@@ -131,6 +157,7 @@ export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { type PestanaDeLaLista, Pestanas, type PropsDePestanas } from "./Pestanas.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
 export {
@@ -140,6 +167,7 @@ export {
   type PropsDeLaTabla,
   Tabla,
 } from "./Tabla.tsx";
+export { type ColumnaDelTablero, type PropsDelTablero, Tablero } from "./Tablero.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export {
   Cifra,

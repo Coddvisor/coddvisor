@@ -15,6 +15,13 @@ export const UnNombreConPalabrasQueUnen: Historia = { args: { nombre: "María de
 export const UnaLetra: Historia = { args: { nombre: "A" } };
 export const SinNombre: Historia = { args: { nombre: "" } };
 export const Grande: Historia = { args: { tamano: "grande" } };
+/** Un negocio va en un cuadro, y sin nombre lleva una tienda (R46). */
+export const DeUnNegocio: Historia = {
+  args: { nombre: "Panadería Trigo Dorado", forma: "cuadro", tamano: "grande", tono: "suave" },
+};
+export const DeUnNegocioSinNombre: Historia = {
+  args: { nombre: "", forma: "cuadro", tamano: "grande", tono: "suave" },
+};
 /** En una fila de una tabla: las iniciales y, al lado, el nombre y su correo. */
 export const ConSusDatos: Historia = {
   render: ({ nombre }) => (

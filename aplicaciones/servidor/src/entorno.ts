@@ -21,6 +21,12 @@ const esOrigen = (v: string) => {
   }
 };
 
+/** Un texto que puede faltar. Vacío es lo mismo que no estar. */
+const opcional = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+  z.string().optional(),
+);
+
 const Esquema = z.object({
   /** El origen de Talento: https, sin ruta. */
   TALENTO_ORIGEN: z.string().url().refine(esOrigen),
@@ -45,6 +51,13 @@ const Esquema = z.object({
   BASE_DE_DATOS_URL: z.string().regex(/^postgres(ql)?:\/\//),
   /** Better Auth: un rol que hereda coddvisor_autenticacion y nada más. */
   BASE_DE_DATOS_URL_AUTENTICACION: z.string().regex(/^postgres(ql)?:\/\//),
+  /**
+   * La llave de Resend para los códigos con que se entra con el correo (RF-TAL-55) y de
+   * quién llegan: «Coddvisor Talento <codigos@…>». Las dos son opcionales: sin una, el
+   * correo está apagado, y la entrada queda solo con Google. Son el único interruptor.
+   */
+  CORREO_DE_CODIGOS_LLAVE: opcional,
+  CORREO_DE_CODIGOS_REMITENTE: opcional,
   /**
    * El freno técnico de los reportes de avisos sin cuenta: cuántos por IP y
    * por hora, contados en la memoria del proceso. La IP nunca se guarda.

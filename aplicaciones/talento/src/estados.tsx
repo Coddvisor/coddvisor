@@ -22,8 +22,9 @@ import {
 } from "@coddvisor/ui-web";
 import { useMatches, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
-import { intentarOtraVez } from "./archivo-aparte.ts";
+import { intentarOtraVez, PantallaQueNoBajo } from "./archivo-aparte.ts";
 import { BotonALaPagina } from "./enlaces.ts";
+import { quedaAlgoEscrito } from "./lo-escrito.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
 import { recuperarElFoco } from "./pagina-abierta.ts";
 
@@ -43,15 +44,21 @@ export function Cargando() {
   );
 }
 
-/** El error de una página: el de su clave si llegó del servidor; si no, «algo falló». */
+/** Qué dice el error: que la pantalla no bajó, lo de su clave si llegó del servidor o, si no se sabe, «algo falló». */
+function claveDelError(error: unknown): string {
+  if (error instanceof PantallaQueNoBajo)
+    return quedaAlgoEscrito() ? "talento.error.no_bajo_y_queda_escrito" : "talento.error.no_bajo";
+  return error instanceof Error && existe(error.message)
+    ? error.message
+    : "identidad.errores.algo_fallo";
+}
+
+/** El error de una página, dentro del Marco y con «Intentar otra vez». */
 export function ErrorDeLaPagina({ error }: { error: unknown }) {
   const router = useRouter();
   // Lo que tenía el foco se fue con la página que cayó.
   useEffect(recuperarElFoco, []);
-  const clave =
-    error instanceof Error && existe(error.message)
-      ? error.message
-      : "identidad.errores.algo_fallo";
+  const clave = claveDelError(error);
   // La cuenta ya no es parte del negocio activo: no hay qué reintentar, se va a su cuenta.
   if (clave === YA_NO_TIENE_ACCESO)
     return (

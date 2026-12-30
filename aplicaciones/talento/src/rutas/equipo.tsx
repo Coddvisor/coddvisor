@@ -1,6 +1,6 @@
-// Las rutas del equipo de Coddvisor (RF-TAL-06, RF-TAL-47): qué se lee antes de pintar y quién llega.
+// Las rutas del equipo de Coddvisor (RF-TAL-06, RF-TAL-47, RF-TAL-54): qué se lee antes de pintar y quién llega.
 // Las pantallas y lo que solo usa el equipo, en su propio archivo: revision-del-equipo.tsx.
-import type { Caso, Catalogos } from "@coddvisor/empleo/contratos";
+import type { CambioDeFicha, Caso, Catalogos } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
@@ -12,6 +12,8 @@ const pantallas = siYaNoEsta(() => import("./revision-del-equipo.tsx"));
 const Equipo = lazyRouteComponent(pantallas, "Equipo");
 const CasoDelEquipo = lazyRouteComponent(pantallas, "CasoDelEquipo");
 const MensajeDelEquipo = lazyRouteComponent(pantallas, "MensajeDelEquipo");
+
+const UnCambioDeFicha = lazyRouteComponent(pantallas, "UnCambioDeFicha");
 
 export const equipo = createRoute({
   getParentRoute: () => raiz,
@@ -56,4 +58,26 @@ export const mensajeDelEquipo = createRoute({
   // Lo que alguien escribió no se queda en la memoria de la página al salir de aquí.
   gcTime: 0,
   component: MensajeDelEquipo,
+});
+
+/** El cambio de nombre o de frase de un negocio (RF-TAL-54). Leerlo queda anotado. */
+export const fichaDelEquipo = createRoute({
+  getParentRoute: () => raiz,
+  path: "/equipo/ficha/$id",
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
+  loader: async ({ params }): Promise<{ cambio: CambioDeFicha; cat: Catalogos }> => {
+    const [r, cat] = await Promise.all([
+      pedir<CambioDeFicha>(`/api/equipo/talento/cambios-de-ficha/${params.id}`),
+      catalogos(),
+    ]);
+    if (!r.ok) {
+      // Como un caso: ya no espera, o falta entrar. El panel dice cuál es.
+      if (r.estado === 404) throw redirect({ to: "/equipo" });
+      throw new Error(r.clave);
+    }
+    return { cambio: r.datos, cat };
+  },
+  // Lo que alguien escribió no se queda en la memoria de la página al salir de aquí.
+  gcTime: 0,
+  component: UnCambioDeFicha,
 });

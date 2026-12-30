@@ -1,7 +1,7 @@
 // Su equipo y Reportar cuando en otra pestaña entra otra cuenta, con otro negocio (RF-TAL-18, RF-TAL-17):
 // nada de lo que escribió, creó o leyó la primera se queda a la vista ni sale con la sesión de la segunda. A
 // es quien estaba; B, quien entra después. El servidor va simulado.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, type Route, test } from "@playwright/test";
 
 const id = () => crypto.randomUUID();

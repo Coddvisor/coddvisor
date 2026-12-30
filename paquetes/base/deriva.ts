@@ -60,6 +60,58 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Mover la lista del equipo desde el panel (R44 de Talento, RF-TAL-52): sus
+ * puertas leen y escriben la invitación, el nombre, el historial y la bandeja,
+ * que son tablas de las cuentas y viven solo en la base pública (regla 6 de 02).
+ */
+const MUEVE_LA_LISTA =
+  "lee o escribe la invitación, el nombre o el historial del equipo, que viven solo en la base pública (R44 de Talento); en la del ERP nadie invita a nadie";
+const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
+  "control.equipo_del_panel_coherente":
+    "la función del disparador que ata un lugar a su invitación, que vive solo en la base pública. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra",
+  "identidad.trabar_invitaciones_de": MUEVE_LA_LISTA,
+  "identidad.invitacion_aceptada_con_su_lugar": MUEVE_LA_LISTA,
+  "identidad.lo_que_cuelga_de_la_invitacion": MUEVE_LA_LISTA,
+  "identidad.recibir_un_lugar_cierra_la_invitacion": `${MUEVE_LA_LISTA}. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra`,
+  "identidad.revisar_quien_suma": MUEVE_LA_LISTA,
+  "identidad.exigir_codigo_del_equipo": MUEVE_LA_LISTA,
+  "identidad.enlace_al_equipo": MUEVE_LA_LISTA,
+  "identidad.operacion_del_equipo_hecha": MUEVE_LA_LISTA,
+  "identidad.anotar_operacion_del_equipo": MUEVE_LA_LISTA,
+  "identidad.rol_del_equipo_vigente": MUEVE_LA_LISTA,
+  "identidad.exigir_tope_de_invitaciones": MUEVE_LA_LISTA,
+  "identidad.invitar_al_equipo": MUEVE_LA_LISTA,
+  "identidad.invitacion_que_espera": MUEVE_LA_LISTA,
+  "identidad.enviar_otra_vez_al_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.nombre_que_se_muestra": MUEVE_LA_LISTA,
+  "identidad.poner_nombre_del_equipo": MUEVE_LA_LISTA,
+  "identidad.invitacion_al_equipo_da_acceso": MUEVE_LA_LISTA,
+  "identidad.ver_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.aceptar_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.nombre_del_equipo_en_limpio": MUEVE_LA_LISTA,
+  "identidad.trabar_a_quien_se_mueve": MUEVE_LA_LISTA,
+  "identidad.corregir_nombre_del_equipo": MUEVE_LA_LISTA,
+  "identidad.ultima_vez_en_el_equipo": MUEVE_LA_LISTA,
+  "identidad.vigentes_del_equipo": MUEVE_LA_LISTA,
+  "identidad.nombres_del_equipo": MUEVE_LA_LISTA,
+  "identidad.lugar_que_se_mueve": MUEVE_LA_LISTA,
+  "identidad.exigir_lugar_abierto": MUEVE_LA_LISTA,
+  "identidad.cambiar_rol_del_equipo": MUEVE_LA_LISTA,
+  "identidad.quitar_del_equipo": MUEVE_LA_LISTA,
+  "identidad.devolver_al_equipo": MUEVE_LA_LISTA,
+  "identidad.filas_de_la_lista": MUEVE_LA_LISTA,
+  "identidad.personas_del_equipo": MUEVE_LA_LISTA,
+  "identidad.invitaciones_al_equipo": MUEVE_LA_LISTA,
+  "identidad.historial_del_equipo": MUEVE_LA_LISTA,
+  "identidad.cuidar_el_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_invitaciones_al_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_lo_que_mando": MUEVE_LA_LISTA,
+  "identidad.vino_de_un_pedido": MUEVE_LA_LISTA,
+  "identidad.lo_cerrado_no_revive": `${MUEVE_LA_LISTA}. Su disparador en control.alta_permitida tampoco cuenta: lo nombra`,
+};
+
+/**
  * La lista cerrada de la deriva: lo de las dos bases que puede decir distinto
  * en sus fotos, con su porqué. Una entrada más se suma aquí, con su porqué, en
  * la misma solicitud. Es a propósito el inventario de lo que el paso 12 tendrá
@@ -86,6 +138,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
+  // La ficha del negocio (R46 de Talento, RF-TAL-54).
+  "identidad.cambiar_nombre_del_negocio":
+    "la llama solo Talento, donde el nombre nuevo de un negocio espera al equipo; en la base del ERP nadie cambia el nombre todavía",
   // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
   "identidad.sumar_google":
     "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
@@ -113,6 +168,10 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
   "identidad.limpiar_codigos":
     "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.contar_codigos":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.numeros_del_codigo":
+    "los números de los códigos para entrar con el correo: sus reglas están solo en la base pública",
   "identidad.correo_en_limpio":
     "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
   // Las tres de 20270119082500_entrada_sin_codigo.sql (R50 de Talento, RF-TAL-06).
@@ -146,6 +205,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
   "control.envio_de_correo_sale_una_vez":
     "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
+  // Las puertas y las ayudas de esa lista (R44, T4 a T15), en 20270210….
+  ...LA_LISTA_DEL_EQUIPO,
   // R21 de Talento, solicitud 3 (RF-TAL-16).
   "identidad.olvidar_local_de":
     "llena tablas de las cuentas (el local, su operación), que viven en la base pública (regla 6 de 02). La base del ERP tiene la forma del local olvidado, pero no lo olvida ella: recibe el olvido en la ficha, con el paso 12",
@@ -153,6 +214,31 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la puerta de borrar la dirección, que llena las invitaciones y las operaciones de las cuentas; el ERP no la ofrece hasta el paso 12, y entonces la suma con su propia migración",
   "empleo.al_olvidar_un_local":
     "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
+  // R21 de Talento, solicitud 4 (RF-TAL-16).
+  "control.anotar_acceso_retirado":
+    "anota en control.acceso_retirado, que es de Talento y solo existe en la base pública",
+  "control.acceso_ya_retirado":
+    "lee control.acceso_retirado, que es de Talento y solo existe en la base pública",
+  "identidad.anotar_membresia_retirada":
+    "la función del disparador de identidad.membresia que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "identidad.anotar_rol_retirado":
+    "la función del disparador de identidad.asignacion que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "control.anotar_lugar_cerrado":
+    "la función del disparador de control.equipo_coddvisor que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "identidad.cerrar_lugar_del_equipo_de":
+    "llena una tabla de las cuentas (el equipo de Coddvisor), que vive en la base pública (regla 6 de 02): vuelve a cerrar un lugar del equipo que una copia restaurada devolvió abierto",
+  "identidad.quitar_acceso_de":
+    "llena tablas de las cuentas (la membresía, sus roles y sus invitaciones), que viven en la base pública (regla 6 de 02): vuelve a quitar el acceso que una copia restaurada devolvió",
+  "identidad.cancelar_invitacion_de":
+    "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02)",
+  "identidad.cancelar_invitacion":
+    "en la base pública cancela con identidad.cancelar_invitacion_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
+  "identidad.cancelar_invitaciones_pendientes":
+    "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02): cancela las que una copia restaurada devolvió pendientes",
+  "identidad.cerrar_todas_las_sesiones":
+    "llena una tabla de las cuentas (la sesión), que vive en la base pública (regla 6 de 02): cierra las que una copia restaurada devolvió abiertas",
+  "identidad.cambiar_situacion":
+    "en la base pública suspende y da de baja con identidad.quitar_acceso_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
 };
 
 /**

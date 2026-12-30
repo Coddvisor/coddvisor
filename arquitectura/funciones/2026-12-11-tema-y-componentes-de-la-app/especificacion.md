@@ -3,7 +3,7 @@
 Autor: DR
 Fecha: 2026-12-11
 Cumple: EX-17, EX-18, EX-26, EX-29
-Aprobó: DR, 2026-12-23
+Aprobó: DR, 2026-12-29
 
 ## Para qué
 
@@ -146,3 +146,32 @@ Ninguna.
   y su informe dice cuál fue. El plan y T2 decían 10.6.9, la del día en que se
   planeó; el catálogo subió a la 11 el 16-dic-2026. react-native-web sigue en
   la 0.21, que es la que pide el SDK 58. DR, 2026-12-23 (modo cambio).
+- Al llegar a separar las recetas: ¿qué cuenta como «solo de la web», y cómo
+  se corrige el borde del botón principal? La prueba T9 midió que 137 de las
+  564 clases de las recetas no llegan al teléfono, y Uniwind no avisa: 58 son
+  de las ocho familias que el plan ya nombraba y 79, de otras seis. La lista
+  lleva las catorce, para que la parte común tenga solo lo que el teléfono
+  entiende y las recetas se partan una sola vez. El borde del botón principal,
+  que en el teléfono sale de 40 píxeles en vez de 4, va en cada lado con su
+  clase: la web conserva la suya, y Talento no cambia. Cambian la decisión 3
+  del plan y las tareas T10, T12 y T28. Las capturas de Talento, antes y
+  después (T9 y T13), se toman juntas, cuando las recetas ya estén separadas:
+  las de antes salen del commit 628eac5d. DR, 2026-12-29 (modo cambio).
+- Al separar las recetas (T10 a T12): ¿qué pasa con lo que se midió ese día
+  y el plan no decía? Cuatro cosas. La lista de lo que solo sirve en la web
+  es un dato y crece con lo que se mide: con las recetas del 29-dic-2026
+  entraron tres familias más (los colores forzados, lo que mira el ancho de
+  su caja o a quien lo contiene, y las clases propias de la hoja de la web),
+  y una prueba de `ui-movil` mide que cada clase que usa el teléfono llegue a
+  su hoja con su condición. Cada lado importa sus recetas ya armadas, de
+  `./web` o de `./toque`, y `.` no trae recetas. El orden de las clases no se
+  cuida: dos pruebas de unidad de `ui-web` que lo miraban comprueban ahora lo
+  mismo sin exigir su lugar. Y las capturas de Talento de «antes» salen del
+  commit anterior a T10 en la rama de las tareas, no del 628eac5d: desde ese
+  día `main` sumó recetas, y las dos tomas tienen que traer las mismas
+  pantallas. Cambia la decisión 3 del plan. DR, 2026-12-29 (modo cambio).
+- Al traer las letras (T7): ¿en qué pesos? En tres: 400, 500 y 700. El plan
+  pedía 400 y 500, y los tokens sumaron el 700 el 17-dic-2026, para la cifra
+  grande y el rótulo, así que la app lleva los tres. Cambian la decisión 8
+  del plan y el texto de T7, que ya estaba hecha así. DR, 2026-12-29 (modo
+  cambio).

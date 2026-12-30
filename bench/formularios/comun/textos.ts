@@ -2,19 +2,24 @@
 // prueba no escribe ninguna frase. Cada etiqueta, ayuda y error es una clave
 // que ya existe, y una clave que no existe no compila.
 //
-// Se leen los dos espacios que traen un formulario parecido: el de las cuentas
-// («identidad») y el de Talento, que hoy tiene los formularios más completos.
+// Se leen los espacios que traen un formulario parecido: el de las cuentas
+// («identidad») y los de Talento, que hoy tiene los formularios más completos.
 // La app de verdad no carga el de Talento: aquí pesa igual en las tres
 // versiones del formulario, así que no cambia la comparación.
 import identidad from "../../../paquetes/textos/catalogo/es-PE/identidad.json";
 import talento from "../../../paquetes/textos/catalogo/es-PE/talento.json";
+import talentoNegocio from "../../../paquetes/textos/catalogo/es-PE/talento-negocio.json";
 
 /** Una clave que existe en el catálogo. */
-export type Clave = keyof typeof identidad | keyof typeof talento;
+export type Clave = keyof typeof identidad | keyof typeof talento | keyof typeof talentoNegocio;
 
-// Solo se leen los dos archivos de frases: la prueba no usa el código de
+// Solo se leen los archivos de frases: la prueba no usa el código de
 // paquetes/textos, para no depender de cómo está armado por dentro.
-const frases: Readonly<Record<string, string>> = { ...identidad, ...talento };
+const frases: Readonly<Record<string, string>> = {
+  ...identidad,
+  ...talento,
+  ...talentoNegocio,
+};
 
 /** La frase de una clave. */
 export function texto(clave: Clave): string {

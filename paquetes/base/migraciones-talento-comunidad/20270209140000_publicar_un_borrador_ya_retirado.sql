@@ -1,38 +1,16 @@
--- R43 de Talento, solicitud 2, T13 (RF-TAL-05). Plan:
--- arquitectura/talento/rondas/r43-mis-avisos-como-la-maqueta, decisión 5.
+-- R21 de Talento, solicitud 11, T118 (RF-TAL-16, RF-TAL-17). Plan:
+-- arquitectura/talento/rondas/r21-la-apertura, fila 40 y decisión 26.
 --
--- Mis avisos va a decir cuántas publicaciones del mes usó el negocio y cuántas
--- trae su plan. Lo cuenta una sola función, y publicar decide con ella: así la
--- pantalla y el límite no se contradicen.
+-- Un aviso que el equipo retiró, y que en la copia restaurada es un borrador que
+-- nunca salió, espera al equipo al publicarlo, aunque el negocio ya esté aprobado.
 --
--- reemplaza: empleo.publicar_aviso(uuid, uuid, text), de 20270123170000 (R21). Compara lo usado con lo que trae el plan con empleo.publicaciones_del_mes, en vez de contarlo aquí. Lo demás es igual, letra por letra.
---
--- No hay tabla ni columna nueva, ni cambia cuándo se publica y cuándo no.
+-- Errores propios: ninguno nuevo.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
-create function empleo.publicaciones_del_mes(p_dia date)
-  returns table (usadas integer, del_mes integer)
-  language plpgsql stable
-  set search_path = pg_catalog, pg_temp
-  as $$
-begin
-  -- Sin el día no se sabe de qué mes: un cero diría que le quedan todas.
-  if p_dia is null then
-    raise exception 'Falta el día para saber de qué mes son las publicaciones' using errcode = '22004';
-  end if;
-  return query
-    select (select pg_catalog.count(*)::integer from empleo.publicacion_usada p
-             where p.tenant_id = nucleo.tenant_actual()
-               and p.fecha_del_mes = pg_catalog.date_trunc('month', p_dia)::date),
-           configuracion.derecho_del_negocio('talento.publicaciones_al_mes');
-end
-$$;
-comment on function empleo.publicaciones_del_mes(date) is 'Cuántas publicaciones usó el negocio abierto por el portero en el mes de ese día, contadas en su libro, y cuántas trae hoy su plan (RF-TAL-05). El día es el del local, con su zona horaria: lo dice quien la llama. Es la única cuenta: empleo.publicar_aviso decide con ella, y las pantallas que dicen cuántas usó o cuántas le quedan la leen (RF-TAL-51). Puede haber usado más de las que trae, si el plan bajó. Un día vacío es 22004, y sin un negocio abierto, CV041. No revisa el permiso de quien pregunta: eso lo hace la ruta (RF-TAL-18).';
-grant execute on function empleo.publicaciones_del_mes(date) to coddvisor_app, coddvisor_puertas_empleo;
-
-create or replace function empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text)
+-- reemplaza: empleo.publicar_aviso(uuid, uuid, text), de 20270201140000_el_equipo_ya_aprobo.sql. Mismo cuerpo; suma la espera del borrador que ya se había retirado.
+CREATE OR REPLACE FUNCTION empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -60,6 +38,7 @@ declare
   v_mes date;
   v_numero integer;
   v_retirado boolean;
+  v_al_restaurar boolean := false;
 begin
   perform empleo.revisar_contexto();
   -- Un candado por negocio ordena publicar, anotar el RUC y contar las del mes.
@@ -188,7 +167,8 @@ begin
 
   -- RF-TAL-05: una publicación del mes, contada con el negocio trabado desde el principio.
   v_mes := pg_catalog.date_trunc('month', v_fecha)::date;
-  if (select c.usadas >= c.del_mes from empleo.publicaciones_del_mes(v_fecha) c) then
+  if (select count(*) from empleo.publicacion_usada p where p.tenant_id = v_tenant and p.fecha_del_mes = v_mes)
+     >= configuracion.derecho_del_negocio('talento.publicaciones_al_mes') then
     raise exception 'El negocio ya usó las publicaciones de su plan en el mes' using errcode = 'CV050';
   end if;
   insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, fecha_del_mes)
@@ -221,10 +201,20 @@ begin
                 > (select count(*) from control.revision_del_equipo r
                     where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'aviso_retirado'
                       and r.situacion = 'aprobada' and r.estado = 'activo');
-  if not v_retirado
-     and exists (select 1 from control.revision_del_equipo r
-                 where r.negocio_id = v_tenant and r.motivo_de_entrada = 'primer_aviso' and r.situacion = 'aprobada'
-                   and r.estado = 'activo') then
+  -- RF-TAL-16: al restaurar la base, un aviso que el equipo había retirado
+  -- puede haber vuelto a ser un borrador que nunca salió. Nadie lo pudo retirar
+  -- otra vez: la huella no dice de qué negocio es. Va a la cola, y sigue yendo
+  -- hasta que el equipo lo apruebe y salga. Entra como primer aviso y no como
+  -- retirado: la cuenta de arriba compara vueltas con retiros, y una vuelta sin
+  -- su retiro dejaría pasar el siguiente.
+  -- Solo cuenta un retiro de después de que nació este aviso. El id lo elige quien
+  -- lo guarda: otro negocio que usara el de uno ajeno sabría si se retiró.
+  if not exists (select 1 from control.aviso_publicado_de d
+                  where d.negocio_id = v_tenant and d.aviso_publicado_id = p_aviso_id) then
+    v_al_restaurar := control.acceso_ya_retirado('aviso', p_aviso_id, v_aviso.creado_en);
+  end if;
+  if not v_retirado and not v_al_restaurar
+     and empleo.equipo_ya_aprobo(v_tenant) then
     perform empleo.exponer_aviso(p_aviso_id);
   else
     update empleo.aviso set situacion = 'en_revision', motivo_del_equipo = null
@@ -238,4 +228,4 @@ begin
   return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
 end
 $function$;
-comment on function empleo.publicar_aviso(uuid, uuid, text) is 'Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, que su local siga activo (CV198, RF-TAL-32), cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes (empleo.publicaciones_del_mes) con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.';
+comment on function empleo.publicar_aviso(uuid, uuid, text) is 'Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, que su local siga activo (CV198, RF-TAL-32), cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta; y uno que nunca salió pero que el equipo ya había retirado antes de restaurar una copia (control.acceso_retirado, R21, RF-TAL-16), como primer_aviso, aunque el negocio ya esté aprobado. El mismo op_id no publica dos veces. Devuelve la situación del aviso.';

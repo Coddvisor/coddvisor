@@ -300,7 +300,10 @@ test("RF-TAL-02: con un negocio ya registrado, registrar otro deja la pestaña e
     ],
   });
   expect(borrador.estado, JSON.stringify(borrador.datos)).toBe(201);
-  const aMisAvisos = page.getByRole("link", { name: texto("talento.cuenta.ir_a_avisos") });
+  // El botón de Mi cuenta: el menú del negocio también lleva ahí (R52).
+  const aMisAvisos = page
+    .getByRole("main")
+    .getByRole("link", { name: texto("talento.cuenta.ir_a_avisos") });
   await aMisAvisos.click();
   await expect(page.getByRole("link", { name: PUESTO })).toBeVisible();
 
@@ -312,7 +315,9 @@ test("RF-TAL-02: con un negocio ya registrado, registrar otro deja la pestaña e
   await llenar(page, ruc, "La Segunda");
   await enviar(page).click();
   await expect(suNegocio(page)).toContainText("La Segunda");
-  await expect(suNegocio(page)).toContainText(ruc);
+  // Es ese negocio, con su RUC, y no otro que se llame igual.
+  const { datos: segunda } = await api<MiNegocio>(page, "/api/negocio");
+  expect(segunda.empresa.identificadorTributario).toBe(ruc);
   // Mientras se leen los avisos del nuevo, no se ven los del otro.
   const avisos = await retenerLaLectura(page, /\/api\/talento\/avisos(\?|$)/);
   await aMisAvisos.click();

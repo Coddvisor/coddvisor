@@ -330,7 +330,7 @@ describe("RNF-SEG-01: la puerta firmada se lee una vez por consulta, como antes 
  * El equipo retira el aviso reportado de B. Un disparador de prueba anota la
  * puerta abierta en cada entrevista que se cambia. Devuelve la resolución, lo
  * anotado y las entrevistas de A y de B antes y después. Con sinNegocio,
- * resolver_revision se cambia antes por una que abre sin negocio: el control.
+ * su núcleo se cambia antes por uno que abre sin negocio: el control.
  */
 async function retirarElAvisoDeB(sinNegocio = false) {
   const entrevistas = async () =>
@@ -362,13 +362,13 @@ async function retirarElAvisoDeB(sinNegocio = false) {
     if (sinNegocio) {
       const def = (
         await db.query<{ d: string }>(
-          "select pg_get_functiondef('empleo.resolver_revision(uuid, boolean, text)'::regprocedure) as d",
+          "select pg_get_functiondef('empleo.retirar_aviso_de(uuid, uuid, uuid, text)'::regprocedure) as d",
         )
       ).rows[0]?.d as string;
-      const abre = "nucleo.abrir_puerta('empleo.resolver_revision')";
+      const abre = "nucleo.abrir_puerta('empleo.retirar_aviso_de')";
       assert.include(def, abre);
       await db.exec(
-        def.replace(abre, "nucleo.abrir_puerta_sin_negocio('empleo.resolver_revision')"),
+        def.replaceAll(abre, "nucleo.abrir_puerta_sin_negocio('empleo.retirar_aviso_de')"),
       );
     }
     await comoRol(db, "coddvisor_app");

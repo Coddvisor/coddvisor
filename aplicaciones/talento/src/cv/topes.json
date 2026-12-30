@@ -8,5 +8,6 @@
   "letrasDelDistrito": 120,
   "letrasDelLugar": 60,
   "numerosDelCelular": 15,
+  "letrasDelCelular": 30,
   "oficiosQueBusca": 10
 }

@@ -34,7 +34,7 @@ function ParaNegocios() {
 export const paraNegocios = createRoute({
   getParentRoute: () => raiz,
   path: "/para-negocios",
-  staticData: { lado: "persona", pestana: "para_negocios", ancho: "entrar" },
+  staticData: { lado: "persona", pestana: "para_negocios", ancho: "entrar", valeParaLosDos: true },
   validateSearch: (s: Record<string, unknown>): { error?: string } =>
     typeof s.error === "string" ? { error: s.error } : {},
   component: ParaNegocios,

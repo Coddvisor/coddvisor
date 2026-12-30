@@ -1,12 +1,13 @@
 // Las iniciales de una persona en un círculo (EX-08): junto al menú de su cuenta y en las listas de
 // personas. Son un adorno y no se anuncian: el nombre ya está escrito al lado, o lo dice el botón que
-// las lleva (EX-18). Sin nombre, el círculo lleva el ícono de una persona.
+// las lleva (EX-18). Sin nombre, el círculo lleva el ícono de una persona. Las de un negocio van en un
+// cuadro, con el ícono de una tienda si no tiene nombre (R46).
 import { conIniciales, iniciales, type PropsDeIniciales } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
-import { IconoUsuario } from "./Iconos.tsx";
+import { IconoTienda, IconoUsuario } from "./Iconos.tsx";
 
 export interface PropsDeLasIniciales extends PropsDeIniciales {
-  /** El nombre de la persona, tal como lo escribió. */
+  /** El nombre de la persona o del negocio, tal como lo escribió. */
   readonly nombre: string;
 }
 
@@ -25,11 +26,11 @@ export function letrasDe(nombre: string): string {
     .toLocaleUpperCase();
 }
 
-export function Iniciales({ nombre, tamano, tono }: PropsDeLasIniciales) {
+export function Iniciales({ nombre, forma, tamano, tono }: PropsDeLasIniciales) {
   const letras = letrasDe(nombre);
   return (
-    <span aria-hidden="true" className={iniciales({ tamano, tono })}>
-      {letras || <IconoUsuario />}
+    <span aria-hidden="true" className={iniciales({ forma, tamano, tono })}>
+      {letras || (forma === "cuadro" ? <IconoTienda /> : <IconoUsuario />)}
     </span>
   );
 }
@@ -38,14 +39,12 @@ export function Iniciales({ nombre, tamano, tono }: PropsDeLasIniciales) {
 export function ConIniciales({
   nombre,
   children,
-}: {
-  readonly nombre: string;
-  readonly children: ReactNode;
-}) {
+  ...aspecto
+}: PropsDeLasIniciales & { readonly children: ReactNode }) {
   const s = conIniciales();
   return (
     <div className={s.raiz()}>
-      <Iniciales nombre={nombre} />
+      <Iniciales nombre={nombre} {...aspecto} />
       <div className={s.cuerpo()}>{children}</div>
     </div>
   );

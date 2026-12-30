@@ -456,6 +456,9 @@
   .vitrina .cifra-c:nth-child(odd) { border-left: 0; }
   .vitrina .cifra-c:nth-child(-n+2) { border-top: 0; }
   .vitrina .cifra-c b { font-size: 20px; }
+  .vitrina .cifra-c:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vitrina .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .vitrina .pendiente > .btn { grid-column: 1 / -1; }
   .vitrina .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
   .vitrina .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vitrina .accion { flex-direction: column; align-items: flex-start; min-height: 96px; }
@@ -529,24 +532,15 @@
 .vitrina .como summary { display: flex; align-items: center; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); cursor: pointer; font-size: var(--t-small); color: var(--enlace); width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
 .vitrina .como p { margin-top: var(--s-2); }
 .vitrina .etiqueta.error { background: var(--error-fondo); color: var(--error); }
-.vitrina .trabajos { display: grid; gap: var(--s-3); }
-.vitrina .trabajo { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 3fr) auto; gap: var(--s-3); align-items: end; padding-bottom: var(--s-3); border-bottom: 1px solid var(--borde); }
-.vitrina .trabajo:last-child { border-bottom: 0; padding-bottom: 0; }
-.vitrina .fila-boton { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
-.vitrina input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-offset: 2px; }
-.vitrina .doc__acc { display: flex; align-items: center; gap: var(--s-1); }
-.vitrina .soltar { display: flex; align-items: center; justify-content: center; gap: var(--s-3); min-height: 96px; padding: var(--s-4); border: 1.5px dashed var(--borde-fuerte); border-radius: var(--r-panel); background: var(--superficie); color: var(--texto-2); text-align: center; cursor: pointer; transition: border-color var(--m-in) var(--ease), background-color var(--m-in) var(--ease); }
-.vitrina .soltar b { color: var(--tinta); font-weight: 500; }
-.vitrina .soltar:hover, .vitrina .soltar.encima { border-color: var(--enlace); background: color-mix(in srgb, var(--enlace) 8%, var(--superficie)); }
-@media (max-width: 1199px) {
-  .vitrina .trabajo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-  .vitrina .trabajo > :first-child { grid-column: 1 / -1; }
-}
-@media (max-width: 759px) {
-  .vitrina .trabajo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .vitrina .trabajo > .btn { grid-column: 1 / -1; justify-self: start; }
-  .vitrina .doc .doc__acc { grid-column: 2; }
-}
+.vitrina .trabajo { border-top: 1px solid var(--borde); padding-top: var(--s-4); }
+.vitrina .trabajo:first-child { border-top: 0; padding-top: 0; }
+.vitrina #perfil-form .fichas-casillas { gap: var(--s-2); }
+.vitrina #perfil-form .fichas-casillas .casilla { align-items: center; padding: 0 var(--s-4); border: 1px solid var(--borde-control); border-radius: 999px; }
+.vitrina #perfil-form .fichas-casillas .casilla:has(input:checked) { border-color: var(--tinta); }
+.vitrina #perfil-form .etiquetas .ficha-t { min-height: var(--alto-control); box-shadow: inset 0 0 0 1px var(--borde-control); border-radius: var(--r-panel); }
+.vitrina .espejo .etiqueta { background: var(--tarjeta); }
+.vitrina .casilla:has(input:disabled) { cursor: not-allowed; }
+.vitrina #pf-lado .dato { grid-template-columns: minmax(0, 1fr); gap: 0; }
 @media (max-width: 759px) {
   .vitrina .zona-caja { grid-template-columns: 1fr; }
 }
@@ -576,6 +570,7 @@
   .vitrina .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .vitrina .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }
+.vitrina .panel__pie .btn-2.btn-ancho { flex: 1 1 auto; width: auto; }
 /* ---------- Fin de la copia ---------- */
 
 /* ---------- Lo que solo producción necesita ---------- */

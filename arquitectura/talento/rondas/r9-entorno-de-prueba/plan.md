@@ -137,9 +137,10 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   `TALENTO_TRABAJOS_SECRETO`. Faltan los dos del padrón. Solo se revisaron los
   nombres, no los valores. A2 queda a medias por esos dos.)
   **Uno más (22-dic-2026):** `TALENTO_REPARTIDOR_SECRETO`, el secreto que
-  comparten la función y el Worker: 32 caracteres o más, solo letras, números,
-  guion y guion bajo. Lo genera y lo guarda un administrador, **antes** de unir
-  la solicitud que lo estrena. Sirve, por ejemplo,
+  comparten la función y el Worker: 43 caracteres o más, solo letras, números,
+  guion y guion bajo. (Cambio del 28-dic-2026: antes decía 32, y con uno de 32 a
+  42 el Worker responde 503 a todo.) Lo genera y lo guarda un administrador,
+  **antes** de unir la solicitud que lo estrena. Sirve, por ejemplo,
   este mandato, que lo genera y lo guarda sin mostrarlo:
   `openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set TALENTO_REPARTIDOR_SECRETO --env talento --repo Coddvisor/coddvisor`.
   **Dos secretos más (17-dic-2026):** `BASE_DE_DATOS_URL_PADRON`

@@ -190,3 +190,31 @@ describe("EX-19: el formateador de números", () => {
     assert.throws(() => formatearNumero(Number.NaN, PERU), RangeError);
   });
 });
+
+describe("RF-TAL-58: las horas del saludo de un país", () => {
+  const del = (saludo: unknown) => () =>
+    leerFormatoDePais(
+      {
+        ...(leer("formatos/cl.json") as Record<string, unknown>),
+        ...(saludo === undefined ? {} : { saludo }),
+      },
+      "cl",
+    );
+
+  it("RF-TAL-58: el Perú saluda desde las 5, las 12 y las 19; un país puede no decirlas", () => {
+    assert.deepEqual(PERU.saludo, { dia: 5, tarde: 12, noche: 19 });
+    assert.isUndefined(del(undefined)().saludo);
+  });
+
+  it("RF-TAL-58: fuera de orden, fuera del día o a medias, se rechaza", () => {
+    for (const saludo of [
+      { dia: 12, tarde: 5, noche: 19 },
+      { dia: 5, tarde: 12, noche: 12 },
+      { dia: 5, tarde: 12, noche: 24 },
+      { dia: 5.5, tarde: 12, noche: 19 },
+      { dia: 5, tarde: 12 },
+      null,
+    ])
+      assert.throws(del(saludo), /horas del saludo/);
+  });
+});

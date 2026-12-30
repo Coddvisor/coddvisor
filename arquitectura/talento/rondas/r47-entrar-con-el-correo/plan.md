@@ -168,6 +168,21 @@ está disponible.
 - Se descartó: dejar siempre el botón de Google, que ahí no funciona.
 - Se rompe si: no se reconoce una aplicación nueva. Se ven las dos formas, que es lo normal.
 
+**12. Acertar un código saca al Google que no asegura ese correo** (FA, 29-dic-2026).
+- Se decidió: al entrar con un código a una cuenta que ya existe y cuyo correo no es de
+  Gmail, la misma transacción suelta su Google (la fila pasa a `eliminado`, no se borra) y
+  cierra las sesiones que nacieron con él. La sesión del código sigue. Lo hace una puerta de
+  la base en una migración nueva de `migraciones-talento-comunidad/`. El Google de una
+  organización se suelta también, porque la base no guarda quién lo aseguraba; se suma solo la
+  próxima vez que entra (decisión 4).
+- Se descartó: aceptar el riesgo. Y guardar si Google aseguraba cada correo: es un dato más, y
+  de las cuentas de hoy no se sabe.
+- Se rompe si: algo sigue contando como suyo a un Google ya soltado. La búsqueda de la cuenta
+  al volver de Google, `identidad.sumar_google` y los índices únicos miran solo los que
+  siguen activos. Una prueba lo fija.
+- Alguien del equipo de Coddvisor con un Google que no asegura su correo pierde el panel si un
+  día entra con un código: se le invita con otro correo.
+
 ### Lo que cambia en el plan del ERP
 
 `../../../funciones/2026-12-12-correo-y-contrasena/plan.md` decía que Talento entra solo con
@@ -198,6 +213,7 @@ Cada una empieza con su código. Los archivos nuevos: **B**
 | La invitación a un equipo | Con el correo invitado la acepta; con otro, 403 | S, W |
 | El celular cerró la página | Con la misma cookie, abre en el paso del código | S, W |
 | Cuenta de Google, entra con código | La misma cuenta | I |
+| Cuenta con un Google que no asegura su correo, y se acierta un código | Ese Google ya no entra, sus sesiones se cierran y la del código sigue. Con Gmail no cambia nada, y el de una organización vuelve a sumarse | B, S |
 | Cuenta de código, llega un Google que Google asegura | La misma cuenta. Un segundo Google no entra | I, B |
 | Cuenta de código, llega un Google que no lo asegura | No se suma, y la pantalla pide el código | I, W |
 | Talento cerrado y sin alta | Pedir responde igual. Al acertar, antes del nombre, 403 y no nace nada | S |
@@ -274,4 +290,5 @@ Cada una empieza con su código. Los archivos nuevos: **B**
 | 2. La base: primero lo común, después lo de Talento, olvidar y limpiar | 2 a 4 | Nadie; puede ir a la vez que la 1 |
 | 3. El servidor, el trabajo, la vigía y las listas de privacidad. Sin llave no se ve nada | 5, 6, 10 y 11 | La 1 y la 2 |
 | 4. Los componentes, los textos, las pantallas y la maqueta. Sigue sin verse | 7 a 9 | La 3 y R25 en `main` |
-| 5. Encenderlo: las llaves en el flujo y un código de verdad a un buzón de FA | — | La 4, Resend contratado, el dominio listo y el aviso de privacidad con Resend |
+| 4b. Sacar al Google que no asegura el correo: la migración y el servidor. Con `/revision-adversaria` | Decisión 12 | La 3 |
+| 5. Encenderlo: las llaves en el flujo y un código de verdad a un buzón de FA | — | La 4, la 4b, Resend contratado, el dominio listo y el aviso de privacidad con Resend |

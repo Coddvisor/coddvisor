@@ -65,6 +65,56 @@ function Muestra({ error }: { error?: string }) {
   );
 }
 
+/** Dos distritos con el mismo nombre se distinguen por su provincia; sin la lista, se escribe. */
+function Distritos({ conLista }: { conLista: boolean }) {
+  const [escrito, setEscrito] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [enviado, setEnviado] = useState(0);
+  const lista: readonly Sugerencia[] = conLista
+    ? [
+        { valor: "a", texto: "Miraflores", detalle: "Lima" },
+        { valor: "b", texto: "Miraflores", detalle: "Arequipa" },
+        { valor: "c", texto: "Mariano Melgar", detalle: "Arequipa" },
+      ]
+    : [];
+  const sugerencias =
+    escrito && !codigo
+      ? lista.filter((d) => d.texto.toLowerCase().startsWith(escrito.toLowerCase()))
+      : [];
+  return (
+    <Formulario
+      onSubmit={(e) => {
+        e.preventDefault();
+        setEnviado((n) => n + 1);
+      }}
+    >
+      <CampoConSugerencias
+        name="distrito"
+        enterEligeLaPrimera
+        etiqueta="Distrito donde vive"
+        value={escrito}
+        onChange={(e) => {
+          setEscrito(e.currentTarget.value);
+          setCodigo("");
+        }}
+        sugerencias={sugerencias}
+        resultado={sugerencias.length > 0 ? `${sugerencias.length} distritos` : undefined}
+        alElegir={(valor) => {
+          const d = lista.find((x) => x.valor === valor);
+          setCodigo(valor);
+          setEscrito(d ? `${d.texto}, ${d.detalle}` : "");
+        }}
+      />
+      <Boton type="submit" intent="principal">
+        Guardar
+      </Boton>
+      <Parrafo tono="suave">Enviado {enviado} veces</Parrafo>
+    </Formulario>
+  );
+}
+export const ConDistritos: Historia = { render: () => <Distritos conLista /> };
+export const SinLaLista: Historia = { render: () => <Distritos conLista={false} /> };
+
 export const AlEscribir: Historia = { render: () => <Muestra /> };
 export const ConError: Historia = {
   render: () => <Muestra error="Escriba o elija un puesto." />,

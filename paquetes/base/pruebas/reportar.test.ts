@@ -338,7 +338,11 @@ describe("RF-TAL-17: reportar un aviso", () => {
     assert.strictEqual(cancelaciones.rows[0]?.n, 0);
   });
 
-  it("RF-TAL-17: un aviso que ya no está a la vista solo se desestima (CV054 al retirar)", async () => {
+  // Hasta R34 decía «solo se desestima (CV054 al retirar)». Lo que fijaba era la
+  // laguna: un negocio reportado cerraba su aviso antes de que el equipo
+  // decidiera y conservaba la copia de quienes lo reportaron. CV054 queda para
+  // el caso que ya se resolvió.
+  it("RF-TAL-17: un aviso que ya no está a la vista se retira igual", async () => {
     const c = await postulacionCon(db, t);
     await enPersona(db, c.cuenta, () =>
       db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
@@ -351,8 +355,9 @@ describe("RF-TAL-17: reportar un aviso", () => {
     );
     assert.isNull(await reportarDesdePostulacion(c.cuenta, c.id, "pide_datos_sensibles"));
     const [caso] = await casoDeReporte(c.aviso);
-    assert.strictEqual(await resolver(caso as string, false, "no_es_un_trabajo"), "CV054");
-    assert.isNull(await resolver(caso as string, true));
+    assert.isNull(await resolver(caso as string, false, "no_es_un_trabajo"));
+    assert.strictEqual(await resolver(caso as string, true), "CV054");
+    assert.deepEqual(await casoDeReporte(c.aviso, "retirada_por_el_equipo"), [caso]);
   });
 
   it("RF-TAL-17: leer el caso nunca dice quién reportó", async () => {

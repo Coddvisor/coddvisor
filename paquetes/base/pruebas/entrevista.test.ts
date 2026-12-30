@@ -5,6 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { comoQuedo, comoSusPuertas, conSuNucleo } from "./restaurar.ts";
 import {
   aceptar,
   type Caso,
@@ -17,6 +18,7 @@ import {
   equipo,
   postulacionCon,
   proponer,
+  retirarAviso,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -393,5 +395,95 @@ describe("RF-TAL-11: la entrevista recuerda su local (R8, decisión 13)", () => 
     const seg = (await seguimiento(c))?.entrevista as unknown as Record<string, unknown>;
     assert.strictEqual(seg.zonaHoraria, "UTC");
     assert.strictEqual(seg.direccionPorRevisar, false);
+  });
+});
+
+describe("RF-TAL-16: cancelar una entrevista con su núcleo, como al restaurar una copia", () => {
+  /** Una entrevista ya aceptada, y cómo la cancela cada lado por su puerta. */
+  const conCita = async () => {
+    const c = await postulacionCon(db, t);
+    const cita = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await enPersona(db, c.cuenta, () => aceptar(db, cita));
+    return { ...c, cita };
+  };
+  type Cita = Awaited<ReturnType<typeof conCita>>;
+  const PUERTAS: Record<string, (c: Cita) => Promise<unknown>> = {
+    persona: async (c) => {
+      const { version } = await entrevista(db, c.cita);
+      return enPersona(db, c.cuenta, () =>
+        db.query("select empleo.cancelar_mi_entrevista(gen_random_uuid(), $1, $2)", [
+          c.cita,
+          version,
+        ]),
+      );
+    },
+    negocio: async (c) => {
+      const { version } = await entrevista(db, c.cita);
+      return enNegocio(db, c.g, () =>
+        db.query("select empleo.cancelar_entrevista_del_negocio(gen_random_uuid(), $1, $2)", [
+          c.cita,
+          version,
+        ]),
+      );
+    },
+    coddvisor: (c) => retirarAviso(db, t, c.aviso),
+  };
+  const cancelarDe = (c: Cita, lado: string) =>
+    conSuNucleo<boolean>(db, "empleo.cancelar_entrevista_de($1, $2, $3)", [
+      c.g.negocio,
+      c.cita,
+      lado,
+    ]);
+
+  for (const [lado, porSuPuerta] of Object.entries(PUERTAS)) {
+    it(`RF-TAL-16: por ${lado}, deja lo mismo que su puerta; solo la del negocio le cuenta al negocio`, async () => {
+      const [conPuerta, conNucleo] = [await conCita(), await conCita()];
+      await porSuPuerta(conPuerta);
+      assert.isTrue(await cancelarDe(conNucleo, lado));
+      const quedo = await comoQuedo(db, conNucleo.id);
+      assert.deepStrictEqual(quedo, await comoQuedo(db, conPuerta.id));
+      assert.deepInclude(quedo as object, {
+        entrevistas: [["cancelada", lado, false]],
+        cuentan_al_negocio: lado === "negocio" ? 1 : 0,
+        accesos: [["entrevista", `cancelada_por_${lado}`]],
+      });
+      // Repetir, también por otro lado, no cambia nada.
+      assert.isFalse(await cancelarDe(conNucleo, "negocio"));
+      assert.deepStrictEqual(await comoQuedo(db, conNucleo.id), quedo);
+    });
+  }
+
+  it("RF-TAL-16: también una cuya hora ya pasó en la copia; una que se hizo, no; ni la de otro negocio", async () => {
+    const c = await conCita();
+    await db.query(
+      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      [c.cita],
+    );
+    assert.isTrue(await cancelarDe(c, "persona"));
+    const hecha = await conCita();
+    await db.query("update empleo.entrevista set situacion = 'realizada' where id = $1", [
+      hecha.cita,
+    ]);
+    assert.isFalse(await cancelarDe(hecha, "persona"));
+    const ajena = await conCita();
+    assert.isFalse(await cancelarDe({ ...ajena, g: c.g }, "persona"));
+    assert.strictEqual((await entrevista(db, ajena.cita)).situacion, "aceptada");
+  });
+
+  it("RF-TAL-16: quien la llama con otro negocio y otra cuenta abiertos vuelve a ellos, la cancele o no", async () => {
+    const [c, otra] = [await conCita(), await conCita()];
+    const contexto = { tenant: otra.g.negocio, cuenta: otra.g.cuenta };
+    for (const cancelo of [true, false]) {
+      const quedo = await comoSusPuertas(db, async () => {
+        await db.query("select nucleo.firmar_contexto($1, $2)", Object.values(contexto));
+        const { rows } = await db.query<{ v: boolean }>(
+          "select empleo.cancelar_entrevista_de($1, $2, 'persona') as v",
+          [c.g.negocio, c.cita],
+        );
+        assert.strictEqual(rows[0]?.v, cancelo);
+        return (await db.query("select tenant, cuenta from nucleo.contexto_firmado()")).rows[0];
+      });
+      assert.deepStrictEqual(quedo, contexto);
+    }
   });
 });

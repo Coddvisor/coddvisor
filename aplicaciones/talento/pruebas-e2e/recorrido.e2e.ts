@@ -125,15 +125,15 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
-  await expect(negocio).toContainText(ruc);
-  await expect(negocio).toContainText(
-    texto("talento.cuenta.local_valor", {
-      nombre: texto("talento.abrir.local_nombre_sugerido"),
-      direccion: "Calle de Prueba 123",
-    }),
-  );
-  await expect(negocio).toContainText("San Juan de Lurigancho");
   await expect(negocio).toContainText(texto("talento.cuenta.negocio_listo"));
+  // Sus datos están en Mi negocio, a un toque (R46).
+  await negocio.getByRole("link", { name: texto("talento.negocio.titulo") }).click();
+  await expect(page).toHaveURL(/\/negocio$/);
+  const principal = page.getByRole("main");
+  await expect(principal).toContainText(ruc);
+  await expect(principal).toContainText(texto("talento.abrir.local_nombre_sugerido"));
+  await expect(principal).toContainText("Calle de Prueba 123");
+  await expect(principal).toContainText("San Juan de Lurigancho");
   await page.getByRole("link", { name: texto("talento.marco.nombre") }).click();
   await page.goto("/para-negocios");
   // Quien ya entró no tiene a qué lado pasar: no se le ofrece volver a entrar (R12, T44).

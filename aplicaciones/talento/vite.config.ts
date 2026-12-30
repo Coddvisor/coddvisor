@@ -3,16 +3,20 @@
 // producción los dos viven en el mismo origen, detrás de la puerta.
 import { readFileSync } from "node:fs";
 import { IDIOMA, texto } from "@coddvisor/textos";
+import { texto as delCv } from "@coddvisor/textos/cv";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { paginasLegales } from "./paginas-legales/complemento.ts";
 
 /** El idioma y el nombre de la página salen del catálogo, ya en el HTML que llega. */
-const delCatalogo: Plugin = {
+export const delCatalogo: Plugin = {
   name: "coddvisor-del-catalogo",
   transformIndexHtml: (html) =>
-    html.replaceAll("%IDIOMA%", IDIOMA).replaceAll("%NOMBRE%", texto("talento.marco.nombre")),
+    html
+      .replaceAll("%IDIOMA%", IDIOMA)
+      .replaceAll("%NOMBRE%", texto("talento.marco.nombre"))
+      .replaceAll("%NOMBRE_DEL_CV%", delCv("talento.cv.pestana")),
 };
 
 /**
@@ -33,12 +37,33 @@ const imagenParaCompartir: Plugin = {
 };
 
 /**
+ * El logo de los correos (RF-TAL-55). Un correo no lee SVG y pide la imagen por su dirección:
+ * por eso sale con nombre fijo, el que escribe el servidor (correo-del-codigo.ts). Ninguna
+ * pantalla lo baja.
+ */
+const logoDelCorreo: Plugin = {
+  name: "coddvisor-logo-del-correo",
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: "logo-correo.png",
+      source: readFileSync(
+        new URL(
+          "../../marca/logo/png/coddvisor-logotipo-horizontal-fondo-oscuro.png",
+          import.meta.url,
+        ),
+      ),
+    });
+  },
+};
+
+/**
  * El programa que pone lo elegido en «Apariencia» antes de pintar (RF-TAL-43): sin él, quien eligió oscuro vería la
  * página clara un instante. Va suelto, no como módulo, porque un módulo espera a que la página termine de leerse; y en
  * su archivo, porque la puerta no deja correr programas escritos en el HTML. Vite no empaqueta un programa suelto: aquí
  * se emite con su huella y se escribe en su lugar.
  */
-function antesDePintar(): Plugin {
+export function antesDePintar(): Plugin {
   const MARCA = "<!-- antes de pintar -->";
   const origen = "src/antes-de-pintar.js";
   return {
@@ -55,7 +80,7 @@ function antesDePintar(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, { bundle }) {
-        if (!html.includes(MARCA)) throw new Error(`Falta «${MARCA}» en index.html`);
+        if (!html.includes(MARCA)) throw new Error(`Falta «${MARCA}» en la página`);
         const emitido = Object.values(bundle ?? {}).find(
           (a) => a.type === "asset" && a.names.includes("antes-de-pintar.js"),
         );
@@ -84,6 +109,7 @@ export default defineConfig({
     delCatalogo,
     sinLosTextosDeLaCaja,
     imagenParaCompartir,
+    logoDelCorreo,
     antesDePintar(),
     // /privacidad/ y /terminos/, desde el registro y los documentos (RF-TAL-34).
     paginasLegales(),

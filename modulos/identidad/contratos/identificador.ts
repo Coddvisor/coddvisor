@@ -16,6 +16,11 @@ export interface ReglaDelIdentificadorTributario {
    * consulta a nadie, así que un identificador que nadie ha registrado también pasa.
    */
   revisar(escrito: string): RevisionDelIdentificador;
+  /**
+   * Si un identificador bien escrito es de una persona natural (RF-TAL-04): lleva
+   * su documento, y ni el público ni quien solo trabaja en el negocio lo leen.
+   */
+  esDePersonaNatural(identificador: string): boolean;
 }
 
 /** La regla de cada país, por su código. Un país sin regla no abre negocios. */

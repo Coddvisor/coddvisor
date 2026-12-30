@@ -11,6 +11,7 @@ import {
   ROLES_QUE_EL_RETIRO_QUITA,
   unidadesDe,
 } from "../deriva.ts";
+import { ROLES } from "../destinos.ts";
 import { carpetaDeLaFoto, type Foto, leerFoto } from "../foto.ts";
 
 let publica: Foto;
@@ -61,7 +62,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), entrar con un código (R47 de Talento), lo que se abre sin el código (R50 de Talento), olvidar una cuenta, que cierra las sesiones de la app (R16 de Talento, RF-TAL-28), la espera de la app de códigos (RF-NEG-15), las tablas de la invitación al equipo (R44 de Talento), y el local olvidado (R21); y el rol de las puertas de Talento", () => {
+  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), la ficha del negocio (R46 de Talento), entrar con un código (R47 de Talento), lo que se abre sin el código (R50 de Talento), olvidar una cuenta, que cierra las sesiones de la app (R16 de Talento, RF-TAL-28), la espera de la app de códigos (RF-NEG-15), las tablas y las puertas de la invitación al equipo (R44 de Talento), el local olvidado y lo que vuelve a cerrar después de restaurar una copia (R21); y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
       "nucleo.rol_de_puertas",
       "nucleo.division_territorial",
@@ -71,6 +72,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "nucleo.anotar_razon_social",
       "identidad.es_la_duena_principal",
       "identidad.cambiar_identificador_tributario",
+      "identidad.cambiar_nombre_del_negocio",
       "identidad.sumar_google",
       "control.codigo_de_entrada",
       "identidad.codigo_solo_avanza",
@@ -84,6 +86,8 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.anotar_sesion_del_codigo",
       "identidad.olvidar_codigos_de",
       "identidad.limpiar_codigos",
+      "identidad.contar_codigos",
+      "identidad.numeros_del_codigo",
       "identidad.correo_en_limpio",
       "control.entrada_sin_codigo",
       "identidad.partes_de_la_entrada",
@@ -126,16 +130,72 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "control.cambio_solo_vacia_la_persona",
       "control.envio_de_correo",
       "control.envio_de_correo_sale_una_vez",
+      "control.equipo_del_panel_coherente",
+      "identidad.trabar_invitaciones_de",
+      "identidad.invitacion_aceptada_con_su_lugar",
+      "identidad.lo_que_cuelga_de_la_invitacion",
+      "identidad.recibir_un_lugar_cierra_la_invitacion",
+      "identidad.revisar_quien_suma",
+      "identidad.exigir_codigo_del_equipo",
+      "identidad.enlace_al_equipo",
+      "identidad.operacion_del_equipo_hecha",
+      "identidad.anotar_operacion_del_equipo",
+      "identidad.rol_del_equipo_vigente",
+      "identidad.exigir_tope_de_invitaciones",
+      "identidad.invitar_al_equipo",
+      "identidad.invitacion_que_espera",
+      "identidad.enviar_otra_vez_al_equipo",
+      "identidad.cancelar_invitacion_al_equipo",
+      "identidad.nombre_que_se_muestra",
+      "identidad.poner_nombre_del_equipo",
+      "identidad.invitacion_al_equipo_da_acceso",
+      "identidad.ver_invitacion_al_equipo",
+      "identidad.aceptar_invitacion_al_equipo",
+      "identidad.nombre_del_equipo_en_limpio",
+      "identidad.trabar_a_quien_se_mueve",
+      "identidad.corregir_nombre_del_equipo",
+      "identidad.ultima_vez_en_el_equipo",
+      "identidad.vigentes_del_equipo",
+      "identidad.nombres_del_equipo",
+      "identidad.lugar_que_se_mueve",
+      "identidad.exigir_lugar_abierto",
+      "identidad.cambiar_rol_del_equipo",
+      "identidad.quitar_del_equipo",
+      "identidad.devolver_al_equipo",
+      "identidad.filas_de_la_lista",
+      "identidad.personas_del_equipo",
+      "identidad.invitaciones_al_equipo",
+      "identidad.historial_del_equipo",
+      "identidad.cuidar_el_equipo",
+      "identidad.cancelar_invitaciones_al_equipo",
+      "identidad.cancelar_lo_que_mando",
+      "identidad.vino_de_un_pedido",
+      "identidad.lo_cerrado_no_revive",
       "identidad.olvidar_local_de",
       "identidad.olvidar_locales",
       "empleo.al_olvidar_un_local",
+      "control.anotar_acceso_retirado",
+      "control.acceso_ya_retirado",
+      "identidad.anotar_membresia_retirada",
+      "identidad.anotar_rol_retirado",
+      "control.anotar_lugar_cerrado",
+      "identidad.cerrar_lugar_del_equipo_de",
+      "identidad.quitar_acceso_de",
+      "identidad.cancelar_invitacion_de",
+      "identidad.cancelar_invitacion",
+      "identidad.cancelar_invitaciones_pendientes",
+      "identidad.cerrar_todas_las_sesiones",
+      "identidad.cambiar_situacion",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });
 
   it("un rol de una sola base, con su dueño en ROLES de destinos.ts, no es deriva: ni él ni sus permisos", () => {
     assert.deepStrictEqual(
-      derivaEntreLasFotos(publica, conUnRolDelErp(erp), ["coddvisor_puertas_ventas"]),
+      derivaEntreLasFotos(publica, conUnRolDelErp(erp), [
+        ...Object.keys(ROLES),
+        "coddvisor_puertas_ventas",
+      ]),
       [],
     );
   });

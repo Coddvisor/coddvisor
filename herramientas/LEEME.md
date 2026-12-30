@@ -127,6 +127,25 @@ Node 24 es opcional: solo sirve para repetir en `sistema/` lo mismo que corre
 GitHub. Corepack se instala con Node 26 aunque ya esté en Node 24: el que
 trae Node 24 vive en la carpeta de Node 24. (4-dic-2026.)
 
+**Docker que no es Docker Desktop: Colima y parecidos.** Las pruebas del
+servidor levantan PostgreSQL con Testcontainers, que busca Docker en
+`/var/run/docker.sock`. Colima lo deja en otro lugar, y entonces esas pruebas
+fallan con «Could not find a working container runtime strategy». Se arregla
+una vez por computadora, con dos datos:
+
+- Dónde está Docker, en el archivo `~/.testcontainers.properties`:
+  `docker.host=unix://` y el camino completo del socket, el que muestra
+  `docker context ls`.
+- Dónde está ese socket dentro de Colima, en el perfil de su terminal:
+  `export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock`. Sin
+  este, el contenedor que limpia al terminar no arranca y fallan igual.
+
+Turbo borra las variables que no conoce antes de correr una tarea. Por eso
+`turbo.json` deja pasar las `TESTCONTAINERS_*` a las pruebas del servidor, como
+deja pasar `JAVA_HOME` a la compilación de la app. Las imágenes las baja
+Testcontainers la primera vez: unos 900 MB. Con un Colima de 4 núcleos y 6 GB,
+las pruebas del servidor tardan cerca de 7 minutos. (29-dic-2026.)
+
 ## Lo que no se instala a mano
 
 TypeScript, Biome, Turborepo, Vitest y el resto de los paquetes los baja

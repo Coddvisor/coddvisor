@@ -30,7 +30,7 @@ raíz, «Las versiones nuevas».
 |---|---|---|---|
 | typescript | 6.0.3 | Revisa los tipos y es el motor de la guardia del código. No genera archivos: Node ejecuta el TypeScript tal cual | Solo en la revisión |
 | @types/node | 24.19.5 | Los tipos de la versión de Node que se usa | Solo en la revisión |
-| @electric-sql/pglite | 0.5.15 | Postgres en memoria para las reglas y las pruebas | Solo en la revisión |
+| @electric-sql/pglite | 0.5.17 | Postgres en memoria para las reglas y las pruebas | Solo en la revisión |
 | postgres | 3.4.11 | El controlador de Postgres del servicio (postgres.js): lo importa solo `aplicaciones/servicio/base/postgres.ts` (regla SV-02). Sin dependencias propias y sin programas de instalación (su `prepare` corre solo al construirlo desde su código, no al instalarlo del registro). Publicado el 8-dic-2026 | En la función de Supabase, que lo trae por `npm:postgres@3.4.11` (`supabase/functions/servicio/deno.json`), y en las pruebas en Node |
 
 Nada de esto viaja al negocio del cliente: corre en la revisión o en el servidor.

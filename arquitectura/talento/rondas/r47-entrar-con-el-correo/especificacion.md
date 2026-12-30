@@ -95,6 +95,12 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
    - Quien nació con un código entra a su cuenta con Google si Google asegura de quién es
      ese correo: los de Gmail y los de una organización. Con otro correo, como uno de
      Hotmail, la pantalla le pide el código, y llega a la misma cuenta.
+   - **Acertar un código saca al Google que no asegura ese correo.** Ejemplo: alguien creó su
+     cuenta con Google y un Hotmail, y años después ese buzón es de Marta. Cuando Marta entra
+     con un código, el Google de antes deja de abrir la cuenta y se cierran sus sesiones.
+     **Lo que se paga:** quien usa su propio Hotmail con Google y un día entra con un código,
+     desde ahí entra siempre con un código. A los de Gmail no les cambia nada, y el de una
+     organización vuelve a entrar con su Google. (Cambio del 29-dic-2026, FA.)
    - Dos cuentas de Google distintas con el mismo correo siguen sin unirse (RF-TAL-01).
    - **Lo que se paga, aceptado por FA el 23-dic-2026:** quien llegue a tener el
      buzón de otra persona entra a su cuenta. Es el mismo riesgo que DR aceptó para
@@ -245,3 +251,6 @@ Ninguna abierta.
   su solicitud 3, o esa función en su T17. Las dos cambian `portero.abrir_equipo_de`,
   y la segunda conserva las dos condiciones: haber entrado con Google y tener la app
   confirmada (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/plan.md`).
+- Una cuenta nació con un Google que no asegura su correo y el buzón cambió de dueño, ¿ese
+  Google sigue entrando? No: se saca cuando alguien acierta un código. Se descartó aceptar el
+  riesgo. Lo halló la revisión adversaria del servidor. FA, 2026-12-29.

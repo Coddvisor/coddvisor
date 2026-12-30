@@ -209,7 +209,7 @@ export async function leFaltaParaDiscreto(boton: Locator, nombre: string): Promi
 
 /**
  * Lo que le falta a la portada de una pantalla (RF-TAL-19, EX-08): abre la página con su único título, dice lo
- * suyo y «Volver» lleva a donde dice. La página que sigue va en el ancho común. Que la franja la cierre y que
+ * suyo y «Volver» lleva a donde dice. La página que sigue va en la ancha. Que la franja la cierre y que
  * todo empiece en el mismo borde lo mide marco-en-todas-las-rutas.e2e.ts.
  */
 export async function leFaltaALaPortada(

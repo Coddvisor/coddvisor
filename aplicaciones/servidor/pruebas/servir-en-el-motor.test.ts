@@ -79,7 +79,7 @@ function motorDePrueba(env: Record<string, string>) {
     oyentes,
     servidos: () => servidos,
     motor: {
-      env: { toObject: () => env },
+      env: { toObject: () => env, get: (nombre: string) => env[nombre] },
       serve: () => {
         servidos++;
       },

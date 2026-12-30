@@ -219,7 +219,12 @@ describe("RNF-SEG-01: lo que cambia la sesión la olvida dentro de su propio ped
         portero: crearPortero(LLAVE_DEL_PORTERO),
         origen: ORIGEN,
         entraASuUnicoNegocio: true,
-        identificadores: { XA: { revisar: (identificador) => ({ pasa: true, identificador }) } },
+        identificadores: {
+          XA: {
+            revisar: (identificador) => ({ pasa: true, identificador }),
+            esDePersonaNatural: () => false,
+          },
+        },
         segundoPaso: { llave: "llave-del-segundo-paso-de-prueba", emisor: "Prueba" },
       }),
     );

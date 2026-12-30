@@ -160,7 +160,10 @@ describe("RF-TAL-17: los topes y el aviso retirado", () => {
     assert.strictEqual(await deMas(aviso), 2);
   });
 
-  it("RF-TAL-17: un aviso retirado no vuelve a lo público sin el equipo, aunque se desestime un reporte posterior", async () => {
+  // Hasta R34, ese reporte posterior abría otro caso, el equipo lo desestimaba y
+  // el aviso retirado podía volver sin su aprobación. Ahora se suma al caso que
+  // lo retiró: no queda nada que desestimar.
+  it("RF-TAL-17: un aviso retirado no vuelve a lo público sin el equipo, aunque lo reporten otra vez o se desestime otro caso suyo", async () => {
     const g = await negocioNuevo(db);
     const aviso = await avisoVisible(db, g, t);
     const persona = await personaConPerfil(db);
@@ -190,12 +193,18 @@ describe("RF-TAL-17: los topes y el aviso retirado", () => {
     assert.strictEqual(await publicar(), "publicado");
     // El equipo retira el aviso por el caso pendiente.
     assert.isNull(await resolver(r1 as string, false, "no_es_un_trabajo"));
-    // Quien postuló reporta desde su postulación: el caso retirado es de otra versión, se abre otro.
+    // Quien postuló reporta desde su postulación: se suma al caso retirado, aunque sus reportes eran de otra versión.
     assert.isNull(await reportarDesdePostulacion(persona, postulacion, "discrimina"));
-    const [r2] = await casoDeReporte(aviso);
-    assert.isString(r2, "no abrió un caso nuevo");
-    // El equipo lo desestima (el aviso ya no está a la vista: solo puede desestimar).
-    assert.isNull(await resolver(r2 as string, true));
+    assert.deepEqual(await casoDeReporte(aviso), [], "abrió un caso nuevo de lo retirado");
+    // Y el equipo ya no lo desestima: ese caso se resolvió.
+    assert.strictEqual(await resolver(r1 as string, true), "CV054");
+    // Uno desestimado después del retiro, como los que dejaba la base antes de R34, no cuenta como vuelta aprobada.
+    await db.query(
+      `insert into control.revision_del_equipo
+         (id, negocio_id, aviso_id, motivo_de_entrada, situacion, resuelto_por, resuelto_en)
+       values (gen_random_uuid(), $1, $2, 'reporte', 'desestimada', $3, now() + interval '1 second')`,
+      [g.negocio, aviso, t.cuenta],
+    );
     // El negocio publica otra vez: espera al equipo.
     assert.strictEqual(
       await publicar(),

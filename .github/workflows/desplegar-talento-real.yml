@@ -295,9 +295,12 @@ jobs:
           --config "$RUNNER_TEMP/talento/wrangler.json" --outdir "$RUNNER_TEMP/talento/ensayo"
       # Antes de publicar nada: un valor con comillas, barras, signos de dinero o
       # saltos de línea rompería el archivo de variables de la función. El secreto
-      # del repartidor, además, lleva 32 caracteres o más, todos de los que caben
-      # en un encabezado y en un JSON. Se rechaza aquí, sin decir el valor y sin
-      # el token de Supabase.
+      # del repartidor, además, lleva 43 caracteres o más (32 bytes al azar en
+      # base64url), todos de los que caben en un encabezado y en un JSON. Es el
+      # mínimo del Worker, que con uno más corto responde 503 a todo
+      # (largoMinimoDelSecreto, en sistema/aplicaciones/repartidor/configuracion.ts);
+      # herramientas/desplegar-talento-real.test.ts los mantiene iguales. Se
+      # rechaza aquí, sin decir el valor y sin el token de Supabase.
       - name: Revisar las llaves antes de publicar
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -308,8 +311,8 @@ jobs:
         run: |
           set -euo pipefail
           LC_ALL=C
-          if ! [[ "$TALENTO_REPARTIDOR_SECRETO" =~ ^[A-Za-z0-9_-]{32,}$ ]]; then
-            echo "::error::Falta TALENTO_REPARTIDOR_SECRETO en el entorno «talento», o no tiene 32 caracteres o más, solo letras, números, guion y guion bajo. No se publica nada."
+          if ! [[ "$TALENTO_REPARTIDOR_SECRETO" =~ ^[A-Za-z0-9_-]{43,}$ ]]; then
+            echo "::error::Falta TALENTO_REPARTIDOR_SECRETO en el entorno «talento», o no tiene 43 caracteres o más, solo letras, números, guion y guion bajo. No se publica nada."
             exit 1
           fi
           for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN; do

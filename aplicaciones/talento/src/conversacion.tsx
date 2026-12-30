@@ -19,17 +19,7 @@ import { useCuentaQueMira } from "./cuenta-que-mira.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
 import { frase, numero } from "./formato.ts";
 import { guardarMensajeAMedias, mensajeAMedias } from "./mensajes-a-medias.ts";
-
-/** Lo que trae la página al abrirse: la primera página de mensajes, o por qué no llegó. */
-export type PrimeraPagina =
-  | { readonly ok: true; readonly datos: ConversacionLeida }
-  | { readonly ok: false; readonly fallo: Fallo };
-
-/** La primera página de la conversación, para el cargador de la ruta. Un fallo se dice en la tarjeta. */
-export async function primeraPagina(ruta: string): Promise<PrimeraPagina> {
-  const r = await pedir<ConversacionLeida>(ruta, { sinCache: true });
-  return r.ok ? { ok: true, datos: r.datos } : { ok: false, fallo: r };
-}
+import type { PrimeraPagina } from "./mensajes-de-la-postulacion.ts";
 
 const DEL_LADO = {
   persona: {

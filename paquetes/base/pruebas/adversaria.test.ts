@@ -510,7 +510,7 @@ describe("BD-14: el verificador revisa la puerta del negocio (R11 de Talento)", 
         f,
         "empleo.olvidar_persona_de: está en APERTURAS_SIN_NEGOCIO del verificador y ya no abre la puerta sin negocio; se quita de la lista",
       );
-      assert.notInclude(f, "empleo.retirar_postulacion: está en APERTURAS_SIN_NEGOCIO");
+      assert.notInclude(f, "empleo.retirar_postulacion_de: está en APERTURAS_SIN_NEGOCIO");
     });
   });
 

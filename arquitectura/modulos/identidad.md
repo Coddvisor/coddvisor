@@ -16,7 +16,7 @@ Nace con la rebanada R1 de la ola 5. Lo que pide está en
 ## Qué resuelve
 
 - **Entrar.** Una persona tiene una sola cuenta para todo Coddvisor. En la
-  ola 5 entra solo con Google.
+  ola 5 entra con Google o, en Talento, con su correo y un código (RF-TAL-55).
 - **La membresía.** A qué negocios puede entrar cada cuenta, con qué rol y en
   qué local.
 - **El portero.** En cada pedido, abrir el negocio activo (o la persona, para
@@ -66,6 +66,7 @@ De `identidad`:
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y entra con el código de su app, salvo a lo que diga `control.entrada_sin_codigo`. Se llama así para no confundirla con un integrante de un negocio |
 | `control.entrada_sin_codigo` | `control` | Qué partes del panel de Talento se abren entrando con Google, sin el código, por cuántas horas y desde cuándo hasta cuándo (R50 de Talento). Solo en la base pública. La aplicación no la lee ni la escribe |
+| `control.codigo_de_entrada` | `control` | Cada código pedido para entrar con el correo: huellas y resúmenes, cómo va y sus fechas. Nunca el correo, el código ni la dirección de internet. De aquí salen los topes. Solo en la base pública, y solo la tocan las puertas de identidad (RF-TAL-55) |
 | `control.segundo_paso` | `control` | La app de códigos de cada cuenta: su clave cifrada, cuándo dio su primer código, desde cuándo da accesos, hasta cuándo se avisa y, si se quitó, cuándo y por dónde. Una viva por cuenta; una quitada pierde su clave y no vuelve (RF-NEG-15) |
 | `control.segundo_paso_dado` | `control` | Cada código dado en una sesión y hasta cuándo vale |
 | `control.prueba_de_quien_es` | `control` | Cada vez que la persona volvió a probar quién es: la sesión que nació, la que se cerró, para qué y si ya se usó. Vale unos minutos y una vez. Solo en la base pública (RF-NEG-15) |
@@ -106,6 +107,9 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
 | `identidad.olvidar_locales` | El servidor, con el negocio abierto, y solo para su única persona (CV195 con otra activa o suspendida) | Borra la dirección de todos los locales (RF-TAL-16, R21): cancela las invitaciones pendientes y llama a `identidad.olvidar_local_de` por cada uno. No se deshace. Solo en la base pública |
 | `identidad.olvidar_local_de` | `identidad.olvidar_locales` y, después de restaurar una copia, volver a olvidar (R21); la aplicación no la ejecuta | El núcleo: vacía el nombre, la dirección, el distrito y su código, deja el local `eliminado` con su fecha y rehace la huella con que se sumó. Un local olvidado ya no cambia (CV004). Lo de Talento lo hace un disparador de empleo (`empleo.md`, «Borrar la dirección»). Solo en la base pública |
+| `identidad.quitar_acceso_de`, `identidad.cancelar_invitacion_de` | `identidad.cambiar_situacion` y `identidad.cancelar_invitacion`, y volver a olvidar (R21); la aplicación no las ejecuta | Los núcleos: suspender, dar de baja o dejar sin rol a un integrante, nunca al dueño principal; y cancelar una invitación pendiente. No revisan quién lo pide (RF-TAL-16) |
+| `identidad.cerrar_lugar_del_equipo_de` | Volver a olvidar (R21); la aplicación no la ejecuta | Cierra un lugar del equipo de Coddvisor en el día que se le dice; nunca lo abre ni lo alarga |
+| `identidad.cerrar_todas_las_sesiones`, `identidad.cancelar_invitaciones_pendientes` | El rol del flujo que restaura una copia, `coddvisor_olvidos` (R21) | Cierran todas las sesiones y cancelan, sin correo, todas las invitaciones pendientes: la copia las devuelve y no se sabe cuáles ya no valían |
 | `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |
 | `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
 | `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
@@ -140,7 +144,9 @@ importan: sueltan el error y `alFallar` lo traduce (RNF-DIS-03, decisión 1 de
 (Decisión C8 del 6-dic-2026, anotada en
 `../research_notes/investigacion-del-stack-indice.md`, sección 5.)
 
-Better Auth hace solo la entrada con Google (PKCE, la sesión y su cookie). La
+Better Auth hace la entrada con Google (PKCE, la sesión y su cookie) y, en
+Talento, monta la del correo con un código (vea «Entrar con el correo y un
+código»). La
 membresía, los roles, los permisos y las invitaciones quedan en `identidad`:
 no se usan sus organizaciones. Antes de escribir rutas se ensaya, en una
 tarde, que cumpla seis condiciones:
@@ -297,6 +303,69 @@ resumida. Lo decide el equipo.
   'eliminado'` y con `nulls not distinct`, para que dos asignaciones en todo
   el negocio también choquen.
 
+## Entrar con el correo y un código (28-dic-2026)
+
+(RF-TAL-55; plan de R47, `../talento/rondas/r47-entrar-con-el-correo/`.) Solo
+Talento lo tiene: la aplicación pasa `codigo` a `crearAutenticacion`, con por
+dónde sale el correo, la carta y el encabezado de la IP. Sin él, las rutas no
+existen. Son un complemento propio de Better Auth
+(`servidor/entrar-con-codigo.ts`), para que la cuenta y la sesión nazcan por
+donde ya nacen con Google.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/entrada` | Si se puede entrar con el correo, con cuántos números y cuántos minutos, y el código que este navegador tiene pendiente |
+| `POST /api/auth/codigo/pedir` | 202 si el correo salió; 400 si está incompleto; 409 si el `opId` ya se usó con otro correo; 429 con cuántos segundos esperar; 503 si no salió |
+| `POST /api/auth/codigo/comprobar` | 200 si entró, o con `falta: "nombre"`; 400 con cuántos intentos quedan; 410 si ya no sirve; 403 sin invitación o con la cuenta suspendida |
+| `POST /api/auth/codigo/nombre` | 200 si entró; 400 sin nombre; 410 si pasó el tiempo; 403 si la invitación venció mientras tanto |
+
+- **El código no se guarda.** Sale de un HMAC del id de su fila con una llave que
+  se deriva de `AUTENTICACION_SECRETO` (`servidor/codigo.ts`). La base guarda su
+  resumen, hecho con otra llave. Si cambia el secreto, los códigos en camino dejan
+  de servir y se piden otra vez.
+- **El código es del navegador que lo pidió.** Pedirlo deja la cookie
+  `__Host-<prefijo>.codigo`, cifrada, con el id y el correo. Dura 20 minutos más que
+  el código, para decir que venció a quien vuelve tarde, y se va al entrar por
+  cualquier camino y al salir. Un extraño no gasta los intentos de nadie, porque no
+  tiene su cookie.
+- **Todo ocurre junto.** Comprobar el código, crear la cuenta y crear la sesión
+  van en una sola transacción. Si algo falla en el camino, se deshace y el código
+  sigue sirviendo. El adaptador da las consultas de esa transacción
+  (`consultarEn`, en `servidor/adaptador.ts`).
+- **El correo sale sin una transacción abierta,** después de confirmar la fila. Uno
+  que no respondió en 5 segundos se repite con su misma llave; si Resend dice que el
+  primero sigue en camino, se le pregunta cada segundo, hasta diez veces. Si al final
+  no se sabe si salió, la pantalla dice que no, y si llega, su código sirve.
+- **Repetir un pedido que no salió no lo manda:** se saltaría el tope por correo.
+  Pedir de nuevo es otra operación, que sí se cuenta.
+- **Pedir un código no mira cuentas, altas ni invitaciones.** Responde lo mismo, y
+  tarda lo mismo, para cualquier correo. Una prueba compara los tres casos.
+- **El Google que llega después** a una cuenta que nació con un código se suma solo
+  si Google asegura ese correo: los de `@gmail.com` y los de una organización (el
+  `hd` de su pase). Con otro, la vuelta termina en `?error=correo_pide_codigo`; con
+  la cuenta suspendida, en `?error=cuenta_suspendida` (`servidor/sumar-google.ts`).
+  Unir cuentas en Better Auth sigue apagado.
+- **La sesión dice cómo nació** (`entro_con`), y `GET /api/cuenta` lo repite en
+  `entroCon`. El panel del equipo exige `google`.
+- **Está apagado sin las dos llaves:** `CORREO_DE_CODIGOS_LLAVE` y
+  `CORREO_DE_CODIGOS_REMITENTE`. Sin una, `GET /api/entrada` dice
+  `conCorreo: null` y la pantalla ofrece solo Google.
+- **Límites que se aceptan (revisión adversaria del 28-dic-2026).**
+  - Dos pestañas del mismo navegador que piden a la vez: vale el código de la que
+    respondió última. Con el otro, se pide uno nuevo.
+  - Si alguien cambia cuántos números lleva el código mientras uno está en camino,
+    ese no abre.
+  - Con un «+» en el correo, un mismo buzón recibe más que su tope: lo frena el de la
+    conexión.
+  - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
+    se pidió uno. No dice si tiene cuenta.
+- **Por construir, antes de encenderlo (T42 y T43 de R47).** Una cuenta que nació con
+  un Google que no asegura su correo (un Hotmail) queda abierta también para ese
+  Google. FA decidió el 29-dic-2026 que acertar un código lo saca y cierra sus
+  sesiones (plan de R47, decisión 12).
+- **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
+  lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
+
 ## La entrada la pone la aplicación (6-dic-2026)
 
 (Revisión adversaria de R1.) identidad no escribe nada de Talento en su
@@ -428,6 +497,77 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
   otra persona la confirme (403), CV367 es lo propio (403), CV368 invitación en pausa (409),
   CV369 caso ya resuelto (409). La base usa hoy CV360, CV361 y CV363 a CV365; los demás ya
   tienen su frase para las solicitudes que siguen.
+
+## El equipo de Coddvisor se invita desde el panel (R44 de Talento, 28-dic-2026)
+
+(RF-TAL-52, RF-TAL-06, RF-TAL-16, RF-TAL-25. Plan:
+`../talento/rondas/r44-el-equipo-se-invita/`. Esta es la solicitud 1, la base: las rutas y
+el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
+
+- **Nace apagada.** Invitar, enviar otra vez, cambiar un rol y devolver el acceso piden la
+  parte `sumar_al_equipo`, que hoy no tiene ningún rol: responden CV052 a cualquiera.
+  Encender es una fila con fecha en `control.parte_del_rol_del_equipo`. Cancelar, quitar,
+  corregir un nombre y ver las listas piden `quienes`, que ya tiene quien administra.
+- **Las tablas.** `control.invitacion_al_equipo`, `control.nombre_del_equipo`,
+  `control.cambio_del_equipo` (el historial, un libro) y `control.envio_de_correo` (la
+  bandeja). La aplicación no lee ninguna.
+- **Las puertas.**
+
+  | Puerta | Qué hace |
+  |---|---|
+  | `invitar_al_equipo`, `enviar_otra_vez_al_equipo` | Dejan la invitación pendiente, con su enlace. Gastan un código nuevo de la app y cuentan para el tope del día |
+  | `cancelar_invitacion_al_equipo` | La deja sin efecto. Sin código |
+  | `ver_invitacion_al_equipo` | Sin sesión o con otra cuenta, solo cómo está |
+  | `aceptar_invitacion_al_equipo` | La acepta la cuenta de ese correo, entrando con Google y con su propia app |
+  | `cambiar_rol_del_equipo`, `devolver_al_equipo` | Abren otro lugar, que dice a cuál sigue. Gastan un código |
+  | `quitar_del_equipo`, `corregir_nombre_del_equipo` | Sin código |
+  | `personas_del_equipo`, `invitaciones_al_equipo`, `historial_del_equipo` | Las tres listas, por cursor |
+  | `cuidar_el_equipo` | El trabajo: vence, vacía y, a los 2 años, quita las personas |
+
+- **El enlace no se guarda.** `enlace_al_equipo` lo calcula de la invitación y su número de
+  envío con el secreto de la base; la invitación tiene solo su resumen. Enviarla otra vez
+  cambia el número, y el enlace anterior deja de abrir.
+- **La cuenta del correo invitado.** Cada invitación tiene su alta en
+  `control.alta_permitida`, con el mismo id. La crea, la alarga y la vacía un disparador, venga
+  el cambio de donde venga. Se sella como el sistema: no dice quién invitó.
+- **El código se gasta en un solo lugar,** `exigir_codigo_del_equipo(paso)`. No alcanza con el
+  que se dio al entrar. El verificador falla si una puerta que da un acceso no lo llama.
+- **Quien la mandó por última vez tiene que poder sumar todavía,** con la misma app con que la
+  mandó. Si no, al verla y al aceptarla se lee que quedó sin efecto.
+- **Quitar a alguien, o dejarlo sin poder sumar,** cancela las invitaciones que mandó por
+  última vez, a nombre de quien lo movió. Quitarlo cierra además el pedido de acceso que
+  esperaba su respuesta.
+- **Un lugar del panel** empieza en ese momento y lo abre la propia persona al aceptar. No
+  sigue a uno eliminado, y no nace una invitación para quien ya es del equipo.
+- **Una invitación cerrada no revive:** la base no deja anotar otro correo suyo ni volver a
+  activar su alta. En la bandeja solo entra el envío vigente.
+- **Sumar a alguien por otro camino** (el flujo revisado o un pedido) deja sin efecto la
+  invitación pendiente a su correo. El historial lo anota como hecho por la base, sin decir quién.
+- **Quien era del piso no vuelve desde el panel** (CV472): lo devuelve el flujo que lo sacó.
+- **Olvidar a una persona** vacía los nombres con que se la mostró y la invitación que
+  esperaba, y deja eliminados sus lugares: el panel no la muestra ni la nombra más, tampoco si
+  conserva su cuenta por un negocio. Mientras es del equipo no se la olvida (CV072).
+- **Pasados los 2 años,** la lista no muestra a quien salió, y el historial no nombra a nadie.
+- **Al restaurar una copia,** `cancelar_invitaciones_al_equipo()` cancela las que esperaban.
+  La ejecuta solo `coddvisor_olvidos`, el rol del flujo que restaura (R21). Ese flujo todavía
+  no existe: la llamará la herramienta de su T70. Cada acceso que se quita o se cambia desde el
+  panel queda además en `control.acceso_retirado`, para volver a cerrarlo.
+- **Repetir un pedido.** El mismo `op_id` devuelve lo mismo, también si no cambió nada. El de
+  una invitación que ya se cerró responde CV467, no un enlace que ya no abre.
+- **A la vez.** Las puertas piden *read committed* (CV055), y vuelven a mirar la parte de quien
+  actúa cuando ya tienen el último candado: mientras esperaban pudieron quitarle el acceso.
+- **Los pedidos de acceso** (`pedir_acceso`, `responder_pedido`) miran toda la cadena de
+  lugares de la persona, no solo el último, y toman el mismo candado (RF-NEG-12).
+- **El orden de los candados.** La operación, la persona (`empleo.persona|cuenta`), su lugar en
+  el equipo (`control.equipo_coddvisor|cuenta`; si son dos, en orden), las invitaciones a un
+  correo (`identidad.trabar_invitaciones_de`), la fila, el rol, el tope y al final la app de
+  códigos.
+- **Errores.** CV460 la invitación no existe o el enlace no es el vigente, CV461 ya es del
+  equipo, CV462 ya tiene una pendiente, CV463 estuvo y se le puede devolver, CV464 el tope del
+  día (con desde cuándo), CV465 ese rol no se da, CV466 cambió desde que se vio, CV467 ya no vale
+  (el detalle dice aceptada, vencida, cancelada o sin_efecto), CV468 es para otro correo, CV469
+  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. Su
+  traducción en el servidor llega con la solicitud 2.
 
 ## Integrantes (R6, 8-dic-2026)
 
@@ -809,6 +949,24 @@ decisión 1.)
 - **`crearApp({ identificadores })`.** Las pruebas del servidor pasan las de
   verdad más la de «XA», un país de prueba que deja pasar cualquier texto
   (`pruebas/apoyo.ts`).
+
+## El nombre del negocio y quién ve su RUC (R46, 28-dic-2026)
+
+(RF-TAL-54. Plan: `../talento/rondas/r46-mi-negocio/`.)
+
+- **`identidad.cambiar_nombre_del_negocio`** es la única forma de cambiar
+  `nucleo.tenant.nombre`. No tiene ruta: la llaman las puertas de empleo cuando
+  el nombre ya vale, sea al guardar o cuando el equipo lo aprueba. El permiso
+  va en `migraciones-comun/`, porque las dos bases tienen esa tabla.
+- **`identidad.administra_el_negocio`** dice si la cuenta abierta administra el
+  negocio abierto. La usan la ficha y la ruta de abajo. Vive en las dos bases:
+  el servidor del sistema tiene esa misma ruta.
+- **`GET /api/negocio` da el RUC solo a quien administra.** A los demás
+  integrantes les llega `null`: el RUC de una persona natural lleva su DNI. Antes
+  lo recibía cualquier integrante.
+- **`esDePersonaNatural`** es de la regla de cada país
+  (`ReglaDelIdentificadorTributario`): en el Perú, todo RUC cuyo inicio
+  no sea el de una persona jurídica. Nadie más mira esos números.
 
 ## Lo que no hace
 

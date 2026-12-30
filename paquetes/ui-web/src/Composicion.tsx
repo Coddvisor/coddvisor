@@ -4,6 +4,7 @@
 import {
   apartado,
   conIcono,
+  deDosEnDos,
   filaDeBotones,
   listaDeDatos,
   type PropsDePila,
@@ -93,21 +94,24 @@ export function Tarjeta({
 
 /**
  * Un bloque sin caja, con una línea arriba (EX-08, R36): un grupo de campos. Como la tarjeta, es una región
- * con el nombre de su título.
+ * con el nombre de su título. Dentro de una tarjeta con título, su nivel es el 3.
  */
 export function Apartado({
   titulo: tituloVisible,
+  nivel = 2,
   children,
 }: {
   readonly titulo: ReactNode;
+  readonly nivel?: 2 | 3;
   readonly children: ReactNode;
 }) {
   const id = useId();
+  const Nivel = `h${nivel}` as const;
   return (
     <section aria-labelledby={id} className={apartado()}>
-      <h2 id={id} className={titulo({ nivel: 2 })}>
+      <Nivel id={id} className={titulo({ nivel })}>
         {tituloVisible}
-      </h2>
+      </Nivel>
       {children}
     </section>
   );
@@ -170,6 +174,11 @@ export function ConIcono({
       </div>
     </div>
   );
+}
+
+/** Los campos de una tarjeta, de dos en dos en la computadora y de uno en uno en el teléfono. */
+export function DeDosEnDos({ children }: { readonly children: ReactNode }) {
+  return <div className={deDosEnDos()}>{children}</div>;
 }
 
 /** Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. */

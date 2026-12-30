@@ -6,6 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
+import { comoSusPuertas, conSuNucleo } from "./restaurar.ts";
 import {
   avisoVisible,
   conAppQueVale,
@@ -622,6 +623,119 @@ describe("RF-TAL-18: suspender, reactivar y dar de baja", () => {
     const inv = await invitar(g, sesion, await correoDe(vendedor), "encargado", g.local);
     assert.strictEqual(await aceptar(vendedor, g, inv.token), m.id);
     assert.isTrue(await tienePermiso(g, vendedor, "talento.publicar_avisos", g.local));
+  });
+});
+
+describe("RF-TAL-16: quitar el acceso con su núcleo, como al restaurar una copia", () => {
+  /** Un negocio con una integrante que mandó una invitación, y esa invitación. */
+  async function conQuienInvito() {
+    const g = await negocioNuevo(db);
+    await conPlan(g);
+    const cuenta = await integrante(db, g, "dueno");
+    const m = await membresiaDe(g, cuenta);
+    // Suya, y todavía sin aceptar: sin acceso quien la mandó, no vale.
+    const { id } = await invitar(
+      g,
+      await sesionConSegundoPaso(g.cuenta),
+      `${crypto.randomUUID()}@prueba.pe`,
+      "vendedor",
+      g.local,
+    );
+    await db.query("update identidad.invitacion set invito_membresia_id = $2 where id = $1", [
+      id,
+      m.id,
+    ]);
+    return { g, cuenta, m, invitacion: id };
+  }
+  /** Lo que queda de su acceso: su situación, sus roles activos y la invitación con sus correos. */
+  const queda = async (x: { g: Negocio; m: { id: string }; invitacion: string }) =>
+    (
+      await db.query(
+        `select m.situacion,
+                (select count(*)::int from identidad.asignacion a where a.membresia_id = m.id and a.estado = 'activo') as roles,
+                (select i.situacion from identidad.invitacion i where i.id = $2) as invitacion,
+                (select i.correo from identidad.invitacion i where i.id = $2) as correo,
+                (select a.correo like 'cancelada:%' from control.alta_permitida a where a.invitacion_id = $2) as alta_sin_correo
+           from identidad.membresia m where m.id = $1`,
+        [x.m.id, x.invitacion],
+      )
+    ).rows[0];
+  const quitar = (g: Negocio, membresia: string, hacia: string) =>
+    conSuNucleo<string>(db, "identidad.quitar_acceso_de($1, $2, $3)", [
+      g.negocio,
+      membresia,
+      hacia,
+    ]);
+
+  for (const hacia of ["suspendida", "de_baja"] as const) {
+    it(`RF-TAL-16: ${hacia}, con el rol de las puertas y sin nadie abierto, deja lo mismo que la puerta`, async () => {
+      const [conPuerta, conNucleo] = [await conQuienInvito(), await conQuienInvito()];
+      await enNegocio(db, conPuerta.g, () =>
+        db.query("select identidad.cambiar_situacion(gen_random_uuid(), null, $1, $2, $3)", [
+          conPuerta.m.id,
+          conPuerta.m.version,
+          hacia,
+        ]),
+      );
+      assert.strictEqual(await quitar(conNucleo.g, conNucleo.m.id, hacia), "quitado");
+      assert.deepStrictEqual(await queda(conNucleo), {
+        situacion: hacia,
+        roles: hacia === "de_baja" ? 0 : 1,
+        invitacion: "cancelada",
+        correo: null,
+        alta_sin_correo: true,
+      });
+      assert.deepStrictEqual(await queda(conNucleo), await queda(conPuerta));
+      assert.match(
+        await tienePermiso(conNucleo.g, conNucleo.cuenta, "talento.publicar_avisos", null).then(
+          String,
+          (e: Error) => e.message,
+        ),
+        /el portero no abrió el negocio/,
+      );
+      // Ya no da ese acceso: repetir no cambia nada.
+      assert.strictEqual(await quitar(conNucleo.g, conNucleo.m.id, hacia), "sin_cambio");
+    });
+  }
+
+  it("RF-TAL-16: sin rol sigue siendo integrante y no lee nada; una de baja no pasa a suspendida", async () => {
+    const x = await conQuienInvito();
+    assert.strictEqual(await quitar(x.g, x.m.id, "sin_rol"), "quitado");
+    // Su invitación sigue pendiente: la cancela restaurar, con todas las demás.
+    assert.deepInclude(await queda(x), { situacion: "activa", roles: 0, invitacion: "pendiente" });
+    assert.isFalse(await tienePermiso(x.g, x.cuenta, "talento.publicar_avisos", null));
+    assert.strictEqual(await quitar(x.g, x.m.id, "sin_rol"), "sin_cambio");
+    assert.strictEqual(await quitar(x.g, x.m.id, "de_baja"), "quitado");
+    assert.strictEqual(await quitar(x.g, x.m.id, "suspendida"), "sin_cambio");
+    assert.deepInclude(await queda(x), { situacion: "de_baja", invitacion: "cancelada" });
+  });
+
+  it("RF-TAL-16, RF-NEG-04: al dueño principal no lo toca, y lo dice", async () => {
+    const g = await negocioNuevo(db);
+    const principal = await membresiaDe(g, g.cuenta);
+    for (const hacia of ["sin_rol", "suspendida", "de_baja"])
+      assert.strictEqual(await quitar(g, principal.id, hacia), "principal");
+    assert.deepStrictEqual(await membresiaDe(g, g.cuenta), principal);
+    assert.isTrue(await tienePermiso(g, g.cuenta, "identidad.administrar", null));
+  });
+
+  it("RF-TAL-16: quien la llama vuelve a su contexto; una membresía de otro negocio no existe", async () => {
+    const [a, b] = [await conQuienInvito(), await negocioNuevo(db)];
+    const falla = (sql: string, p: unknown[]) =>
+      conSuNucleo(db, sql, p).then(
+        () => null,
+        (e: { code?: string }) => e.code,
+      );
+    const sql = "identidad.quitar_acceso_de($1, $2, $3)";
+    assert.strictEqual(await falla(sql, [b.negocio, a.m.id, "de_baja"]), "CV090");
+    assert.strictEqual(await falla(sql, [a.g.negocio, a.m.id, "activa"]), "22023");
+    assert.strictEqual(await falla(sql, [a.g.negocio, null, "de_baja"]), "22004");
+    const contexto = await comoSusPuertas(db, async () => {
+      await db.query("select nucleo.firmar_contexto($1, $2)", [b.negocio, b.cuenta]);
+      await db.query(`select ${sql}`, [a.g.negocio, a.m.id, "de_baja"]);
+      return (await db.query("select tenant, cuenta from nucleo.contexto_firmado()")).rows[0];
+    });
+    assert.deepStrictEqual(contexto, { tenant: b.negocio, cuenta: b.cuenta });
   });
 });
 

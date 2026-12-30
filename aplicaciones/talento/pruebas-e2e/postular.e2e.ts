@@ -485,7 +485,7 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   // La fila se toca entera: su enlace lleva cuándo llegó.
   await page.getByRole("link", { name: texto("talento.postulantes.tarjeta_hoy") }).click();
   await expect(page).toHaveURL(/\/postulaciones\/[0-9a-f-]{36}$/);
-  await expect(page.getByText(PERFIL.nombre)).toBeVisible();
+  await expect(page.getByRole("heading", { name: PERFIL.nombre })).toBeVisible();
   await expect(page.getByText(PERFIL.celular)).toHaveCount(0);
   await expect(page.getByText(PERFIL.fechaNacimiento)).toHaveCount(0);
   // La ficha nombra el puesto.

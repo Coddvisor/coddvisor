@@ -34,6 +34,8 @@ export function entradaDeTalento(
  */
 export const LIBRES_DE_TALENTO: readonly Ruta[] = [
   { metodo: "GET", camino: /^\/api\/salud$/ },
+  // Lo que la pantalla de entrar pregunta sin sesión (RF-TAL-55).
+  { metodo: "GET", camino: /^\/api\/entrada$/ },
   { metodo: "POST", camino: /^\/api\/negocios$/ },
   { camino: /^\/api\/talento\/publico\// },
   { metodo: "POST", camino: /^\/api\/talento\/visitas$/ },

@@ -105,6 +105,10 @@ export function hoy(zona = zonaDelDia()): string {
   return hoyEn(zona, new Date());
 }
 
+/** Cuántos días pasaron desde un instante, contados por el calendario del local: lo de anoche es de hace uno. */
+export const diasDesde = (iso: string, zona = zonaDelDia()): number =>
+  Math.round((Date.parse(hoy(zona)) - Date.parse(hoyEn(zona, new Date(iso)))) / 86_400_000);
+
 /** El día de hoy más tantos días, como lo pide un campo de fecha. */
 export const enDias = (dias: number): string =>
   new Date(Date.parse(hoy()) + dias * 86_400_000).toISOString().slice(0, 10);

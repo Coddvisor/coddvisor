@@ -216,13 +216,11 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   expect(publicaciones[0]?.cuerpo.desde).toBe("borrador");
 
   // Cerrar: la primera vez el pedido no sale, la segunda lleva el mismo op_id.
+  let situacion = "publicado";
   await page.route(UN_AVISO, async (r) => {
     if (r.request().method() !== "GET") return r.fallback();
     const respuesta = await r.fetch();
-    await r.fulfill({
-      response: respuesta,
-      json: { ...(await respuesta.json()), situacion: "publicado" },
-    });
+    await r.fulfill({ response: respuesta, json: { ...(await respuesta.json()), situacion } });
   });
   let cortado = false;
   let respuesta = { situacion: "cerrado", avisadas: 0, yaEstaba: false };
@@ -243,11 +241,31 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   // Sin el diálogo que pregunta por qué, cerrar no despide a quien espera (RF-TAL-23).
   expect(cierres[0]?.cuerpo).toMatchObject({ motivo: "corregir", desde: "publicado" });
 
-  // El RUC lo pausó mientras lo veía: el servidor no lo cerró, y la pantalla lo dice (RF-TAL-23).
+  // El RUC lo pausó mientras lo veía: el servidor no lo cerró, y la pantalla lo dice (RF-TAL-23), también
+  // cuando la página ya lo muestra pausado.
   await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
-  respuesta = { situacion: "pausado", avisadas: 0, yaEstaba: true };
+  // El toque de antes ya terminó de leer el aviso: lo pausado llega con el que sigue.
+  await expect(boton(page, "talento.editor.cerrar")).toBeEnabled();
+  situacion = "pausado";
+  respuesta = { situacion, avisadas: 0, yaEstaba: true };
   await boton(page, "talento.editor.cerrar").click();
+  await expect(page.getByText(texto("talento.avisos.pausado_texto"))).toBeVisible();
   await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toBeVisible();
+  // Se dice una vez: al volver a abrirlo ya no está.
+  await page.getByRole("link", { name: texto("talento.editor.volver") }).click();
+  await page.getByRole("link", { name: "Repartidor" }).click();
+  await expect(page.getByText(texto("talento.avisos.pausado_texto"))).toBeVisible();
+  await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
+
+  // La encargada lo cerró y lo volvió a guardar mientras lo veía: ya es un borrador, sin nada que
+  // cerrar. No se le pide que toque otra vez un botón que ya no está.
+  await expect(boton(page, "talento.editor.cerrar")).toBeEnabled();
+  situacion = "borrador";
+  respuesta = { situacion, avisadas: 0, yaEstaba: true };
+  await boton(page, "talento.editor.cerrar").click();
+  await expect(boton(page, "talento.editor.guardar")).toBeVisible();
+  await expect(boton(page, "talento.editor.cerrar")).toHaveCount(0);
+  await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
 });
 
 const enlace = (page: Page, nombre: string) => page.getByRole("link", { name: nombre });

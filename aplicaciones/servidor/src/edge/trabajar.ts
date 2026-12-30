@@ -3,7 +3,7 @@
 // secreto. Es una capa delgada, como servir.ts: lee el entorno, pone la
 // puerta y corre una corrida del trabajador. La lógica vive en trabajos.ts.
 import { resumenDelFallo } from "@coddvisor/identidad/servidor";
-import { conPuerta } from "../puerta.ts";
+import { conPuerta, siNoEstaCerrado } from "../puerta.ts";
 import {
   ENCABEZADO_DE_TRABAJOS,
   iniciarTrabajador,
@@ -18,12 +18,15 @@ export type DeLasPruebasDeTrabajos = Partial<Pick<OpcionesDelTrabajador, "consul
 
 /**
  * Arma el trabajador con el entorno del motor y devuelve con qué atender cada
- * pedido: primero la puerta con el secreto de los trabajos, después una
- * corrida. Sin una llave, o con una mal puesta, no arranca y dice cuál.
+ * pedido: primero la puerta con el secreto de los trabajos, después la que se
+ * cierra al restaurar una copia (puerta.ts), después una corrida. Sin una
+ * llave, o con una mal puesta, no arranca y dice cuál. `leerAhora` lee un valor
+ * del motor cuando se le pide: `env` es el entorno de cuando arrancó.
  */
 export async function atenderTrabajosEnElMotor(
   env: Readonly<Record<string, string | undefined>>,
   deLasPruebas: DeLasPruebasDeTrabajos = {},
+  leerAhora: (nombre: string) => string | undefined = (nombre) => env[nombre],
 ): Promise<(pedido: Request) => Promise<Response>> {
   const entorno = leerEntornoDeTrabajosEnElMotor(env);
   const trabajador = await iniciarTrabajador({
@@ -40,7 +43,8 @@ export async function atenderTrabajosEnElMotor(
   return conPuerta(
     entorno.TRABAJOS_SECRETO,
     // El reloj despierta con POST; con el secreto, cualquier pedido corre una corrida.
-    async () => Response.json(await trabajador.correr()),
+    // Cerrado no se pierde ningún trabajo: siguen en la cola, y el reloj vuelve a llamar.
+    siNoEstaCerrado(leerAhora, async () => Response.json(await trabajador.correr())),
     ENCABEZADO_DE_TRABAJOS,
   );
 }
@@ -51,7 +55,9 @@ export async function arrancarTrabajosEnElMotor(
   avisos: AvisosDelMotor,
   deLasPruebas: DeLasPruebasDeTrabajos = {},
 ): Promise<void> {
-  const atender = await atenderTrabajosEnElMotor(motor.env.toObject(), deLasPruebas);
+  const atender = await atenderTrabajosEnElMotor(motor.env.toObject(), deLasPruebas, (nombre) =>
+    motor.env.get(nombre),
+  );
   noCaerPorUnFallo(avisos, (error) => {
     console.error(`fallo sin atender: ${resumenDelFallo(error)}`);
   });

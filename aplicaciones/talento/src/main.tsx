@@ -8,6 +8,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./estilos.css";
+import { bajarAlTocar } from "./al-tocar.ts";
 import { seguirLaApariencia } from "./apariencia.ts";
 import { router } from "./enrutador.ts";
 import { seguirLaPagina } from "./pagina-abierta.ts";
@@ -15,6 +16,7 @@ import { loQueEsperaLaPagina } from "./rutas/raiz.tsx";
 
 document.documentElement.lang = IDIOMA;
 seguirLaApariencia();
+bajarAlTocar(router);
 seguirLaPagina(router, () => loQueEsperaLaPagina(router.state.matches));
 
 const nodo = document.getElementById("raiz");

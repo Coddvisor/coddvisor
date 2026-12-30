@@ -1,7 +1,9 @@
 // Lo que empleo necesita de afuera y no importa: la consulta del RUC la da el
 // paquete del país, y la conecta el servidor (dependency-cruiser lo revisa).
 
-export type SituacionDelIdentificador = "activo_y_habido" | "no_habido" | "de_baja" | "no_existe";
+import type { SITUACIONES_DEL_IDENTIFICADOR } from "./valores.ts";
+
+export type SituacionDelIdentificador = (typeof SITUACIONES_DEL_IDENTIFICADOR)[number];
 
 export interface ConsultaDeIdentificadorTributario {
   /** La situación del identificador, o null si la consulta no respondió. */
@@ -45,3 +47,10 @@ export type RevisarIdentificadorTributario = (
 ) =>
   | { readonly pasa: true; readonly identificador: string }
   | { readonly pasa: false; readonly motivo: "mal_escrito" | "pais_sin_regla" };
+
+/**
+ * Si un identificador es de una persona natural, con la regla de su país y sin
+ * consultar a nadie (RF-TAL-04): lleva su documento. Un país sin regla responde
+ * que sí, porque mostrar menos es lo seguro.
+ */
+export type EsDePersonaNatural = (paisCodigo: string, identificador: string) => boolean;

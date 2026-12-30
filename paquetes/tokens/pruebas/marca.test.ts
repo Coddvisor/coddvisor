@@ -212,12 +212,11 @@ describe("EX-17: los tokens y marca/colores.css dicen lo mismo", () => {
     );
   });
 
-  it("el ancho común de las pantallas y el del campo del número de contribuyente tienen su nombre", async () => {
+  it("el ancho de la página con portada y el del campo del número de contribuyente tienen su nombre", async () => {
     const t = await tokens();
-    // 960 px de contenido y 32 a cada lado: entre la página angosta y la ancha.
-    assert.equal(px(t, "size.content-common"), 1024);
-    assert.isAbove(px(t, "size.content-common"), px(t, "size.content-narrow"));
-    assert.isBelow(px(t, "size.content-common"), px(t, "size.content-wide"));
+    // El mismo de la cabecera y el pie, en todas las páginas (EX-33).
+    assert.equal(px(t, "size.content-wide"), 1240);
+    assert.isAbove(px(t, "size.content-wide"), px(t, "size.content-narrow"));
     assert.equal(px(t, "size.tax-id-field"), 240);
   });
 

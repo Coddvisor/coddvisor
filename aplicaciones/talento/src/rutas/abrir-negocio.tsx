@@ -5,7 +5,7 @@
 import { texto } from "@coddvisor/textos";
 import { Encabezado, Pagina } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { Cargando } from "../estados.tsx";
 import { cuentaOEntrar } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
@@ -13,7 +13,7 @@ import { raiz } from "./raiz.tsx";
 const DATOS = {
   lado: "ninguno",
   pestana: null,
-  ancho: "comun",
+  ancho: "ancha",
   portada: true,
   // Lo escrito no se pierde si solo cambió su negocio, y si entró otra cuenta lo dice el registro.
   diceSiCambio: true,
@@ -41,13 +41,13 @@ export const abrirNegocio = createRoute({
   getParentRoute: () => raiz,
   path: "/abrir-negocio",
   staticData: DATOS,
-  loader: () => Promise.all([cuentaOEntrar(), Registro.preload?.()]),
+  loader: cuentaOEntrar,
   // Se lee una vez, al abrir: volver a leer mientras escribe y que falle cambiaría el formulario, con lo escrito, por
   // el error. Y al salir se olvida: quien vuelve con la sesión vencida entra antes de escribir, no al enviar.
   staleTime: Number.POSITIVE_INFINITY,
   gcTime: 0,
-  component: function AbrirNegocio() {
-    const [cuenta] = abrirNegocio.useLoaderData();
+  component: conSuPantalla(Registro, function AbrirNegocio() {
+    const cuenta = abrirNegocio.useLoaderData();
     return (
       <>
         <PortadaDelRegistro />
@@ -56,7 +56,7 @@ export const abrirNegocio = createRoute({
         </Pagina>
       </>
     );
-  },
+  }),
   pendingComponent: () => (
     <>
       <PortadaDelRegistro />
