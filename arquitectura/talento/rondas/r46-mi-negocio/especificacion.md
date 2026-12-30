@@ -112,8 +112,10 @@ aviso publicado. Rosa tiene una bodega con RUC de persona.
     aviso que Julio publicó y sigue a la vista, igual que en la lista de avisos.
     Es una muestra: no lleva a otra página, para que no pierda lo que está
     escribiendo. Como la lista, no dice qué negocio está detrás. Si no tiene
-    ninguno a la vista, el bloque no sale, y nada señala que falta. Lo ven también
-    su encargado y su vendedor. (Cambio del 30-dic-2026.)
+    ninguno a la vista, el bloque no sale, y nada señala que falta. Lo ve quien
+    maneja avisos: Julio, el último de todo el negocio, y su encargado, el de su
+    local. Su vendedor, que no ve avisos en ninguna parte, tampoco ve el bloque.
+    (Cambio del 30-dic-2026.)
 12. **La frase no lleva contactos.** Un enlace, un correo o un teléfono no se
     guardan, y la pantalla dice por qué: quien postula escribe por Talento.
 
@@ -235,3 +237,7 @@ Ninguna.
 - La maqueta deja abrir el aviso desde ese bloque. Aquí es una muestra sin enlace:
   salir de la página borraría lo escrito sin guardar, y abrirlo ya se puede desde
   «Mis avisos». FA lo confirma al unir este cambio, 2026-12-30.
+- ¿Quién ve «Uno de sus avisos, en la lista»? Solo quien publica avisos o revisa
+  postulantes, y de sus locales, como en «Mis avisos» (RF-TAL-18). Este plan decía que
+  también el vendedor; al construirlo se vio que Talento no le muestra ningún aviso.
+  Se descartó cambiar el servidor para mostrarle algo que no maneja. FA, 2026-12-30.

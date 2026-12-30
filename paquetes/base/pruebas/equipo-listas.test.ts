@@ -15,6 +15,7 @@ import {
   invitar,
   pasoNuevo,
   personaCon,
+  sinOfrecer,
   vencer,
 } from "./equipo-apoyo.ts";
 import { type Equipo, enEquipo, equipo, sembrarTalento } from "./talento.ts";
@@ -344,5 +345,117 @@ describe("R44: el historial", () => {
       "select count(*)::int as n from control.cambio_del_equipo where sistema = 'talento'",
     );
     assert.lengthOf(await todas<Cambio>(marta, "historial", 100), rows[0]?.n as number);
+  });
+});
+
+describe("RF-TAL-52: los roles que se dan al invitar", () => {
+  const roles = async (quien: Equipo) =>
+    enEquipo(
+      db,
+      quien,
+      async () =>
+        (
+          await db.query<{ codigo: string; clave: string }>(
+            "select * from identidad.roles_que_se_dan_al_invitar()",
+          )
+        ).rows,
+    );
+  it("RF-TAL-52, RF-TAL-25: son un dato, en su orden; el que deja de ofrecerse no sale, y quien revisa no los ve", async () => {
+    const marta = await administra(db);
+    assert.deepStrictEqual(await roles(marta), [
+      { codigo: "solo_cifras", clave: "identidad.roles_del_equipo.solo_cifras" },
+      { codigo: "revisor", clave: "identidad.roles_del_equipo.revisor" },
+      { codigo: "administrador", clave: "identidad.roles_del_equipo.administrador" },
+    ]);
+    await sinOfrecer(db, "administrador", async () => {
+      assert.deepStrictEqual(
+        (await roles(marta)).map((r) => r.codigo),
+        ["solo_cifras", "revisor"],
+      );
+    });
+    assert.strictEqual((await falla(roles(await equipo(db, "revisor")))).codigo, "CV052");
+  });
+});
+
+describe("RF-TAL-52: lo que la pantalla dice de cada persona, y sus números", () => {
+  const lista = async (quien: Equipo) =>
+    enEquipo(db, quien, async () => {
+      const { rows } = await db.query<{ p: { filas: Record<string, unknown>[] } }>(
+        "select identidad.personas_del_equipo(null, 100) as p",
+      );
+      return rows[0]?.p.filas ?? [];
+    });
+
+  it("RF-TAL-52: desde cuándo está y quién la invitó no cambian al cambiarle el rol; del piso, dice si era y ya no", async () => {
+    const marta = await administra(db);
+    const correo = correoNuevo();
+    const i = await invitar(db, marta, { correo });
+    const lugar = await aceptar(db, await personaCon(db, correo), i);
+    const antes = (await lista(marta)).find((p) => p.correo === correo);
+    const paso = await pasoNuevo(db, marta.cuenta);
+    await enEquipo(db, marta, () =>
+      db.query(
+        "select identidad.cambiar_rol_del_equipo(gen_random_uuid(), $1, $2, 'solo_cifras')",
+        [paso, lugar],
+      ),
+    );
+    const despues = (await lista(marta)).find((p) => p.correo === correo);
+    assert.notStrictEqual(despues?.lugarId, antes?.lugarId);
+    assert.notStrictEqual(despues?.desde, antes?.desde);
+    assert.strictEqual(despues?.enElEquipoDesde, antes?.enElEquipoDesde);
+    assert.isString(despues?.invito);
+    assert.include(despues ?? {}, { cuentaActiva: true, esDelPiso: false, eraDelPiso: false });
+
+    const luis = await equipo(db, "revisor");
+    await db.query(
+      "update control.equipo_coddvisor set vigente_hasta = now() where cuenta_id = $1",
+      [luis.cuenta],
+    );
+    const suyo = (await lista(marta)).find((p) => p.cuentaId === luis.cuenta);
+    assert.include(suyo ?? {}, { tieneAcceso: false, esDelPiso: false, eraDelPiso: true });
+    assert.isNull(suyo?.invito);
+  });
+
+  it("RF-TAL-52: los números son los de la base, y quien revisa no los ve", async () => {
+    const marta = await administra(db);
+    const numeros = (quien: Equipo) =>
+      enEquipo(
+        db,
+        quien,
+        async () =>
+          (await db.query<{ n: unknown }>("select identidad.numeros_del_equipo() as n")).rows[0]?.n,
+      );
+    const { rows } = await db.query<{ clave: string; valor: number }>(
+      "select clave, valor from identidad.regla where clave in ('identidad.dias_de_la_invitacion_al_equipo', 'identidad.invitaciones_al_equipo_por_dia', 'identidad.anos_de_retencion_del_equipo')",
+    );
+    const valor = (clave: string) => rows.find((f) => f.clave === `identidad.${clave}`)?.valor;
+    assert.deepStrictEqual(await numeros(marta), {
+      diasDeLaInvitacion: valor("dias_de_la_invitacion_al_equipo"),
+      invitacionesPorDia: valor("invitaciones_al_equipo_por_dia"),
+      anosConNombre: valor("anos_de_retencion_del_equipo"),
+    });
+    assert.strictEqual((await falla(numeros(await equipo(db, "revisor")))).codigo, "CV052");
+  });
+
+  it("RF-TAL-52, RF-NEG-15: si una operación ya se hizo lo sabe solo quien la hizo, y solo quien suma gente pregunta", async () => {
+    const marta = await administra(db);
+    const ana = await administra(db);
+    const op = crypto.randomUUID();
+    const hizo = (quien: Equipo, cual = op) =>
+      enEquipo(
+        db,
+        quien,
+        async () =>
+          (
+            await db.query<{ si: boolean }>("select identidad.ya_hizo_en_el_equipo($1) as si", [
+              cual,
+            ])
+          ).rows[0]?.si,
+      );
+    assert.isFalse(await hizo(marta));
+    await invitar(db, marta, { op });
+    assert.isTrue(await hizo(marta));
+    assert.isFalse(await hizo(ana));
+    assert.strictEqual((await falla(hizo(await equipo(db, "revisor")))).codigo, "CV052");
   });
 });
