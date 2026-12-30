@@ -12,7 +12,7 @@ import { todas } from "../pruebas.ts";
 import { archivosDelCodigo, RAIZ } from "./archivos-del-codigo.ts";
 
 const CARPETAS = ["aplicaciones", "modulos", "paquetes"];
-const FUERA = new Set(["dist", "pruebas", "pruebas-e2e", "pruebas-navegador"]);
+const FUERA = new Set(["pruebas", "pruebas-e2e", "pruebas-navegador"]);
 const TEXTO_DEL_BOTON = "Continuar con Google";
 
 /** Las pantallas y los componentes de unas carpetas, sin sus pruebas. */
