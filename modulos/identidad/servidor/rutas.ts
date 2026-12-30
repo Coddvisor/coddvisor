@@ -14,6 +14,7 @@ import { seRepite } from "./fallos-de-la-base.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
 import { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
+import { crearRevisorDeCodigos, PUERTAS_DEL_SEGUNDO_PASO } from "./revisar-codigo.ts";
 import {
   type Fallo,
   falloDeIdentidad,
@@ -22,13 +23,7 @@ import {
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
 import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
-import {
-  cifrar,
-  descifrar,
-  direccionOtpauth,
-  pasoDelCodigo,
-  secretoNuevo,
-} from "./segundo-paso.ts";
+import { cifrar, direccionOtpauth, secretoNuevo } from "./segundo-paso.ts";
 import { elUnico, lectorConSuNegocio } from "./unico-negocio.ts";
 
 /**
@@ -59,6 +54,32 @@ export interface DependenciasDeIdentidad {
    * falta, falso: el sistema muestra la lista y la persona elige.
    */
   readonly entraASuUnicoNegocio?: boolean;
+  /**
+   * De qué lado está la cuenta abierta, donde hay dos (Talento, RF-TAL-60). Lo
+   * sabe la aplicación, no identidad: da la función de la base que lo dice, que
+   * se llama en la misma consulta de la cuenta (cada página la pide), y cómo se
+   * lee. Si falta, no se dice.
+   */
+  readonly ladoDeLaCuenta?: {
+    readonly funcion: `${string}.${string}()`;
+    readonly leer: (valor: unknown) => {
+      readonly trabajaEnUnNegocio: boolean;
+      readonly unaCuentaPorLado: boolean;
+    };
+  };
+  /**
+   * Lo que la aplicación deja en la transacción antes de aceptar una invitación:
+   * la marca de lo que la persona leyó (RF-TAL-60). Para identidad es un texto
+   * sin significado. Si falta, lo leído no se usa.
+   */
+  readonly antesDeAceptar?: (tx: Transaccion, enterado: string) => Promise<void>;
+  /**
+   * Lo que se responde si registrar un negocio o aceptar una invitación lo frena
+   * una regla de la aplicación, o null si no es de ella. identidad no la conoce.
+   */
+  readonly falloDeLaAplicacion?: (
+    e: unknown,
+  ) => { readonly status: 409; readonly clave: string } | null;
   /**
    * La regla del identificador tributario de cada país (R29): abrir un negocio
    * la pasa antes de tocar la base y guarda el identificador ya limpio. Un país
@@ -190,7 +211,7 @@ const rutaAbrirNegocio = createRoute({
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
     409: problema(
-      "Ese identificador tributario ya tiene un negocio activo en su país, o la cuenta ya abrió los negocios de su tope (lo dice la clave)",
+      "Ese identificador tributario ya tiene un negocio activo en su país, la cuenta ya abrió los negocios de su tope, o lo frena una regla de la aplicación (lo dice la clave)",
     ),
     422: problema(
       "El identificador tributario no pasa la regla de su país (detalle: el campo), o el país no tiene regla",
@@ -272,22 +293,6 @@ function rutasDelSegundoPaso(prefijo: "/api/equipo" | "/api/cuenta", quien: stri
     }),
   };
 }
-
-/** Las puertas de la base de cada juego de rutas: las del equipo frenan a quien no es del equipo. */
-const PUERTAS_DEL_SEGUNDO_PASO = {
-  "/api/equipo": {
-    ver: "identidad.segundo_paso_de_la_cuenta",
-    anotar: "identidad.anotar_segundo_paso",
-    dar: "identidad.dar_segundo_paso",
-    equivocado: "identidad.codigo_equivocado",
-  },
-  "/api/cuenta": {
-    ver: "identidad.mi_segundo_paso",
-    anotar: "identidad.anotar_mi_segundo_paso",
-    dar: "identidad.dar_mi_segundo_paso",
-    equivocado: "identidad.mi_codigo_equivocado",
-  },
-} as const;
 
 export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   const app = new OpenAPIHono({
@@ -388,13 +393,14 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     // suspendida no ve nada, aunque su sesión siga viva.
     const abierta = await d.base.enTransaccion(async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
-      const [fila] = await tx.consultar<{ partes: string[] }>(
-        "select identidad.mis_partes_del_equipo() as partes",
+      const [fila] = await tx.consultar<{ partes: string[]; lado?: unknown }>(
+        `select identidad.mis_partes_del_equipo() as partes${d.ladoDeLaCuenta ? `, ${d.ladoDeLaCuenta.funcion} as lado` : ""}`,
       );
       const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
       return {
         partesDelEquipo: fila?.partes ?? [],
         negocios: falta ? await negociosDeLaCuenta(tx) : [],
+        lado: d.ladoDeLaCuenta?.leer(fila?.lado),
       };
     });
     if (!abierta)
@@ -415,6 +421,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         ...(d.entraASuUnicoNegocio
           ? { negocioPorElegir: negocioActivo === null && trabajaEnAlguno }
           : {}),
+        ...abierta.lado,
         partesDelEquipo: abierta.partesDelEquipo,
       },
       200,
@@ -453,7 +460,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       type Resultado =
         | { negocioId: string }
         | { estado: 400 | 404 | 409 | 503 }
-        | { estado: "tope" };
+        | { estado: "tope" }
+        | { estado: "de_la_aplicacion"; clave: string };
       const resultado: Resultado = await d.base
         .enTransaccion(async (tx): Promise<Resultado> => {
           if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
@@ -489,6 +497,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           if (codigo === "CV038") return { estado: 400 };
           // CV113: la cuenta ya abrió los negocios de su tope (RF-TAL-02).
           if (codigo === "CV113") return { estado: "tope" };
+          // CV192: el distrito no está en la lista de su país. Como la zona horaria: 400.
+          if (codigo === "CV192") return { estado: 400 };
+          const suyo = d.falloDeLaAplicacion?.(e);
+          if (suyo) return { estado: "de_la_aplicacion", clave: suyo.clave };
           // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
           // ese identificador en el país: 409, sin decir de quién es.
           if (codigo === "CV095") return { estado: 409 };
@@ -507,6 +519,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           throw e;
         });
       if ("estado" in resultado) {
+        if (resultado.estado === "de_la_aplicacion")
+          return c.json(cuerpoDeProblema(409, resultado.clave), 409, PROBLEM_JSON);
         if (resultado.estado === "tope")
           return c.json(
             cuerpoDeProblema(409, "identidad.errores.tope_de_negocios"),
@@ -602,7 +616,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   // -------------------------------------------------------------------------
   // El segundo paso del equipo de Coddvisor.
   // -------------------------------------------------------------------------
-  const ahora = d.segundoPaso.ahora ?? Date.now;
+  const codigos = crearRevisorDeCodigos(d.segundoPaso);
   const NO_ES_DEL_EQUIPO = "identidad.errores.no_es_del_equipo";
   type DelEquipo<T> =
     | { ok: T }
@@ -645,35 +659,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
                 : "identidad.errores.codigo_no_vale";
     return respuestaDeProblema(estado, clave);
   };
-  type FilaSegundoPaso = {
-    situacion: "sin_anotar" | "pendiente" | "activo";
-    secreto_cifrado: string | null;
-    ultimo_paso: string | null;
-    bloqueada: boolean;
-  };
   for (const [prefijo, quien] of [
     ["/api/equipo", "la persona del equipo"],
     ["/api/cuenta", "la cuenta"],
   ] as const) {
     const rutas = rutasDelSegundoPaso(prefijo, quien);
     const puerta = PUERTAS_DEL_SEGUNDO_PASO[prefijo];
-    const leerApp = async (tx: Transaccion) => {
-      const [f] = await tx.consultar<FilaSegundoPaso>(
-        `select situacion, secreto_cifrado, ultimo_paso::text, bloqueada from ${puerta.ver}()`,
-      );
-      return (
-        f ?? {
-          situacion: "sin_anotar" as const,
-          secreto_cifrado: null,
-          ultimo_paso: null,
-          bloqueada: false,
-        }
-      );
-    };
-
     app.openapi(rutas.ver, async (c) => {
       const r = await comoPersona(c.req.raw.headers, async (tx) => ({
-        ok: (await leerApp(tx)).situacion,
+        ok: (await codigos.leerApp(tx, puerta)).situacion,
       }));
       if ("estado" in r) return fallo(r.estado) as never;
       return c.json({ situacion: r.ok }, 200);
@@ -694,31 +688,16 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     app.openapi(rutas.dar, async (c) => {
       const { codigo } = c.req.valid("json");
       const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
-        // El candado de la app, antes de leerla: el código se revisa con la app
-        // que se anota. Sin él, otra sesión la reemplazaría entre las dos cosas y
-        // un código de la app vieja confirmaría la nueva (RF-NEG-15).
-        await tx.consultar(
-          "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || $1, 0))",
-          [s.cuenta],
-        );
-        const app_ = await leerApp(tx);
+        await codigos.trabarApp(tx, s.cuenta);
+        const app_ = await codigos.leerApp(tx, puerta);
         if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null)
           return { estado: 400 };
         if (app_.bloqueada) return { estado: 429 };
-        const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
-        const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
+        const paso = codigos.pasoDe(app_, s.cuenta, codigo, Number(app_.ultimo_paso ?? 0));
         if (paso === null) {
-          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un
-          // rato y, en Talento, se cierra la sesión que los mandó.
-          const [b] = await (d.segundoPaso.cierraLaSesionEquivocada
-            ? tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}($1) as bloqueada`, [
-                s.sesion,
-              ])
-            : tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}() as bloqueada`));
-          if (!b?.bloqueada) return { estado: 400 };
-          return d.segundoPaso.cierraLaSesionEquivocada
-            ? { estado: 429, clave: "identidad.errores.sesion_cerrada_por_codigos" }
-            : { estado: 429 };
+          const { bloqueada, clave } = await codigos.contarEquivocado(tx, puerta, s.sesion);
+          if (!bloqueada) return { estado: 400 };
+          return { estado: 429, ...(clave ? { clave } : {}) };
         }
         await tx.consultar(`select ${puerta.dar}($1, $2)`, [s.sesion, paso]);
         return { ok: true };
@@ -738,6 +717,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       sesionConNegocio: leerConNegocio,
       anotarNegocioActivo,
       entrar,
+      antesDeAceptar: d.antesDeAceptar,
+      falloDeLaAplicacion: d.falloDeLaAplicacion,
     }),
   );
 

@@ -4,7 +4,14 @@
 
 import { type Correo, crearCorreo } from "@coddvisor/correo";
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
-import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
+import {
+  crearFrenoPorIp,
+  dejarLoLeido,
+  type FrenoPorIp,
+  falloAlCambiarDeLado,
+  ladoDeLaCuenta,
+  rutasDeEmpleo,
+} from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import { esDePersonaNatural, revisarIdentificador } from "@coddvisor/identidad/dominio";
 import {
@@ -19,6 +26,7 @@ import {
   respuestaDeProblema,
   rutasDeIdentidad,
   rutasDeLaEntrada,
+  rutasDelEquipo,
   rutasDeNegocios,
   SIN_VUELTA_ATRAS_EN_IDENTIDAD,
 } from "@coddvisor/identidad/servidor";
@@ -26,6 +34,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
+import { correosDelEquipo } from "./correo-de-la-invitacion.ts";
 import { cartaDelCodigo } from "./correo-del-codigo.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
@@ -34,6 +43,7 @@ import {
   DE_LA_PERSONA_EN_TALENTO,
   entradaDeTalento,
   LIBRES_DE_TALENTO,
+  SIN_VUELTA_ATRAS_EN_TALENTO,
 } from "./talento.ts";
 import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
@@ -157,7 +167,7 @@ export function crearApp({
       libres: [...LIBRES_DE_IDENTIDAD, ...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO],
       deLaPersona: DE_LA_PERSONA_CON_SU_CUENTA,
       soloSiLaDice: true,
-      siempre: SIN_VUELTA_ATRAS_EN_IDENTIDAD,
+      siempre: [...SIN_VUELTA_ATRAS_EN_IDENTIDAD, ...SIN_VUELTA_ATRAS_EN_TALENTO],
     }),
   );
 
@@ -174,12 +184,33 @@ export function crearApp({
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
       entraASuUnicoNegocio: true,
+      ladoDeLaCuenta,
+      antesDeAceptar: dejarLoLeido,
+      falloDeLaAplicacion: falloAlCambiarDeLado,
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,
         cierraLaSesionEquivocada: true,
         ...(ahora ? { ahora } : {}),
       },
+    }),
+  );
+  // El equipo de Coddvisor, desde su panel (R44).
+  app.route(
+    "/",
+    rutasDelEquipo({
+      base: conexion,
+      portero,
+      sesion,
+      origen: aplicacion.origen,
+      segundoPaso: {
+        llave: entorno.SEGUNDO_PASO_LLAVE,
+        cierraLaSesionEquivocada: true,
+        ...(ahora ? { ahora } : {}),
+      },
+      correoEncendido: correosDelEquipo(entorno).correo.encendido,
+      freno: crearFrenoPorIp(entorno.INVITACIONES_POR_IP_POR_HORA),
+      cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
     }),
   );
   // La lista para elegir en qué negocio entrar (R24).

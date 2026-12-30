@@ -8,6 +8,26 @@ export {
   PedirCodigo,
 } from "./codigo.ts";
 export { CuentaActual } from "./cuenta.ts";
+export {
+  CambiarNombreDelEquipo,
+  CambiarRolDelEquipo,
+  CambioDelEquipo,
+  CancelarInvitacionAlEquipo,
+  CodigoDeInvitacionAlEquipo,
+  DevolverAlEquipo,
+  EnviarOtraVezAlEquipo,
+  HistorialDelEquipo,
+  InvitacionAlEquipoHecha,
+  InvitacionAlEquipoPendiente,
+  InvitacionAlEquipoVista,
+  InvitacionesAlEquipo,
+  InvitarAlEquipo,
+  LugarDelEquipo,
+  NombreDelEquipo,
+  PersonaDelEquipo,
+  PersonasDelEquipo,
+  QuitarDelEquipo,
+} from "./equipo.ts";
 export { claveDelErrorAlEntrar } from "./errores.ts";
 export type {
   ReglaDelIdentificadorTributario,
@@ -15,6 +35,7 @@ export type {
   RevisionDelIdentificador,
 } from "./identificador.ts";
 export {
+  AceptarInvitacion,
   CambiarRol,
   CambiarSituacion,
   CodigoDeInvitacion,

@@ -683,5 +683,17 @@ export const PERSONAS = {
     nombre: "Raúl de Prueba",
   },
   duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
+  duenaConAvisoALaVista: {
+    correo: "duena-con-aviso-a-la-vista@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoConAvisoALaVista: {
+    correo: "equipo-con-aviso-a-la-vista@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  vendedorConAvisoALaVista: {
+    correo: "vendedor-con-aviso-a-la-vista@example.com",
+    nombre: "Vendedor de Prueba",
+  },
   fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;

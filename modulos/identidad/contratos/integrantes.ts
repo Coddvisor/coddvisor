@@ -105,6 +105,11 @@ export const CodigoDeInvitacion = z
   .object({ codigo: z.string().regex(FORMA_DEL_CODIGO_DE_INVITACION) })
   .openapi("CodigoDeInvitacion");
 
+/** Aceptar: con la marca de lo que leyó que se retira, si la aplicación se la mostró (RF-TAL-60). */
+export const AceptarInvitacion = CodigoDeInvitacion.extend({
+  enterado: z.string().max(200).optional(),
+}).openapi("AceptarInvitacion");
+
 export const InvitacionVista = z
   .object({
     negocio: z.string(),

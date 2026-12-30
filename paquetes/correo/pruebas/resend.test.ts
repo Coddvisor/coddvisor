@@ -39,7 +39,7 @@ const falla = (estado: number, name: string, message = "no lo repita: persona@ex
   json(estado, { statusCode: estado, name, message });
 
 describe("mandar un correo por Resend", () => {
-  it("RF-TAL-55: manda la llave de idempotencia, el remitente y las dos versiones", async () => {
+  it("RF-TAL-55, RF-TAL-52: manda la llave de idempotencia, el remitente y las dos versiones", async () => {
     const { correo, pedidos } = resend(() => json(200, { id: "49a3999c" }));
     assert.deepEqual(await correo.enviar(CORREO), { salio: true, id: "49a3999c" });
     assert.equal(pedidos.length, 1);
@@ -58,7 +58,7 @@ describe("mandar un correo por Resend", () => {
     });
   });
 
-  it("RF-TAL-55: sin respuesta en 5 segundos lo dice, y repetirlo no lo duplica", async () => {
+  it("RF-TAL-55, RF-TAL-52: sin respuesta en 5 segundos lo dice, y repetirlo no lo duplica", async () => {
     assert.equal(ESPERA_MAXIMA_MS, 5000);
     vi.useFakeTimers();
     try {
@@ -115,6 +115,8 @@ describe("mandar un correo por Resend", () => {
     [409, "resource_locked", "fallo", true],
     [400, "validation_error", "rechazado", false],
     [422, "missing_required_field", "rechazado", false],
+    // La dirección de donde sale está mal: no es de quien recibe.
+    [422, "invalid_from_address", "sin_permiso", true],
     // La llave o el dominio están mal: sale cuando alguien lo corrige.
     [401, "missing_api_key", "sin_permiso", true],
     [403, "suspended_api_key", "sin_permiso", true],
