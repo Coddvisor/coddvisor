@@ -19,6 +19,7 @@ import {
   respuestaDeProblema,
   rutasDeIdentidad,
   rutasDeLaEntrada,
+  rutasDelEquipo,
   rutasDeNegocios,
   SIN_VUELTA_ATRAS_EN_IDENTIDAD,
 } from "@coddvisor/identidad/servidor";
@@ -26,6 +27,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
+import { correosDelEquipo } from "./correo-de-la-invitacion.ts";
 import { cartaDelCodigo } from "./correo-del-codigo.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
@@ -180,6 +182,24 @@ export function crearApp({
         cierraLaSesionEquivocada: true,
         ...(ahora ? { ahora } : {}),
       },
+    }),
+  );
+  // El equipo de Coddvisor, desde su panel (R44).
+  app.route(
+    "/",
+    rutasDelEquipo({
+      base: conexion,
+      portero,
+      sesion,
+      origen: aplicacion.origen,
+      segundoPaso: {
+        llave: entorno.SEGUNDO_PASO_LLAVE,
+        cierraLaSesionEquivocada: true,
+        ...(ahora ? { ahora } : {}),
+      },
+      correoEncendido: correosDelEquipo(entorno).correo.encendido,
+      freno: crearFrenoPorIp(entorno.INVITACIONES_POR_IP_POR_HORA),
+      cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
     }),
   );
   // La lista para elegir en qué negocio entrar (R24).

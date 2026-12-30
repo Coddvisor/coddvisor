@@ -513,8 +513,8 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
 ## El equipo de Coddvisor se invita desde el panel (R44 de Talento, 28-dic-2026)
 
 (RF-TAL-52, RF-TAL-06, RF-TAL-16, RF-TAL-25. Plan:
-`../talento/rondas/r44-el-equipo-se-invita/`. Esta es la solicitud 1, la base: las rutas y
-el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
+`../talento/rondas/r44-el-equipo-se-invita/`. La base llegó con la solicitud 1, y las rutas
+y el correo con la 2, el 30-dic-2026. Las pantallas llegan con la 3 y encender con la 4.)
 
 - **Nace apagada.** Invitar, enviar otra vez, cambiar un rol y devolver el acceso piden la
   parte `sumar_al_equipo`, que hoy no tiene ningún rol: responden CV052 a cualquiera.
@@ -534,7 +534,43 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
   | `cambiar_rol_del_equipo`, `devolver_al_equipo` | Abren otro lugar, que dice a cuál sigue. Gastan un código |
   | `quitar_del_equipo`, `corregir_nombre_del_equipo` | Sin código |
   | `personas_del_equipo`, `invitaciones_al_equipo`, `historial_del_equipo` | Las tres listas, por cursor |
-  | `cuidar_el_equipo` | El trabajo: vence, vacía y, a los 2 años, quita las personas |
+  | `roles_que_se_dan_al_invitar`, `numeros_del_equipo` | Los roles que hoy se ofrecen, los días que vale una invitación, cuántas salen por día y los años con nombre: la pantalla no los lleva escritos |
+  | `ya_hizo_en_el_equipo` | Si quien pide ya hizo esa operación: así repetirla no cuenta como un código equivocado |
+  | `cuidar_el_equipo` | El trabajo de cada hora: vence, vacía y, a los 2 años, quita las personas |
+  | `tomar_correo_al_equipo`, `anotar_correo_al_equipo` | El trabajo toma un correo de la bandeja y anota cómo le fue |
+
+- **Las rutas** (`modulos/identidad/servidor/rutas-del-equipo.ts`; las monta solo Talento).
+  `GET /api/equipo/personas`, `/personas/invitaciones` y `/personas/historial`, por cursor.
+  `POST /api/equipo/personas/invitaciones`, `/{id}/reenviar` y `/{id}/cancelar`.
+  `POST /api/equipo/personas/{lugar}/nombre`, `/rol`, `/quitar` y `/devolver`.
+  `POST /api/equipo/invitacion/ver` y `/aceptar`.
+  - Lo que el rol no ve, o hoy está apagado, responde 404, como a quien no es del equipo.
+  - El código se compara y se cuenta con el candado de la app (`revisar-codigo.ts`): a los
+    cinco equivocados se bloquea, aunque lleguen cien a la vez. Uno malo no llega a la puerta,
+    así que no dice nada de la persona que se escribió. Repetir un pedido ya hecho responde lo
+    mismo aunque su código haya pasado, y no cuenta.
+  - El enlace, `{origen}/equipo/invitacion#{id}.{parte secreta}`, sale solo al invitar y al
+    enviar otra vez. Ninguna lista lo trae.
+  - `ver` no pide sesión, y tiene un freno por conexión
+    (`INVITACIONES_POR_IP_POR_HORA`, 60 de fábrica). La IP no se guarda.
+- **El correo.** Invitar lo anota en la bandeja en su misma transacción, y el trabajo
+  `enviar_correos` lo manda (`correos-del-equipo.ts`): sale en dos o tres minutos.
+  - El reloj de la base mira cada minuto si hay alguno (`hay_correos_por_mandar`), y encola el
+    trabajo solo si lo hay.
+  - El trabajo lo esconde mientras sale. Si se cae a la mitad, vuelve a salir con el mismo id,
+    que es la llave con que Resend reconoce que ya lo mandó.
+  - Si no sale, espera uno, dos, cuatro minutos, y nunca más de una hora, hasta que la
+    invitación vence. Una dirección que no sirve queda fallida.
+  - Resend olvida la llave a las 24 horas. La bandeja anota desde cuándo pudo haber salido
+    sin que se sepa (`pudo_salir_en`), y pasado ese día no lo repite: queda fallido, y quien
+    administra envía la invitación otra vez.
+  - La lista dice cuántas veces se intentó: pendiente con una o más es que no salió todavía.
+  - Los nombres van en la carta sin signos de dirección ni letras que no se ven: los escribe
+    una persona, y muchos programas de correo vuelven enlace lo que se le parece.
+  - Tomar un correo no traba su invitación: quitar a quien la mandó salta las trabadas, y esa
+    quedaría sin cancelar.
+  - Sin `CORREO_DEL_EQUIPO_LLAVE`, `CORREO_DEL_EQUIPO_DIRECCION` o `TALENTO_PAIS` está
+    apagado: la invitación queda hecha, y la respuesta lo dice con `correoEncendido`.
 
 - **El enlace no se guarda.** `enlace_al_equipo` lo calcula de la invitación y su número de
   envío con el secreto de la base; la invitación tiene solo su resumen. Enviarla otra vez
@@ -578,8 +614,9 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
   equipo, CV462 ya tiene una pendiente, CV463 estuvo y se le puede devolver, CV464 el tope del
   día (con desde cuándo), CV465 ese rol no se da, CV466 cambió desde que se vio, CV467 ya no vale
   (el detalle dice aceptada, vencida, cancelada o sin_efecto), CV468 es para otro correo, CV469
-  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. Su
-  traducción en el servidor llega con la solicitud 2.
+  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. El
+  servidor los dice con sus palabras: unas para quien administra y otras para quien recibió la
+  invitación.
 
 ## Integrantes (R6, 8-dic-2026)
 
