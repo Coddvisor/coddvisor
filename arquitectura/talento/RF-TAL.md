@@ -663,7 +663,8 @@ servidor no puede leer una postulación sin pasar por esa puerta. Si no se
 puede anotar la vista, no se entrega.
 
 La lista de quienes postulan no dice nada de la persona, con una sola
-excepción: el nombre de quien el negocio ya abrió por esa puerta. Lo ve
+excepción: el nombre, el distrito y la experiencia de quien el negocio ya abrió
+por esa puerta. (Cambio del 30-dic-2026, R41: antes, solo el nombre.) Lo ve
 cualquier integrante que revise postulantes en el local del aviso, no gasta otra
 lectura ni anota otra vista, y sale de la lista cuando la persona se retira,
 bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R41: antes,
@@ -3120,9 +3121,9 @@ lista: lo que no se ve en ella no se cuenta. Contar no es leer: no gasta lectura
 ni anota vistas. Dentro de una etapa, la más reciente va primero (RF-TAL-21).
 
 Una postulación que el negocio ya abrió se responde también desde la lista, con
-los mismos toques y las mismas reglas que en su ficha (RF-TAL-12), sin gastar
-otra lectura, si todavía le queda una respuesta posible. Una que nadie abrió no
-se responde.
+un botón para cada toque que le queda y las mismas reglas que en su ficha
+(RF-TAL-12), sin gastar otra lectura, si todavía le queda una respuesta posible.
+Una que nadie abrió no se responde.
 
 Quien revisa postulantes llega desde el menú: abre el aviso con más personas
 esperando su primera respuesta o, si nadie espera, el publicado más
