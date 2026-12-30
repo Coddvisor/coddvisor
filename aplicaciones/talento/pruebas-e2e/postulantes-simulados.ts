@@ -88,6 +88,8 @@ export interface Servidor {
   deAntes: boolean;
   /** Sin permiso de revisar en ese local, si es false. */
   revisa: boolean;
+  /** Cómo está el aviso: publicado, si no se dice otra cosa. */
+  situacion: "publicado" | "pausado" | "cerrado";
   /** Sin permiso de publicar avisos, si es false. */
   publica: boolean;
   /** Los otros avisos que ofrece el selector, después de este. */
@@ -118,6 +120,7 @@ export async function servirPostulantes(
     porPagina: 50,
     deAntes: false,
     revisa: true,
+    situacion: "publicado",
     publica: true,
     otros: [],
     alResponder: null,
@@ -181,7 +184,7 @@ export async function servirPostulantes(
         puesto: otro?.puesto ?? PUESTO,
         tareas: "Ayudar.",
         pideExperiencia: false,
-        situacion: "publicado",
+        situacion: s.situacion,
         version: 1,
         motivoDelEquipo: null,
         publicadoEn: HOY,

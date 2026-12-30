@@ -883,3 +883,37 @@ test("RF-TAL-49, EX-22: «Cerrar aviso» sale solo a quien puede cerrarlo", asyn
   await expect(compartir).toHaveCount(1);
   await expect(cerrar).toHaveCount(0);
 });
+
+test("RF-TAL-49, EX-22: un aviso cerrado no se comparte ni se cierra otra vez, y uno pausado solo se cierra", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  const cerrar = page.getByRole("link", { name: t("talento.postulantes.cerrar_aviso") });
+  const compartir = page.getByRole("link", { name: t("talento.postulantes.compartir") });
+  for (const [situacion, comparte, cierra] of [
+    ["publicado", 1, 1],
+    ["pausado", 0, 1],
+    ["cerrado", 0, 0],
+  ] as const) {
+    s.situacion = situacion;
+    await abrir(page, s);
+    await expect(compartir, situacion).toHaveCount(comparte);
+    await expect(cerrar, situacion).toHaveCount(cierra);
+    await expect(page).toHaveTitle(new RegExp(t("talento.postulantes.titulo")));
+  }
+});
+
+test("RF-TAL-49, EX-18: en el celular, con la letra al doble, nada se sale de la página y se responde igual", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(sobra).toBeLessThanOrEqual(0);
+  await toqueA(page, "Ana Torres", "me_interesa").click();
+  await expect(pestana(page, "me_interesan")).toHaveText(`${etapa("me_interesan")}2`);
+});
