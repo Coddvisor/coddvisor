@@ -112,6 +112,33 @@ export const AccesosConNombreLargo: StoryObj<typeof ListaDeFilas> = {
     />
   ),
 };
+/** Lo que falta hacer y lo que pasó, como en Novedades (RF-TAL-63). */
+export const Noticias: StoryObj<typeof ListaDeFilas> = {
+  render: () => (
+    <ListaDeFilas
+      nombre="Lo que cambió"
+      forma="noticias"
+      filas={[
+        {
+          id: "entrevista",
+          titulo: "Le proponen una entrevista",
+          href: "#entrevista",
+          detalles: ["Bodega de muestra, para Reponedor.", "Es hoy a las 10:00. Respóndala."],
+        },
+        {
+          id: "mensaje",
+          titulo: "Tiene un mensaje",
+          href: "#mensaje",
+          detalles: [
+            "Bodega de muestra le escribió por Ayudante de cocina para el turno de la noche.",
+          ],
+          cuando: { texto: "Ayer, sin leer", instante: "2026-12-29T15:00:00Z" },
+        },
+      ]}
+    />
+  ),
+};
+
 export const UnPanelLateral: StoryObj<typeof PanelLateral> = {
   render: () => (
     <PanelLateral abierto titulo="Invitar a alguien" cerrar="Cerrar" alCerrar={() => {}}>

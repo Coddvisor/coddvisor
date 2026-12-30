@@ -223,6 +223,11 @@ export interface MenuDeLaPagina {
   readonly cuenta: readonly (readonly FilaDeLaCuenta[])[];
   /** A dónde lleva el logo. */
   readonly inicio: string;
+  /**
+   * Si lleva la campana de Novedades (RF-TAL-63). El lado del negocio la recibe con la segunda solicitud de R56; la
+   * visita y las páginas del equipo de Coddvisor no la tienen.
+   */
+  readonly campana: boolean;
   /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
   readonly porLlegar: number;
 }
@@ -287,6 +292,7 @@ export function menuDeLaRuta(
     accion: quien ? accionDe(lado, quien) : null,
     cuenta: quien ? cuentaDe(lado, quien) : [],
     inicio: INICIOS[lado],
+    campana: quien?.entro === true && lado === "persona",
     porLlegar: quien ? 0 : SIN_SABER_QUIEN.porLlegar,
   };
 }

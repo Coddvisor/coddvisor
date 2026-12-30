@@ -739,9 +739,11 @@
     var nuevos = A.sinLeer(lista, cid).map(function (x) { return x.clave; });
     var acciones = lista.filter(function (x) { return x.nivel === 'accion'; });
     var novedades = lista.filter(function (x) { return x.nivel !== 'accion'; });
+    // «Hoy», «Ayer» o la fecha, como en todo Coddvisor (EX-19).
+    function diaDe(f) { var hace = E().hoy - f; return hace === 0 ? 'Hoy' : hace === 1 ? 'Ayer' : A.fechaDelPais(f); }
     function fila(x) {
       var nuevo = nuevos.indexOf(x.clave) !== -1;
-      var fin = x.nivel === 'accion' ? ic('der', 'suave') : '<span class="chico suave nw">' + h(mayuscula(cuando(x.fecha))) + (nuevo ? ', ' + h(N.sinLeer) : '') + '</span>';
+      var fin = x.nivel === 'accion' ? ic('der', 'suave') : '<span class="chico suave nw">' + h(diaDe(x.fecha)) + (nuevo ? ', ' + h(N.sinLeer) : '') + '</span>';
       return '<a class="fila-p" href="' + h(x.href) + '"><div><b>' + h(x.titulo) + '</b><p class="chico medio">' + h(x.texto) + '</p></div>' + fin + '</a>';
     }
     function seccion(titulo, filas, vacio) {

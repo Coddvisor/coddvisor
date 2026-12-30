@@ -151,6 +151,10 @@ fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
 con su columna, el puesto se partía a media palabra.)
 
+Las novedades de una campana no son registros: son avisos de algo que está en otra
+parte, y van en filas que se tocan enteras, con una frase y su día. (Cambio del
+30-dic-2026, R56 de Talento.)
+
 Una sola lista es distinta en el teléfono: «Postulantes», también de
 Talento (hasta el 28-dic-2026, «Quienes postulan»). En la computadora es una tabla; en el teléfono, o donde su caja sea
 angosta, cada postulación es una fila que se toca entera y dice los mismos
@@ -354,6 +358,10 @@ renumeran.)
 marcaba siempre «Más». La web del sistema lleva la cuenta como último lugar de
 la barra, como Talento, y lo que no tiene fila es casi siempre de la cuenta.
 La maqueta del ERP no tiene cuenta en la barra y conserva «Más».)
+
+(Cambio del 30-dic-2026, R56 de Talento: en Novedades la marca va en la campana de
+la cabecera, que se ve también en el celular, y la barra de abajo no marca nada.
+Antes habría marcado la cuenta, que es otro lugar.)
 
 **EX-33. La cabecera no se mueve al cambiar de pantalla.** El logotipo, el
 menú, el botón de la derecha y el pie están en el mismo lugar en todas las

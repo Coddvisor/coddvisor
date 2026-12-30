@@ -3447,7 +3447,9 @@ escribe, lo mismo que verá quien busca trabajo. Los demás integrantes la ven
 sin cambiarla. (Cambio del 30-dic-2026, R58: junto a la ficha sale cómo responde el
 negocio, RF-TAL-65, que nadie escribe.) La misma pantalla dice su RUC, si está activo y habido, y sus
 locales. El RUC de una persona lleva su DNI: lo ve solo quien administra todo el
-negocio. La página de cada aviso muestra la ficha; la lista de avisos sigue sin
+negocio. (Cambio del 30-dic-2026, R46: si tiene un aviso a la vista, la pantalla
+muestra también el último, igual que sale en la lista.) La página de cada aviso
+muestra la ficha; la lista de avisos sigue sin
 decir qué negocio está detrás (RF-TAL-07). Lo que el negocio no llenó no se
 muestra ni se nota que falta.
 
@@ -3486,6 +3488,10 @@ antes de abrir).
   qué año, cuántas personas y la frase.
 - Dado un negocio que no llenó su ficha, entonces su aviso se ve como hoy, sin
   espacios vacíos ni «sin datos».
+- Dado un negocio con un aviso a la vista, cuando alguien de su equipo abre «Mi
+  negocio», entonces ve ese aviso igual que en la lista, sin el nombre del negocio;
+  si tiene varios, el último publicado. Los borradores, los pausados, los vencidos
+  y los cerrados no salen ahí, y sin ninguno a la vista el bloque no está.
 - Dado un negocio con RUC de persona natural y su ficha llena, entonces lo
   público dice a qué se dedica, desde qué año y cuántas personas, y ninguna
   respuesta trae su nombre ni una frase. «Mi negocio» no le pide la frase.
