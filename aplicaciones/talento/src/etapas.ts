@@ -1,6 +1,7 @@
 // La lista de Postulantes partida en etapas (RF-TAL-49). En cuál está cada postulación lo dice solo el servidor: aquí
 // se guarda lo que mandó, se le suma lo de «Ver más» y se lee otra vez. Nada de esto calcula una etapa.
 import type { PostulacionEnLista } from "@coddvisor/empleo/contratos";
+import type { ColumnaDelTablero } from "@coddvisor/ui-web";
 import {
   type GrupoDeLaLista,
   type ListaPorEtapa,
@@ -10,6 +11,15 @@ import {
 } from "./postulantes-del-aviso.ts";
 
 type Pagina = PaginaDeFilas<PostulacionEnLista>;
+type TonoDeColumna = NonNullable<ColumnaDelTablero["tono"]>;
+
+/** El color de cada columna, como en la maqueta. Una etapa nueva sin color va en gris. */
+export const TONO_DE_LA_ETAPA: Readonly<Partial<Record<Pestana, TonoDeColumna>>> = {
+  nuevos: "celeste",
+  me_interesan: "ambar",
+  entrevista: "azul",
+  para_la_proxima: "ambar",
+};
 
 export const NOMBRE_DE_LA_ETAPA: Readonly<Record<Pestana, string>> = {
   todas: "talento.postulantes.etapa.todas",
@@ -121,8 +131,11 @@ export interface LoAnotado {
   readonly entrevista: { readonly situacion: string; readonly iniciaEn: string } | null | undefined;
   /** El nombre que envió: desde que se abre, su fila lo dice (RF-TAL-10). */
   readonly nombre?: string | null;
-  /** Si le queda una respuesta: desde que se abre, se da también desde su fila (RF-TAL-49). */
-  readonly sePuedeResponder?: boolean;
+  /** Su distrito y sus años de experiencia, con la regla del nombre. */
+  readonly distrito?: string | null;
+  readonly experiencia?: string | null;
+  /** Las respuestas que le quedan: desde que se abre, se dan también desde su fila (RF-TAL-49). */
+  readonly pasos?: PostulacionEnLista["pasos"];
 }
 
 /** La fila con lo que dice su ficha, sin pedirla otra vez. */
@@ -134,7 +147,9 @@ export function filaAnotada(fila: PostulacionEnLista, a: LoAnotado): Postulacion
     // La primera vez que se abrió ya la sabe la fila: no se cambia.
     vistaPrimeraEn: fila.vistaPrimeraEn ?? a.abiertaEn,
     ...(a.nombre === undefined ? {} : { nombre: a.nombre }),
-    ...(a.sePuedeResponder === undefined ? {} : { sePuedeResponder: a.sePuedeResponder }),
+    ...(a.distrito === undefined ? {} : { distrito: a.distrito }),
+    ...(a.experiencia === undefined ? {} : { experiencia: a.experiencia }),
+    ...(a.pasos === undefined ? {} : { pasos: a.pasos, sePuedeResponder: a.pasos.length > 0 }),
   };
   if (a.entrevista === undefined) return base;
   if (a.entrevista)

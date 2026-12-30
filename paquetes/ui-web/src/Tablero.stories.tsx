@@ -2,8 +2,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { Pastilla } from "./Estados.tsx";
+import { Iniciales, tonoDe } from "./Iniciales.tsx";
 import { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
-import { Tablero } from "./Tablero.tsx";
+import { type ColumnaDelTablero, Tablero } from "./Tablero.tsx";
 import { Parrafo } from "./Texto.tsx";
 
 const NUEVOS: readonly FilaDeLista[] = [
@@ -16,6 +17,7 @@ const NUEVOS: readonly FilaDeLista[] = [
   {
     id: "2",
     titulo: "Carlos Mendoza",
+    antes: <Iniciales nombre="Carlos Mendoza" tono={tonoDe("Carlos Mendoza")} />,
     href: "#2",
     elegida: true,
     detalles: ["Postulación del 05/12/2026", "Espera su respuesta hace 2 días"],
@@ -26,6 +28,7 @@ const ENTREVISTA: readonly FilaDeLista[] = [
   {
     id: "3",
     titulo: "Ana Torres",
+    antes: <Iniciales nombre="Ana Torres" tono={tonoDe("Ana Torres")} />,
     href: "#3",
     detalles: ["Postulación del 01/12/2026"],
     estado: (
@@ -37,8 +40,14 @@ const ENTREVISTA: readonly FilaDeLista[] = [
   },
 ];
 
-const columna = (clave: string, titulo: string, filas: readonly FilaDeLista[]) => ({
+const columna = (
+  clave: string,
+  titulo: string,
+  filas: readonly FilaDeLista[],
+  tono?: ColumnaDelTablero["tono"],
+) => ({
   clave,
+  tono,
   titulo,
   cuenta: String(filas.length),
   contenido:
@@ -49,10 +58,10 @@ const columna = (clave: string, titulo: string, filas: readonly FilaDeLista[]) =
     ),
 });
 const CINCO = [
-  columna("nuevos", "Nuevos", NUEVOS),
-  columna("me_interesan", "Me interesan", []),
-  columna("entrevista", "Entrevista", ENTREVISTA),
-  columna("para_la_proxima", "Para la próxima", []),
+  columna("nuevos", "Nuevos", NUEVOS, "celeste"),
+  columna("me_interesan", "Me interesan", [], "ambar"),
+  columna("entrevista", "Entrevista", ENTREVISTA, "azul"),
+  columna("para_la_proxima", "Para la próxima", [], "ambar"),
   columna("esta_vez_no", "Esta vez no", []),
 ];
 

@@ -188,9 +188,18 @@ export function DeDosEnDos({ children }: { readonly children: ReactNode }) {
   return <div className={deDosEnDos()}>{children}</div>;
 }
 
-/** Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. */
-export function FilaDeBotones({ children }: { readonly children: ReactNode }) {
-  return <div className={filaDeBotones()}>{children}</div>;
+/**
+ * Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. Con `juntos`,
+ * los de una tarjeta, uno por respuesta: van con `intent="contorno"`, uno al lado del otro mientras quepan (R41).
+ */
+export function FilaDeBotones({
+  juntos,
+  children,
+}: {
+  readonly juntos?: boolean;
+  readonly children: ReactNode;
+}) {
+  return <div className={filaDeBotones({ juntos })}>{children}</div>;
 }
 
 /**

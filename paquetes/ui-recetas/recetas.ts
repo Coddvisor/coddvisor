@@ -18,6 +18,14 @@ import { tv, type VariantProps } from "tailwind-variants/lite";
 const FOCO =
   "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring";
 
+/** Lo común de los botones de una tarjeta. */
+const COMPACTO = [
+  "px-3 border bg-card [&>svg]:size-icon-sm",
+  "tablet:min-h-control-sm tablet:px-2 tablet:text-small tablet:leading-small",
+  "enabled:not-aria-disabled:hover:bg-muted hover:duration-(--duration-hover-in)",
+  "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+];
+
 export const boton = tv({
   base: [
     // El relleno de los lados va en cada variante: sin fusión de clases, uno en
@@ -47,6 +55,17 @@ export const boton = tv({
         "px-6 bg-secondary text-secondary-foreground forced-colors:border",
         "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
+      // Con borde y sin relleno (R41): lo segundo de una página, como compartir un aviso.
+      contorno: [
+        "px-6 border border-border-control bg-card text-link",
+        "enabled:not-aria-disabled:hover:bg-muted hover:duration-(--duration-hover-in)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      ],
+      // Uno entre varios iguales, dentro de una tarjeta (R41): poco aire, para que quepan juntos. En el
+      // teléfono conserva el alto que pide el dedo; en la web es más bajo.
+      compacto: [COMPACTO, "border-border-control text-foreground"],
+      // El compacto del «me interesa», con el rojo de su corazón.
+      interes: [COMPACTO, "border-error text-error"],
       enlace: [
         "bg-transparent text-link underline underline-offset-4 px-1",
         "enabled:hover:decoration-(length:--line-selected)",
@@ -657,7 +676,15 @@ export type PropsDePila = VariantProps<typeof pila>;
  * «tablet», cada uno mide lo suyo y van en una fila, desde donde empieza el texto. Dos como máximo.
  */
 export const filaDeBotones = tv({
-  base: "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4",
+  variants: {
+    juntos: {
+      // Los de una tarjeta: a cualquier ancho, uno al lado del otro mientras quepan.
+      true: "flex flex-wrap gap-2",
+      false:
+        "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4",
+    },
+  },
+  defaultVariants: { juntos: false },
 });
 
 /**
@@ -1156,6 +1183,8 @@ export const listaDeFilas = tv({
       // Una tarjeta por fila, con todo en una columna a cualquier ancho: las de un Tablero (R41).
       tarjetas: {
         raiz: "gap-2",
+        titulo: "flex items-center gap-2 [&>a]:min-w-0",
+        enlace: "text-link underline underline-offset-4",
         fila: [
           "flex-col gap-2 p-3 rounded-card border bg-card",
           "transition-[background-color] duration-(--duration-hover-out) ease-ui",
@@ -1322,12 +1351,26 @@ export const tablero = tv({
       "overflow-x-auto",
       FOCO,
     ],
-    columna: "flex flex-col gap-2 min-w-0 p-2 rounded-card bg-muted",
+    // Arriba lleva su color, y un punto junto al nombre: ayudan a encontrarla, pero quien la dice es su nombre (EX-18).
+    columna: "flex flex-col gap-2 min-w-0 p-2 rounded-card bg-muted border-t-4",
     cabecera:
       "flex items-baseline justify-between gap-2 m-0 px-1 py-1 text-body font-medium text-foreground",
+    nombre: "flex items-center gap-2 min-w-0 wrap-anywhere [&>svg]:shrink-0 [&>svg]:size-icon-sm",
+    punto: "shrink-0 size-2 rounded-pill",
     cuenta: "tabular-nums",
   },
+  variants: {
+    tono: {
+      celeste: { columna: "border-t-chart", punto: "bg-chart" },
+      ambar: { columna: "border-t-brand-stripe-6", punto: "bg-brand-stripe-6" },
+      azul: { columna: "border-t-link", punto: "bg-link" },
+      verde: { columna: "border-t-success", punto: "bg-success" },
+      gris: { columna: "border-t-muted-foreground", punto: "bg-muted-foreground" },
+    },
+  },
+  defaultVariants: { tono: "gris" },
 });
+export type TonoDeColumna = NonNullable<VariantProps<typeof tablero>["tono"]>;
 
 /** Lo que se hace por pasos (R12, T88): un tramo por paso, los hechos en tinta, y en cuál va, en texto. */
 export const barraDePasos = tv({
@@ -1497,6 +1540,11 @@ export const iniciales = tv({
     tono: {
       fuerte: "bg-foreground text-background",
       suave: "border border-border-strong bg-secondary text-foreground",
+      // En una lista de personas: cada una con su color, siempre el mismo, para volver a encontrarla.
+      uno: "bg-avatar-1 text-avatar-foreground",
+      dos: "bg-avatar-2 text-avatar-foreground",
+      tres: "bg-avatar-3 text-avatar-foreground",
+      cuatro: "bg-avatar-4 text-avatar-foreground",
     },
   },
   defaultVariants: { forma: "circulo", tamano: "normal", tono: "fuerte" },
@@ -1656,7 +1704,8 @@ export const encabezado = tv({
     // «Volver» es un botón discreto: aquí solo va su lugar. Queda por encima del título, que se le acerca y
     // si no le taparía el borde de abajo de sus 48 px.
     volver: "relative -my-2",
-    fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
+    // En el teléfono, los botones van al final: el título y lo que lo explica se leen juntos.
+    fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between max-tablet:contents",
     // La persona de la página: sus iniciales, si hay sitio, junto a qué página es (el h1, chico) y su nombre,
     // que lleva la letra del título.
     conPersona: "flex items-center gap-4 min-w-0",
@@ -1664,7 +1713,8 @@ export const encabezado = tv({
     persona: "flex flex-col min-w-0",
     pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
-    acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
+    acciones:
+      "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0 max-tablet:order-last",
     bajada: "m-0 text-pretty wrap-anywhere",
     bajadaAparte: "block",
     // Lo que explica la portada alta, tras una línea. En el teléfono no va: la página empieza antes.
@@ -1902,15 +1952,21 @@ export const etiquetas = tv({
   slots: {
     raiz: "flex flex-wrap gap-2 m-0 p-0 list-none",
     elemento: "min-w-0",
-    etiqueta: [
-      "block rounded-pill bg-muted px-3 py-1 text-small leading-small font-medium text-foreground wrap-anywhere",
-    ],
+    etiqueta: ["block rounded-pill px-3 py-1 text-small leading-small font-medium wrap-anywhere"],
     boton: [
       "inline-flex items-center gap-2 min-h-control rounded-panel border border-border-control bg-card px-4 py-2",
       "text-left text-body text-foreground wrap-anywhere cursor-pointer hover:bg-muted [&>svg]:shrink-0 [&>svg]:size-icon-sm",
       FOCO,
     ],
   },
+  variants: {
+    tono: {
+      gris: { etiqueta: "bg-muted text-foreground" },
+      // Lo que distingue a una tarjeta de otra (R41): a qué opción del aviso postuló.
+      celeste: { etiqueta: "bg-secondary text-secondary-foreground" },
+    },
+  },
+  defaultVariants: { tono: "gris" },
 });
 
 /**

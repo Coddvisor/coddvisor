@@ -1,5 +1,6 @@
-// «Responder» desde la tarjeta de una postulación ya abierta (RF-TAL-49), sin abrir su ficha: ofrece lo mismo que ella
-// (respuestas.tsx) y no gasta otra lectura, ni ese día ni otro. Al abrirse lee en qué va, porque otra persona del
+// Responder desde la tarjeta de una postulación ya abierta (RF-TAL-49), sin abrir su ficha, con el botón que se tocó en
+// ella. Si no hay nada que preguntar, sale sin mostrar nada; si pide motivo, si cancela una entrevista, si algo cambió
+// o si no se pudo, se abre el diálogo, que ofrece lo mismo que la ficha (respuestas.tsx) y no gasta otra lectura, ni ese día ni otro. Al abrirse lee en qué va, porque otra persona del
 // equipo pudo responderla o invitarla desde que se cargó la lista.
 import type {
   EtapaDePostulacion,
@@ -36,13 +37,16 @@ const cambio = (fila: PostulacionEnLista, s: Seguimiento) =>
 
 export function ResponderDesdeLaTarjeta({
   fila,
+  toque,
   nombre,
   etapa,
   releer,
   alCerrar,
 }: {
-  /** La tarjeta, como estaba al tocar «Responder». */
+  /** La tarjeta, como estaba al tocarla. */
   readonly fila: PostulacionEnLista;
+  /** El botón que se tocó; null si se abre para elegir (la lista, con su «Responder»). */
+  readonly toque: string | null;
   readonly nombre: string;
   /** Dónde está ahora, según la última lectura de la lista. */
   readonly etapa: EtapaDePostulacion | undefined;
@@ -77,34 +81,60 @@ export function ResponderDesdeLaTarjeta({
   }, [ponerAlDia]);
   const seguimiento = leido?.ok ? leido.datos : null;
   const mismaCuenta = () => abiertoPor !== null && quienMira(router) === abiertoPor;
-  const { pasos, respuestas, confirmacion, error, limpiarError, sinSaberse, ocupado } =
-    useRespuestas({
-      id: fila.id,
-      situacion: seguimiento?.situacion ?? fila.situacion,
-      version: seguimiento?.version ?? fila.version,
-      pasos: seguimiento?.pasos ?? [],
-      motivos: seguimiento?.motivos ?? [],
-      seguimiento,
-      sinPrincipal: true,
-      siCambio: texto("talento.postulantes.ya_respondida"),
-      ponerAlDia,
-      // Mientras envía no se cierra: solo pasa si se fue a otra página. Si no salió, se le dice ahí, y solo a ella.
-      siSeCerro: (clave, motivo) => {
-        if (sigueAbierto.current) return false;
-        if (clave && mismaCuenta()) avisar({ texto: texto(clave, { nombre, motivo }) });
-        return true;
-      },
-      cambioLaCuenta: () => !sigueAbierto.current && !mismaCuenta(),
-      alResponder: async () => {
-        await releer();
-        // Mientras tanto pudo entrar otra cuenta: a ella no se le dice el nombre (RF-TAL-10).
-        if (!sigueAbierto.current) return;
-        avisar({ texto: texto("talento.postulantes.respuesta_enviada", { nombre }) });
-        alCerrar();
-      },
-      alNoEstar: () => void releer(),
-      releer: () => Promise.all([ponerAlDia(), releer()]),
-    });
+  const {
+    pasos,
+    tocar,
+    preguntando,
+    respuestas,
+    confirmacion,
+    error,
+    limpiarError,
+    sinSaberse,
+    ocupado,
+  } = useRespuestas({
+    id: fila.id,
+    situacion: seguimiento?.situacion ?? fila.situacion,
+    version: seguimiento?.version ?? fila.version,
+    pasos: seguimiento?.pasos ?? [],
+    motivos: seguimiento?.motivos ?? [],
+    seguimiento,
+    sinPrincipal: true,
+    siCambio: texto("talento.postulantes.ya_respondida"),
+    ponerAlDia,
+    // Mientras envía no se cierra: solo pasa si se fue a otra página. Si no salió, se le dice ahí, y solo a ella.
+    siSeCerro: (clave, motivo) => {
+      if (sigueAbierto.current) return false;
+      if (clave && mismaCuenta()) avisar({ texto: texto(clave, { nombre, motivo }) });
+      return true;
+    },
+    cambioLaCuenta: () => !sigueAbierto.current && !mismaCuenta(),
+    alResponder: async () => {
+      await releer();
+      // Mientras tanto pudo entrar otra cuenta: a ella no se le dice el nombre (RF-TAL-10).
+      if (!sigueAbierto.current) return;
+      avisar({ texto: texto("talento.postulantes.respuesta_enviada", { nombre }) });
+      alCerrar();
+    },
+    alNoEstar: () => void releer(),
+    releer: () => Promise.all([ponerAlDia(), releer()]),
+  });
+  // Con lo último ya leído, sale lo que se tocó: una sola vez, y solo si sigue siendo lo que decía la tarjeta.
+  const yaSalio = useRef(false);
+  const sigueIgual = seguimiento !== null && !cambio(fila, seguimiento);
+  const elToque = pasos.find((p) => p.toque === toque);
+  useEffect(() => {
+    if (!elToque || !sigueIgual || yaSalio.current) return;
+    yaSalio.current = true;
+    tocar(elToque.toque);
+  });
+  // Hay algo que mostrar o que preguntar. Una vez abierto, sigue abierto hasta que se cierra.
+  const hayQueVerlo =
+    toque === null ||
+    preguntando ||
+    error !== null ||
+    (leido !== null && (!leido.ok || !sigueIgual || !elToque || elToque.requiereMotivo));
+  const [aLaVista, setALaVista] = useState(hayQueVerlo);
+  if (hayQueVerlo && !aLaVista) setALaVista(true);
   // Lo que se tocó pudo irse con lo que llegó: el foco vuelve al título del diálogo, no a la página (EX-18).
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -114,7 +144,7 @@ export function ResponderDesdeLaTarjeta({
 
   return (
     <Dialogo
-      abierto
+      abierto={aLaVista}
       titulo={texto("talento.postulantes.responder_a", { nombre })}
       volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
       alVolver={() => {

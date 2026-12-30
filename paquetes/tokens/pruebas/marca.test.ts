@@ -60,6 +60,9 @@ const SOLO_EN_LOS_TOKENS = new Set([
   // La franja de la marca, de izquierda a derecha: siete papeles que apuntan a los valores de la paleta.
   // La marca la dice como un solo degradado (--franja), no como siete colores con nombre.
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => `color.brand-stripe-${n}`),
+  // Las iniciales de una persona en una lista: cuatro valores de la paleta y su blanco. La marca no nombra a las personas.
+  ...[1, 2, 3, 4].map((n) => `color.avatar-${n}`),
+  "color.avatar-foreground",
   "color.brand-stripe-line", // la línea que la separa de un bloque cobalto: el fondo o el borde de control
   // La noche de las pantallas de entrada (EX-17, EX-18): la luz del cielo, el vidrio de la tarjeta y el
   // halo del gato. Son valores de la paleta con transparencia, y cada uno dice de cuál sale

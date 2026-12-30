@@ -14,14 +14,16 @@
 // así quien busca trabajo no lo descarga (RF-TAL-27).
 import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { Encabezado, hayLadoALado } from "@coddvisor/ui-web";
+import { BotonEnlace, Encabezado, Enlace, hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
 import type { Fallo } from "../fallo.ts";
+import { numero } from "../formato.ts";
 import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { misPermisos } from "../negocio.ts";
+import { sueldoDeOpcion } from "../opciones.ts";
 import {
   avisosDelSelector,
   type DeLaPortada,
@@ -36,14 +38,54 @@ import {
 import { seVenTodas } from "../vista-de-postulantes.ts";
 import { raiz } from "./raiz.tsx";
 
-function PortadaDePostulantes({ puesto, volver }: DeLaPortada) {
+/** Los avisos que todavía se pueden cerrar. */
+const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
+
+/**
+ * La pantalla es de un aviso y su título es el puesto, como en la maqueta (RF-TAL-49); en la pestaña del navegador se
+ * llama como su fila del menú (EX-22). «Cerrar aviso» lleva a la página del aviso, que es donde se cierra. Compartir
+ * no dice nada de nadie: el puesto y la dirección pública.
+ */
+function EncabezadoDelAviso({ aviso, volver }: DeLaPortada) {
+  const [primera, ...otras] = aviso.opciones;
+  const sueldo = primera ? sueldoDeOpcion(primera) : null;
+  const mas =
+    otras.length === 0
+      ? null
+      : otras.length === 1
+        ? texto("talento.publico.opciones_mas.una")
+        : texto("talento.publico.opciones_mas.varias", { n: numero(otras.length) });
+  const mensaje = texto("talento.postulantes.compartir_mensaje", {
+    puesto: aviso.puesto,
+    direccion: `${window.location.origin}/trabajos/${aviso.id}`,
+  });
   return (
-    <Encabezado
-      portada="baja"
-      titulo={texto("talento.postulantes.titulo")}
-      bajada={puesto}
-      volver={volver}
-    />
+    <div data-pagina={texto("talento.postulantes.titulo")}>
+      <Encabezado
+        titulo={aviso.puesto}
+        bajada={[sueldo, mas].filter(Boolean).join(" ") || undefined}
+        volver={volver}
+        acciones={
+          SE_CIERRA.has(aviso.situacion) ? (
+            <>
+              {aviso.situacion === "publicado" ? (
+                <BotonEnlace
+                  intent="contorno"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
+                >
+                  {texto("talento.postulantes.compartir")}
+                </BotonEnlace>
+              ) : null}
+              <Enlace href={`/avisos/${aviso.id}`}>
+                {texto("talento.postulantes.cerrar_aviso")}
+              </Enlace>
+            </>
+          ) : null
+        }
+      />
+    </div>
   );
 }
 
@@ -93,7 +135,7 @@ export const postulantes = createRoute({
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "postulantes", ancho: "ancha", portada: true },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "ancha" },
   // Al salir no queda en la memoria: trae los nombres de quienes el negocio ya abrió (RF-TAL-10).
   gcTime: 0,
   loader: async ({
@@ -131,7 +173,7 @@ export const postulacionesDelAviso = createRoute({
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
   shouldReload: ({ cause }) => cause === "enter",
   component: conSuPantalla(Postulantes, function PostulantesDelAviso() {
-    return <Postulantes portada={(datos) => <PortadaDePostulantes {...datos} />} />;
+    return <Postulantes portada={(datos) => <EncabezadoDelAviso {...datos} />} />;
   }),
 });
 
@@ -151,7 +193,6 @@ export const postulacion = createRoute({
     lado: "negocio",
     pestana: "postulantes",
     ancho: "ancha",
-    portada: true,
     siCambiaQuienMira: "/avisos/$id/postulaciones",
   },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).

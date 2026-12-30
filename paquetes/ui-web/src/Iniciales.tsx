@@ -26,6 +26,15 @@ export function letrasDe(nombre: string): string {
     .toLocaleUpperCase();
 }
 
+const TONOS = ["uno", "dos", "tres", "cuatro"] as const;
+
+/** El color de una persona en una lista: sale de su nombre, así que es siempre el mismo. */
+export function tonoDe(nombre: string): (typeof TONOS)[number] {
+  let suma = 0;
+  for (const letra of nombre.trim()) suma += letra.codePointAt(0) ?? 0;
+  return TONOS[suma % TONOS.length] ?? "uno";
+}
+
 export function Iniciales({ nombre, forma, tamano, tono }: PropsDeLasIniciales) {
   const letras = letrasDe(nombre);
   return (

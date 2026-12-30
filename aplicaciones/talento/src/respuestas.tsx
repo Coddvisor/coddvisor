@@ -259,8 +259,18 @@ export function useRespuestas(de: PropsDeLasRespuestas) {
     </Confirmacion>
   );
 
+  /** Da una respuesta sin mostrar las demás: la envía o, si pide motivo, lo pregunta. */
+  function tocar(toque: Toque) {
+    const paso = pasos.find((x) => x.toque === toque);
+    if (paso?.requiereMotivo) setPidiendoMotivo(toque);
+    else if (paso) void responder(toque, null);
+  }
+
   return {
     pasos,
+    tocar,
+    /** Se está preguntando si se cancela la entrevista. */
+    preguntando: confirmando !== null,
     respuestas,
     confirmacion,
     error,

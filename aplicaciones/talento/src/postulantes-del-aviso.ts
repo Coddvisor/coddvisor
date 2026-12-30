@@ -47,7 +47,7 @@ export const gruposDe = (r: PostulacionesPorEtapa): readonly GrupoDeLaLista[] =>
 
 /** Lo que la pantalla le dice a su portada, que va con la ruta. */
 export interface DeLaPortada {
-  readonly puesto: string;
+  readonly aviso: Aviso;
   readonly volver: { readonly texto: string; readonly href: string };
 }
 

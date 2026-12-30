@@ -1,11 +1,11 @@
-// Cómo se ve Postulantes en la computadora: en lista o en columnas (RF-TAL-49). Lo elige la persona y se recuerda solo
+// Cómo se ve Postulantes en la computadora: en columnas o en lista (RF-TAL-49). Lo elige la persona y se recuerda solo
 // en este navegador, como la apariencia: no va al servidor ni dice nada de nadie, así que sigue ahí al salir.
 import { hayLadoALado } from "@coddvisor/ui-web";
 
 export const CLAVE_DE_LA_VISTA = "coddvisor.talento.postulantes";
 
 /** En el orden en que se ofrecen. La primera es la de fábrica. */
-export const VISTAS = ["lista", "columnas"] as const;
+export const VISTAS = ["columnas", "lista"] as const;
 export type FormaDeVer = (typeof VISTAS)[number];
 
 /** Lo elegido solo dura con la página abierta si el navegador no deja guardar. */

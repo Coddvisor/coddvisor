@@ -12,17 +12,22 @@ import {
   AvisoDeError,
   AvisoFijo,
   Boton,
+  BotonEnlace,
   Eleccion,
+  Etiquetas,
   esClicSimple,
   FilaDeBotones,
   type FilaDeLista,
   type FilaDeTabla,
   IconoCandado,
+  IconoCorazon,
+  IconoEstrella,
+  IconoQuitar,
   IconoUsuario,
+  Iniciales,
   LineaDeTiempo,
   ListaDeFilas,
   ListaYDetalle,
-  Pagina,
   PanelLateral,
   Parrafo,
   Pastilla,
@@ -33,6 +38,7 @@ import {
   Tablero,
   Tarjeta,
   Titulo,
+  tonoDe,
   useLadoALado,
   useMensajePasajero,
 } from "@coddvisor/ui-web";
@@ -75,13 +81,14 @@ import {
   leerHastaDondeEstaba,
   NOMBRE_DE_LA_ETAPA,
   nadiePostulo,
+  TONO_DE_LA_ETAPA,
 } from "../etapas.ts";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { dia, diasDesde, fecha, frase, numero } from "../formato.ts";
 import { RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
-import { resumenDeOpcion } from "../opciones.ts";
+import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { LoQueCuenta, QuienEs } from "../piezas/ficha-de-la-persona.tsx";
-import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO } from "../postulaciones.ts";
+import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import {
   type DeLaPortada,
   type FichaAbierta,
@@ -201,42 +208,129 @@ interface DeLasFilas {
   readonly publicadas: FichaPublica["opciones"];
   readonly elegida: string | undefined;
   readonly alTocar: (e: MouseEvent<HTMLAnchorElement>, id: string) => void;
-  readonly alResponder: (p: PostulacionEnLista) => void;
+  /** `toque`: la respuesta que se tocó, o null si falta elegirla. */
+  readonly alResponder: (p: PostulacionEnLista, toque: string | null) => void;
+  /** La respuesta que va en camino: mientras llega, no sale otra. */
+  readonly enviando: { readonly id: string; readonly toque: string | null } | null;
 }
 
 /** A quién se responde: por su nombre, que ya se sabe si se abrió; si no lo envió, por su fecha. */
 const quienEs = (p: PostulacionEnLista) => p.nombre || frase(TARJETA, p.enviadaEn);
 
-/** «Responder», si ya se abrió y le queda una respuesta: lo dice el servidor. */
+/** «Responder», en la lista de la computadora: si ya se abrió y le queda una respuesta, lo dice el servidor. */
 const responderDe = (p: PostulacionEnLista, { alResponder }: DeLasFilas) =>
   p.sePuedeResponder ? (
     <Boton
       intent="secundario"
       aria-label={texto("talento.postulantes.responder_a", { nombre: quienEs(p) })}
-      onClick={() => alResponder(p)}
+      onClick={() => alResponder(p, null)}
     >
       {texto("talento.postulantes.responder")}
     </Boton>
   ) : null;
 
+/** El sueldo de la opción a la que postuló, solo si el aviso tiene más de una y sigue publicado. */
+function opcionDe(p: PostulacionEnLista, { publicadas }: DeLasFilas) {
+  // Solo por su identificador, que lo dice la ficha pública: el aviso pudo cambiar después, y una fila nunca
+  // dice un sueldo al que la persona no postuló.
+  return publicadas.find((o) => o.id === p.opcionId);
+}
+
+/** «Los Olivos, de 1 a 3 años», de lo que ya se abrió: el servidor no lo dice de nadie más (RF-TAL-10). */
+function datosDeLaPersona(p: PostulacionEnLista): string | null {
+  const experiencia = p.experiencia && enMedio(p.experiencia);
+  if (p.distrito && experiencia)
+    return texto("talento.postulantes.persona", { distrito: p.distrito, experiencia });
+  return p.distrito || p.experiencia || null;
+}
+/** Una frase que sigue a una coma: su primera letra va en minúscula. */
+const enMedio = (t: string) => t.charAt(0).toLocaleLowerCase() + t.slice(1);
+
 /**
  * Cómo se llama una postulación y sus datos (RF-TAL-10): sin abrirla, cuándo llegó, nunca quién es; abierta, el
  * nombre que envió. No gasta lecturas.
  */
-function nombreYDatos(p: PostulacionEnLista, { publicadas }: DeLasFilas) {
-  // Solo por su identificador, que lo dice la ficha pública: el aviso pudo cambiar después, y una fila nunca
-  // dice un sueldo al que la persona no postuló.
-  const opcion = publicadas.find((o) => o.id === p.opcionId);
+function nombreYDatos(p: PostulacionEnLista, d: DeLasFilas) {
+  const opcion = opcionDe(p, d);
   const resumen = opcion ? resumenDeOpcion(opcion) : "";
+  const suyos = datosDeLaPersona(p);
   return {
     titulo: quienEs(p),
     detalles: [
+      ...(suyos ? [suyos] : []),
       frase(p.nombre ? TARJETA_Y_HORA : A_LAS, p.enviadaEn),
       ...(p.etapa === "nuevos" ? [esperaDe(p)] : []),
       ...(resumen ? [resumen] : []),
     ],
   };
 }
+
+/** Como en la maqueta: un corazón, una estrella y una cruz. Acompañan a la palabra, no la reemplazan. */
+const ICONO_DEL_TOQUE: Readonly<Record<string, ReactNode>> = {
+  me_interesa: <IconoCorazon />,
+  para_la_proxima: <IconoEstrella />,
+  esta_vez_no: <IconoQuitar />,
+};
+
+const ICONO_DE_LA_ETAPA: Readonly<Record<string, ReactNode>> = {
+  me_interesan: ICONO_DEL_TOQUE.me_interesa,
+  para_la_proxima: ICONO_DEL_TOQUE.para_la_proxima,
+  esta_vez_no: ICONO_DEL_TOQUE.esta_vez_no,
+};
+
+/** Los botones de una tarjeta: uno por cada respuesta que manda el servidor, y «Ver». Sin abrir, solo «Abrir». */
+function BotonesDeLaTarjeta({ p, d }: { p: PostulacionEnLista; d: DeLasFilas }) {
+  if (p.esSuya) return null;
+  const nombre = quienEs(p);
+  const aLaFicha = (dice: string, etiqueta: string) => (
+    <BotonEnlace
+      intent="compacto"
+      href={direccionDeLaFicha(d.aviso.id, p.id)}
+      aria-label={texto(etiqueta, { nombre })}
+      onClick={(e: MouseEvent<HTMLAnchorElement>) => d.alTocar(e, p.id)}
+    >
+      {texto(dice)}
+    </BotonEnlace>
+  );
+  if (!p.vistaPrimeraEn)
+    return aLaFicha("talento.postulantes.abrir", "talento.postulantes.abrir_la");
+  const pasos = (p.pasos ?? []).filter((x) => TOQUES[x.toque] !== undefined);
+  return (
+    <FilaDeBotones juntos>
+      {/* La invitación se arma en su ficha: el botón la abre. */}
+      {p.etapa === "me_interesan" && p.sePuedeResponder
+        ? aLaFicha("talento.postulantes.entrevista", "talento.postulantes.entrevista_con")
+        : null}
+      {[...pasos].sort(enSuOrden).map(({ toque }) => {
+        const dice = texto(TOQUES[toque] as string);
+        return (
+          <Boton
+            key={toque}
+            intent={toque === "me_interesa" ? "interes" : "compacto"}
+            icono={ICONO_DEL_TOQUE[toque]}
+            aria-label={texto("talento.postulantes.toque_a", { toque: dice, nombre })}
+            cargando={d.enviando?.id === p.id && d.enviando.toque === toque}
+            disabled={d.enviando !== null}
+            onClick={() => d.alResponder(p, toque)}
+          >
+            {dice}
+          </Boton>
+        );
+      })}
+      {/* Un servidor de antes no dice los toques: queda el botón de siempre. */}
+      {p.pasos === undefined ? responderDe(p, d) : null}
+      {aLaFicha("talento.postulantes.ver_ficha", "talento.postulantes.ver_ficha_de")}
+    </FilaDeBotones>
+  );
+}
+/** Como en la ficha y en la maqueta: el sí primero y el no al final. Uno que no se conoce va antes del no. */
+const LUGAR: Readonly<Record<string, number>> = {
+  me_interesa: 0,
+  para_la_proxima: 1,
+  esta_vez_no: 3,
+};
+const enSuOrden = (a: { toque: string }, b: { toque: string }) =>
+  (LUGAR[a.toque] ?? 2) - (LUGAR[b.toque] ?? 2);
 
 /** Cómo se abre una fila; la que postuló antes de sumarse al negocio, no: no la lee ni la toca (CV093). */
 const aSuFicha = (p: PostulacionEnLista, { aviso, elegida, alTocar }: DeLasFilas) =>
@@ -278,16 +372,42 @@ function filaDe(p: PostulacionEnLista, d: DeLasFilas): FilaDeTabla {
   };
 }
 
-/** Una tarjeta de las columnas: en qué va ya lo dice su columna, y aquí solo se suma su entrevista. */
-const tarjetaDe = (p: PostulacionEnLista, d: DeLasFilas): FilaDeLista => ({
-  id: p.id,
-  ...nombreYDatos(p, d),
-  ...(p.entrevistaSituacion || p.esSuya
-    ? { estado: p.esSuya ? <EsSuya /> : <EntrevistaDeLaFila p={p} /> }
-    : {}),
-  accion: responderDe(p, d),
-  ...aSuFicha(p, d),
-});
+/** Una tarjeta, en su columna o en su etapa del celular: en qué va ya lo dice la etapa, y se suma su entrevista. */
+function tarjetaDe(p: PostulacionEnLista, d: DeLasFilas, conSituacion: boolean): FilaDeLista {
+  const opcion = d.publicadas.length > 1 ? opcionDe(p, d) : undefined;
+  const sueldo = opcion && sueldoDeOpcion(opcion);
+  const suyos = datosDeLaPersona(p);
+  const nombre = p.nombre ?? "";
+  return {
+    id: p.id,
+    titulo: quienEs(p),
+    antes: <Iniciales nombre={nombre} tono={nombre ? tonoDe(nombre) : "suave"} />,
+    detalles: [
+      ...(suyos ? [suyos] : []),
+      ...(p.etapa === "nuevos" ? [esperaDe(p)] : p.nombre ? [frase(TARJETA, p.enviadaEn)] : []),
+    ],
+    estado:
+      sueldo || p.entrevistaSituacion || p.esSuya || conSituacion ? (
+        <>
+          {sueldo ? (
+            <Etiquetas
+              tono="celeste"
+              nombre={texto("talento.postulantes.opcion")}
+              etiquetas={[{ valor: p.opcionId, texto: sueldo }]}
+            />
+          ) : null}
+          {conSituacion ? (
+            <Pastilla tono={TONO_EN_LA_LISTA[p.situacion]} forma="texto">
+              {texto(PARA_EL_NEGOCIO[p.situacion])}
+            </Pastilla>
+          ) : null}
+          {p.esSuya ? <EsSuya /> : <EntrevistaDeLaFila p={p} />}
+        </>
+      ) : undefined,
+    accion: <BotonesDeLaTarjeta p={p} d={d} />,
+    ...aSuFicha(p, d),
+  };
+}
 
 const NOMBRE_DE_LA_VISTA: Readonly<Record<FormaDeVer, string>> = {
   lista: "talento.postulantes.vista.lista",
@@ -439,7 +559,8 @@ function Lista({
 
   const [lista, setLista] = useState(leido?.lista ?? null);
   const [publicadas, setPublicadas] = useState(leido?.publicadas ?? []);
-  const [pestana, setPestana] = useState<Pestana>(TODAS);
+  // En el celular se mira una etapa a la vez, y empieza por quienes esperan, como en la maqueta.
+  const [pestana, setPestana] = useState<Pestana>(ladoALado ? TODAS : "nuevos");
   // Lo que está llegando: la lista entera, otra vez, o las páginas que siguen, que pueden ser de varias pestañas.
   const [releyendo, setReleyendo] = useState(false);
   const [cargando, setCargando] = useState<readonly Pestana[]>([]);
@@ -530,7 +651,10 @@ function Lista({
 
   // La tarjeta que se responde sin abrir su ficha. Al responder pasa a otra etapa, y su botón se va con ella: el foco
   // la sigue, o vuelve a las pestañas si en la que se mira ya no está (EX-18).
-  const [respondiendo, setRespondiendo] = useState<PostulacionEnLista | null>(null);
+  const [respondiendo, setRespondiendo] = useState<{
+    readonly fila: PostulacionEnLista;
+    readonly toque: string | null;
+  } | null>(null);
   const trasResponder = useRef<string | null>(null);
   useEffect(() => {
     const suya = trasResponder.current;
@@ -553,10 +677,11 @@ function Lista({
     publicadas,
     elegida,
     alTocar,
-    alResponder: (p) => {
+    alResponder: (fila, toque) => {
       trasResponder.current = null;
-      setRespondiendo(p);
+      setRespondiendo({ fila, toque });
     },
+    enviando: respondiendo && { id: respondiendo.fila.id, toque: respondiendo.toque },
   };
   const grupos = lista?.etapas ? etapasALaVista(lista.etapas) : null;
   const enColumnas = ladoALado && forma === "columnas" && grupos !== null;
@@ -611,6 +736,12 @@ function Lista({
         lista={
           pagina === null ? (
             <Cargando />
+          ) : pagina.filas.length > 0 && !ladoALado ? (
+            <ListaDeFilas
+              forma="tarjetas"
+              nombre={texto(NOMBRE_DE_LA_ETAPA[vista])}
+              filas={pagina.filas.map((p) => tarjetaDe(p, deLasFilas, vista === TODAS))}
+            />
           ) : pagina.filas.length > 0 ? (
             <Tabla
               filasEnAngosto
@@ -636,145 +767,149 @@ function Lista({
   return (
     <LaLista value={laLista}>
       {portada({
-        puesto: datos.aviso.puesto,
+        aviso: datos.aviso,
         // La ficha en columna, ya en una pantalla angosta, tapa la lista: se vuelve a ella desde aquí.
         volver:
           enColumna && !ladoALado
             ? { texto: texto("talento.postulante.volver"), href: `/avisos/${id}/postulaciones` }
-            : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
+            : { texto: texto("talento.postulantes.a_mis_avisos"), href: "/avisos" },
       })}
-      <Pagina ancho="ancha">
-        {/* Qué se ve y cómo: en la computadora, en una sola fila. */}
-        <FilaDeBotones>
-          <CambiarDeAviso
-            aviso={datos.aviso}
-            yendoA={yendoA}
-            esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
-            conFoco={vieneDelSelector.current}
-            alCambiar={(otro) => {
-              vieneDelSelector.current = true;
-              void navigate({
-                to: "/avisos/$id/postulaciones",
-                params: { id: otro },
-                resetScroll: false,
-              });
-            }}
-          />
-          {ladoALado && grupos && !fallo && !vacia && !yendoA ? (
-            <Eleccion
-              forma="pildoras"
-              leyenda={texto("talento.postulantes.como_ver")}
-              name="forma"
-              elegida={forma}
-              alElegir={(v) => esVista(v) && elegirForma(v)}
-              opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
-            />
-          ) : null}
-        </FilaDeBotones>
-        {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
-        {yendoA ? (
-          <Cargando />
-        ) : fallo ? (
-          <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
-        ) : vacia ? (
-          <Tarjeta>
-            <Parrafo>{texto("talento.postulantes.vacio")}</Parrafo>
-          </Tarjeta>
-        ) : lista ? (
-          // Una sola nota: que el nombre sale al abrirla y, mientras quede alguna sin abrir, que abrirla cuenta
-          // para el tope; se dice antes de abrir (RF-TAL-10).
-          <Parrafo tono="suave" icono={<IconoCandado />}>
-            {[
-              texto("talento.postulantes.texto"),
-              filasCargadas(lista).some((p) => !p.vistaPrimeraEn && !p.esSuya)
-                ? texto("talento.postulantes.gasta")
-                : "",
-            ]
-              .join(" ")
-              .trim()}
-          </Parrafo>
-        ) : !errorDeLaLista && !hayFicha ? (
-          <Cargando />
-        ) : null}
-        {/* Si no se pudo volver a leer, se dice también encima de las filas que ya había. */}
-        {errorDeLaLista ? (
-          <>
-            <AvisoDeError>{errorDeLaLista}</AvisoDeError>
-            <Boton intent="secundario" ancho="completo" onClick={() => void traer()}>
-              {texto("talento.error.reintentar")}
-            </Boton>
-          </>
-        ) : null}
-        {yendoA ? null : fallo || vacia || !lista ? (
-          // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
-          enColumna ? (
-            <Pila>
-              <Outlet />
-            </Pila>
-          ) : null
-        ) : enColumnas ? (
-          <Tablero
-            nombre={texto("talento.postulantes.por_etapa")}
-            columnas={grupos.map((e) => ({
-              clave: e.etapa,
-              titulo: texto(NOMBRE_DE_LA_ETAPA[e.etapa]),
-              cuenta: numero(e.cuantas),
-              contenido: (
-                <>
-                  {e.filas.length > 0 ? (
-                    <ListaDeFilas
-                      forma="tarjetas"
-                      nombre={texto(NOMBRE_DE_LA_ETAPA[e.etapa])}
-                      filas={e.filas.map((p) => tarjetaDe(p, deLasFilas))}
-                    />
-                  ) : (
-                    nadieEnLaEtapa
-                  )}
-                  {pie(e.etapa, e.siguiente)}
-                </>
-              ),
-            }))}
-          />
-        ) : grupos ? (
-          <Pestanas
-            nombre={texto("talento.postulantes.etapas")}
-            pestanas={[
-              pestanaDe(TODAS, cuantasSon(lista) ?? 0),
-              ...grupos.map((e) => pestanaDe(e.etapa, e.cuantas)),
-            ]}
-            elegida={vista}
-            alElegir={setPestana}
-          >
-            {filasALaVista}
-          </Pestanas>
-        ) : (
-          // Un servidor de antes de R41 no sabe las etapas: la lista de siempre.
-          filasALaVista
-        )}
-        {respondiendo && lista ? (
-          <ResponderDesdeLaTarjeta
-            key={respondiendo.id}
-            fila={respondiendo}
-            nombre={quienEs(respondiendo)}
-            etapa={filasCargadas(lista).find((p) => p.id === respondiendo.id)?.etapa}
-            // Con su ficha al lado, se lee también la ficha: seguiría ofreciendo las respuestas de antes.
-            releer={respondiendo.id === elegida ? () => router.invalidate({ sync: true }) : traer}
-            alCerrar={() => {
-              trasResponder.current = respondiendo.id;
-              setRespondiendo(null);
-            }}
+      {/* Qué se ve y cómo: en la computadora, en una sola fila. */}
+      <FilaDeBotones>
+        <CambiarDeAviso
+          aviso={datos.aviso}
+          yendoA={yendoA}
+          esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
+          conFoco={vieneDelSelector.current}
+          alCambiar={(otro) => {
+            vieneDelSelector.current = true;
+            void navigate({
+              to: "/avisos/$id/postulaciones",
+              params: { id: otro },
+              resetScroll: false,
+            });
+          }}
+        />
+        {ladoALado && grupos && !fallo && !vacia && !yendoA ? (
+          <Eleccion
+            forma="pildoras"
+            leyenda={texto("talento.postulantes.como_ver")}
+            name="forma"
+            elegida={forma}
+            alElegir={(v) => esVista(v) && elegirForma(v)}
+            opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
           />
         ) : null}
-        {/* En el teléfono no hay lado: la ficha va en un panel encima de la lista. */}
-        <PanelLateral
-          abierto={enPanel}
-          titulo={texto("talento.postulantes.ficha")}
-          cerrar={texto("talento.postulantes.cerrar_ficha")}
-          alCerrar={cerrar}
+      </FilaDeBotones>
+      {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
+      {yendoA ? (
+        <Cargando />
+      ) : fallo ? (
+        <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
+      ) : vacia ? (
+        <Tarjeta>
+          <Parrafo>{texto("talento.postulantes.vacio")}</Parrafo>
+        </Tarjeta>
+      ) : lista ? (
+        // Una sola nota: que el nombre sale al abrirla y, mientras quede alguna sin abrir, que abrirla cuenta
+        // para el tope; se dice antes de abrir (RF-TAL-10).
+        <Parrafo tono="suave" icono={<IconoCandado />}>
+          {[
+            texto("talento.postulantes.texto"),
+            filasCargadas(lista).some((p) => !p.vistaPrimeraEn && !p.esSuya)
+              ? texto("talento.postulantes.gasta")
+              : "",
+          ]
+            .join(" ")
+            .trim()}
+        </Parrafo>
+      ) : !errorDeLaLista && !hayFicha ? (
+        <Cargando />
+      ) : null}
+      {/* Si no se pudo volver a leer, se dice también encima de las filas que ya había. */}
+      {errorDeLaLista ? (
+        <>
+          <AvisoDeError>{errorDeLaLista}</AvisoDeError>
+          <Boton intent="secundario" ancho="completo" onClick={() => void traer()}>
+            {texto("talento.error.reintentar")}
+          </Boton>
+        </>
+      ) : null}
+      {yendoA ? null : fallo || vacia || !lista ? (
+        // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
+        enColumna ? (
+          <Pila>
+            <Outlet />
+          </Pila>
+        ) : null
+      ) : enColumnas ? (
+        <Tablero
+          nombre={texto("talento.postulantes.por_etapa")}
+          columnas={grupos.map((e) => ({
+            clave: e.etapa,
+            titulo: texto(NOMBRE_DE_LA_ETAPA[e.etapa]),
+            tono: TONO_DE_LA_ETAPA[e.etapa],
+            icono: ICONO_DE_LA_ETAPA[e.etapa],
+            cuenta: numero(e.cuantas),
+            contenido: (
+              <>
+                {e.filas.length > 0 ? (
+                  <ListaDeFilas
+                    forma="tarjetas"
+                    nombre={texto(NOMBRE_DE_LA_ETAPA[e.etapa])}
+                    filas={e.filas.map((p) => tarjetaDe(p, deLasFilas, false))}
+                  />
+                ) : (
+                  nadieEnLaEtapa
+                )}
+                {pie(e.etapa, e.siguiente)}
+              </>
+            ),
+          }))}
+        />
+      ) : grupos ? (
+        <Pestanas
+          nombre={texto("talento.postulantes.etapas")}
+          pestanas={[
+            ...(ladoALado ? [pestanaDe(TODAS, cuantasSon(lista) ?? 0)] : []),
+            ...grupos.map((e) => pestanaDe(e.etapa, e.cuantas)),
+            ...(ladoALado ? [] : [pestanaDe(TODAS, cuantasSon(lista) ?? 0)]),
+          ]}
+          elegida={vista}
+          alElegir={setPestana}
         >
-          <Outlet />
-        </PanelLateral>
-      </Pagina>
+          {filasALaVista}
+        </Pestanas>
+      ) : (
+        // Un servidor de antes de R41 no sabe las etapas: la lista de siempre.
+        filasALaVista
+      )}
+      {respondiendo && lista ? (
+        <ResponderDesdeLaTarjeta
+          key={respondiendo.fila.id}
+          fila={respondiendo.fila}
+          toque={respondiendo.toque}
+          nombre={quienEs(respondiendo.fila)}
+          etapa={filasCargadas(lista).find((p) => p.id === respondiendo.fila.id)?.etapa}
+          // Con su ficha al lado, se lee también la ficha: seguiría ofreciendo las respuestas de antes.
+          releer={
+            respondiendo.fila.id === elegida ? () => router.invalidate({ sync: true }) : traer
+          }
+          alCerrar={() => {
+            trasResponder.current = respondiendo.fila.id;
+            setRespondiendo(null);
+          }}
+        />
+      ) : null}
+      {/* En el teléfono no hay lado: la ficha va en un panel encima de la lista. */}
+      <PanelLateral
+        abierto={enPanel}
+        titulo={texto("talento.postulantes.ficha")}
+        cerrar={texto("talento.postulantes.cerrar_ficha")}
+        alCerrar={cerrar}
+      >
+        <Outlet />
+      </PanelLateral>
     </LaLista>
   );
 }
@@ -838,7 +973,9 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
       abiertaEn: new Date().toISOString(),
       entrevista: loSeguido ? (e && e.situacion !== "olvidada" ? e : null) : undefined,
       nombre: abierta.copia?.nombre ?? null,
-      sePuedeResponder: abierta.pasos.length > 0,
+      pasos: abierta.pasos,
+      distrito: abierta.copia?.distrito ?? null,
+      experiencia: abierta.copia?.aniosDeExperiencia ?? null,
     });
   }, [abierta, loSeguido, anotar]);
 

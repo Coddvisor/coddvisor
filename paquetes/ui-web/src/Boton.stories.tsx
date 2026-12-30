@@ -17,6 +17,9 @@ type Historia = StoryObj<typeof Boton>;
 
 export const Principal: Historia = { args: { intent: "principal" } };
 export const Secundario: Historia = { args: { intent: "secundario" } };
+export const Contorno: Historia = { args: { intent: "contorno" } };
+export const Compacto: Historia = { args: { intent: "compacto" } };
+export const Interes: Historia = { args: { intent: "interes" } };
 export const Enlace: Historia = { args: { intent: "enlace" } };
 export const Discreto: Historia = {
   render: () => (

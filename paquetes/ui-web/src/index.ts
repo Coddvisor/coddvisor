@@ -81,11 +81,13 @@ export {
   IconoBuscar,
   IconoCandado,
   IconoCasa,
+  IconoCorazon,
   IconoCorrecto,
   IconoCorregir,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
+  IconoEstrella,
   IconoLibro,
   IconoLista,
   IconoMaletin,
@@ -101,7 +103,7 @@ export {
   IconoUsuarios,
   IconoVolver,
 } from "./Iconos.tsx";
-export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
+export { ConIniciales, Iniciales, type PropsDeLasIniciales, tonoDe } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";
 export { LineaDeDatos, type PropsDeLaLineaDeDatos } from "./LineaDeDatos.tsx";
 export {

@@ -123,6 +123,7 @@ export {
   rotulo,
   soloEnElTelefono,
   sugerencias,
+  type TonoDeColumna,
   tabla,
   tablero,
   tarjeta,
