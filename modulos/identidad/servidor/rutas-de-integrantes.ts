@@ -7,6 +7,7 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
+  AceptarInvitacion,
   CambiarRol,
   CambiarSituacion,
   CodigoDeInvitacion,
@@ -44,6 +45,10 @@ export interface DependenciasDeIntegrantes {
   readonly anotarNegocioActivo: (headers: Headers, token: string, negocio: string) => Promise<void>;
   /** Abre el negocio y corre lo que hace la aplicación al entrar. */
   readonly entrar: (tx: Transaccion, cuenta: string, negocio: string) => Promise<boolean>;
+  /** Lo que la aplicación deja en la transacción antes de aceptar, si la persona mandó lo que leyó. */
+  readonly antesDeAceptar?: ((tx: Transaccion, enterado: string) => Promise<void>) | undefined;
+  /** Lo que se responde si lo frena una regla de la aplicación, o null si no es de ella. */
+  readonly falloDeLaAplicacion?: ((e: unknown) => Fallo | null) | undefined;
   /** El origen de la aplicación: el enlace de la invitación va a su pantalla /invitacion. */
   readonly origen: string;
 }
@@ -248,13 +253,15 @@ const rutaVer = createRoute({
 const rutaAceptar = createRoute({
   method: "post",
   path: "/api/invitaciones/aceptar",
-  request: cuerpo(CodigoDeInvitacion),
+  request: cuerpo(AceptarInvitacion),
   responses: {
     200: json(NegocioAbierto, "La cuenta ya es integrante: el negocio queda activo en la sesión"),
     401: problema("Sin sesión"),
     403: problema("Es para otro correo"),
     404: problema("La invitación no existe, o la cuenta ya no está activa"),
-    409: problema("Ya es integrante del negocio"),
+    409: problema(
+      "Ya es integrante del negocio, o lo frena una regla de la aplicación (lo dice la clave)",
+    ),
     410: problema(
       "Venció, se canceló, ya se usó, quien invitó ya no da ese rol, o la repite quien ya no está activo",
     ),
@@ -387,7 +394,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
         return { ok: await fn(tx, s), s };
       });
     } catch (e) {
-      const fallo = falloDeIdentidad(e);
+      const fallo = falloDeIdentidad(e) ?? d.falloDeLaAplicacion?.(e);
       if (fallo) return { fallo };
       throw e;
     }
@@ -566,8 +573,10 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
   });
 
   app.openapi(rutaAceptar, async (c) => {
-    const { negocio, token } = delCodigo(c.req.valid("json").codigo);
+    const { codigo, enterado } = c.req.valid("json");
+    const { negocio, token } = delCodigo(codigo);
     const r = await enPersona(c.req.raw.headers, async (tx, s) => {
+      if (enterado) await d.antesDeAceptar?.(tx, enterado);
       await tx.consultar("select identidad.aceptar_invitacion($1, $2)", [negocio, token]);
       // Se lanza, y no se responde, para que la invitación no quede gastada.
       if (!(await d.entrar(tx, s.cuenta, negocio))) throw new SinMembresia();

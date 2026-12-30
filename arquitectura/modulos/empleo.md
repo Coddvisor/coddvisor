@@ -291,7 +291,8 @@ identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
 hay pendientes, despierta la función `trabajos` (pg_net), con su propio
 secreto. (Cambio del 30-dic-2026, R44: antes, cada 5 minutos. Encola también los
 dos de identidad, `cuidar_el_equipo` cada hora y `enviar_correos` cada minuto,
-este solo si hay un correo por mandar.) La función corre una corrida de 100 s: toma un mensaje a la vez,
+este solo si hay un correo por mandar; y, desde R47, `limpiar_codigos` cada
+hora.) La función corre una corrida de 100 s: toma un mensaje a la vez,
 oculto 180 s, lo corre y lo termina. Lo que un trabajo encola mientras corre
 entra al terminarlo, en la misma transacción que borra su mensaje. Un trabajo
 con clave fija corre uno a la vez: mientras corre no se encola otro, y lo que
@@ -1302,6 +1303,12 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
   varios cada aviso dice el suyo. En el aviso el distrito sale también bajo la
   portada: se repite a propósito, para que la ficha diga lo mismo que la vista
   previa, letra por letra.
+- **«Uno de sus avisos, en la lista»** (FA, 30-dic-2026): al final de lo que va al
+  lado, el último aviso a la vista, con la tarjeta de la lista pública. Sale de
+  `GET /api/talento/avisos`, así que cada quien ve lo de sus locales y el vendedor
+  no ve el bloque. Es una muestra sin enlace, para no perder lo escrito sin
+  guardar, y ninguna muestra dice ya «Ver el aviso», tampoco la de publicar:
+  parecía un enlace.
 
 ## El Inicio del negocio (R51, 28-dic-2026)
 
@@ -1381,6 +1388,34 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
 - **El panel va después de la cabecera, no dentro,** para tomar los colores de la
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
+
+## Una cuenta para cada lado (R53, 30-dic-2026)
+
+La cuenta de quien trabaja en un negocio, también suspendida, no busca trabajo
+(RF-TAL-60). **La regla está apagada** (`talento.una_cuenta_por_lado` en 0): la
+enciende su propia solicitud, con las pantallas publicadas y Talento abierto.
+
+- **Hacia buscar trabajo** la miran `empleo.postular` y `empleo.guardar_perfil`
+  (CV480). **Hacia el negocio**, el disparador `el_lado_de_la_cuenta` de
+  `identidad.membresia` (`empleo.al_sumarse_a_un_negocio`): registrar con un perfil
+  o una postulación da CV481; aceptar una invitación retira lo que tenía en otros
+  negocios. Los dos corren con el candado de la persona tomado. El disparador va
+  después de `copia_en_el_indice` por su nombre: no lo cambie.
+- **Nada se retira sin haberlo leído.** `empleo.al_aceptar` dice cuántas
+  postulaciones y entrevistas se van y da una huella; la ruta de aceptar la deja en
+  `coddvisor.enterado` y el disparador la compara (CV482). Solo responde con una
+  invitación vigente a ese correo: si no, diría de qué negocio es un aviso.
+- **El perfil de la dueña principal** se borra en la fecha que leyó
+  (`perfil_postulante.se_borra_en`, `empleo.leer_aviso_de_borrado`; CV484 si no le
+  toca). Lo hace `empleo.trabajo_borrar_perfiles`, al final de
+  `anonimizar_vencidos`. Si algo volvió a estar en curso o guardó su perfil, el
+  plazo empieza otra vez. Una columna nueva del perfil se vacía en
+  `empleo.vaciar_perfil_de`, que usan olvidar y este trabajo.
+- **Las rutas:** `GET /api/talento/mi-lado`, `GET /api/talento/al-aceptar/{negocioId}`
+  y `POST /api/talento/perfil/aviso-de-borrado`, que siempre pide decir de qué
+  cuenta es la pestaña. `GET /api/cuenta` suma `trabajaEnUnNegocio` y
+  `unaCuentaPorLado`. `identidad` no conoce la regla: la aplicación le pasa el lado,
+  lo leído y el texto de sus errores.
 
 ## Lo que se decidió en R56 (la campana y Novedades, 30-dic-2026)
 

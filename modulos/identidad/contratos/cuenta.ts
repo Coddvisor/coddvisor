@@ -14,6 +14,12 @@ export const CuentaActual = z
      */
     negocioPorElegir: z.boolean().optional(),
     /**
+     * Si trabaja en algún negocio, también suspendida, y si ya rige que cada cuenta sea de
+     * un solo lado (RF-TAL-60). Solo los manda Talento; si no llegan, no rige.
+     */
+    trabajaEnUnNegocio: z.boolean().optional(),
+    unaCuentaPorLado: z.boolean().optional(),
+    /**
      * Cómo entró en esta sesión, para que la pantalla lo diga: con Google, o con su
      * correo y un código (RF-TAL-55). Si no llega o es null, no se sabe.
      */

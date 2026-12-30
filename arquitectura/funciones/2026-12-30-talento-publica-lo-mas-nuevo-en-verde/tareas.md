@@ -7,26 +7,26 @@ Plan: `plan.md`. Van en cuatro solicitudes: T1 a T6, T7 y T8, T9 a T14, y T15 co
 
 ## Solicitud 1: la herramienta, que todavía nadie usa
 
-- [ ] T1 La lista de lo que publica Talento, en su archivo, igual a la del arranque
+- [x] T1 La lista de lo que publica Talento, en su archivo, igual a la del arranque
   de hoy. Cumple: RNF-PRO-05. Hecho cuando: una prueba compara las dos listas y falla
-  si se separan, mientras existan las dos.
-- [ ] T2 Elegir la versión más nueva en verde de la historia de `main`. Necesita: T1.
+  si se separan, mientras existan las dos. (hecha por FA, 2026-12-30)
+- [x] T2 Elegir la versión más nueva en verde de la historia de `main`. Necesita: T1.
   Cumple: RNF-PRO-01, RNF-SEG-02. Hecho cuando: pasan los casos de la última en
   verde, la última en prueba o fallida, la corrida repetida, tres uniones seguidas,
-  la revisión diaria y una versión que no está en `main`.
-- [ ] T3 No ir hacia atrás, con lo último que se anotó. Necesita: T2. Cumple:
+  la revisión diaria y una versión que no está en `main`. (hecha por FA, 2026-12-30)
+- [x] T3 No ir hacia atrás, con lo último que se anotó. Necesita: T2. Cumple:
   RNF-PRO-01, RNF-SEG-02. Hecho cuando: ni sola ni a mano elige una anterior a la
   anotada, sin nada anotado elige la más nueva, y una anotación de otro autor no
-  cuenta.
-- [ ] T4 No publicar lo que no cambió; a mano, siempre. Necesita: T1, T3. Cumple:
+  cuenta. (hecha por FA, 2026-12-30)
+- [x] T4 No publicar lo que no cambió; a mano, siempre. Necesita: T1, T3. Cumple:
   RNF-PRO-01, RNF-PRO-05. Hecho cuando: una guía o algo solo de gestión no publica,
-  lo de la base de Talento sí, y una versión ya anotada sale solo a mano.
-- [ ] T5 El archivo del flujo tiene que ser el que corre. Necesita: T2. Cumple:
-  RNF-PRO-01. Hecho cuando: con otro archivo no elige y dice qué falta.
-- [ ] T6 Lo que dice la corrida, y las fallas. Necesita: T3, T4, T5. Cumple:
+  lo de la base de Talento sí, y una versión ya anotada sale solo a mano. (hecha por FA, 2026-12-30)
+- [x] T5 El archivo del flujo tiene que ser el que corre. Necesita: T2. Cumple:
+  RNF-PRO-01. Hecho cuando: con otro archivo no elige y dice qué falta. (hecha por FA, 2026-12-30)
+- [x] T6 Lo que dice la corrida, y las fallas. Necesita: T3, T4, T5. Cumple:
   RNF-PRO-01. Hecho cuando: si no publica dice por qué, recuerda un intento que no
   salió bien y cómo lanzarlo, y si GitHub no responde o la lista llega vacía termina
-  en rojo.
+  en rojo. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: el ensayo, que no publica
 

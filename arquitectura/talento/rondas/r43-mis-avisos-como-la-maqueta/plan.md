@@ -65,8 +65,10 @@ El dueño es `empleo`. No hay tablas nuevas ni nada baja al teléfono.
 5. **La frase del plan usa la cuenta que deja publicar.**
    - Se decidió: `empleo.publicaciones_del_mes` da lo usado y lo que trae el
      plan, y `publicar_aviso` decide con ella. Va en una ruta aparte: si falla,
-     la lista se ve sin la frase. Con locales en varias zonas horarias, cuenta
-     el mes del que va más atrás: nunca promete una publicación de más.
+     la lista se ve sin la frase. Con locales en meses distintos, cuenta
+     el del que menos le queda, y si empatan el del que va más atrás: nunca
+     promete una publicación de más. (Cambio del 30-dic-2026: antes, siempre el
+     que va más atrás, y el adelantado podía tener su mes ya gastado.)
    - R40 («El aviso se arma solo») también dice cuántas quedan, al publicar (su
      T11). Las dos usan esta función: la primera en construirse la hace, y la
      otra la llama.
@@ -104,7 +106,7 @@ Cada una se escribe antes que su código y falla.
 | Componentes: la píldora dice su nombre y su número, también al lector de pantalla | EX-08, EX-18 |
 | Navegador: el filtro sigue al abrir un aviso y volver, y al recargar; un filtro sin avisos lo dice; copiar, y copiar sin permiso; el enlace abre sin cuenta | RF-TAL-51 |
 | Navegador: ve 3 que esperan, responde una y ve 2; quien solo publica no ve números | RF-TAL-39, RF-TAL-18 |
-| Navegador: 375 px y computadora, claro y oscuro, con el puesto más largo; sin avisos, la pantalla de hoy; las fechas, 17/01/2027 | EX-08, EX-14, EX-18, EX-19 |
+| Navegador: 375 px y computadora, claro y oscuro, con el puesto más largo; sin avisos, la pantalla de hoy; las fechas, «Domingo 17 de enero» | EX-08, EX-14, EX-18, EX-19 |
 | Base: publicar y la pantalla dan el mismo número; las pruebas y las carreras de publicar siguen pasando | RF-TAL-05 |
 | Servidor: 2 de 3, luego 3 de 3 y cuándo vuelven; el primer día del mes, 0; dos locales con zonas distintas | RF-TAL-51, RF-TAL-05 |
 | Servidor: quien solo revisa no recibe el uso del plan | RF-TAL-51, RF-TAL-18 |

@@ -793,6 +793,8 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
     "RF-TAL-02 (R29): solo la responde el negocio que no envió ningún aviso, y los dos del recorrido ya enviaron el suyo (CV114). Su camino feliz, su rechazo por cuenta y su repetición los prueban corregir-el-ruc.test.ts y carreras/corregir-el-ruc.test.ts del servidor. No devuelve nada: escribe solo en el negocio abierto.",
   "empleo.equipo_ve":
     "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
+  "empleo.leer_aviso_de_borrado":
+    "pide la regla de una cuenta para cada lado, que nace apagada (RF-TAL-60); responde y devuelve solo la fecha de quien la llama en una-cuenta-por-lado.test.ts",
   "empleo.lo_anotado":
     "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
   "empleo.quienes_ven_el_panel":
