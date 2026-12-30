@@ -153,6 +153,13 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("RF-TAL-66, EX-17: en el teléfono, el título de una sección es más chico que el de la página", () => {
+    const pagina = html(<Encabezado titulo="Su equipo" />);
+    assert.match(pagina, /<h1[^>]*\btext-h2 tablet:text-h1\b/);
+    const seccion = html(<Titulo nivel={2}>Sus locales</Titulo>);
+    assert.match(seccion, /<h2[^>]*\btext-card-title-wide tablet:text-h2\b/);
+  });
+
   it("RF-TAL-19: el libro de reclamaciones va en el pie, también oscuro", () => {
     const h = marcoNuevo(<Titulo>Inicio</Titulo>);
     assert.match(

@@ -134,6 +134,11 @@ test("RF-TAL-66, RF-TAL-19: el pie dice qué es el producto, y sus enlaces van s
   await expect(enlaces).toHaveText(["Para negocios", "Libro de reclamaciones"]);
   for (const e of await pie.getByRole("link").all())
     await expect(e).toHaveCSS("text-decoration-line", "underline");
+  // Lo que se toca de un enlace no se mete en el de al lado (EX-18), ni en el teléfono más angosto.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const deLaFrase = await pie.getByRole("link", { name: "Coddvisor", exact: true }).boundingBox();
+  const debajo = await enlaces.first().boundingBox();
+  expect((deLaFrase?.y ?? 0) + (deLaFrase?.height ?? 0)).toBeLessThanOrEqual(debajo?.y ?? 0);
   await page.setViewportSize({ width: 1440, height: 900 });
   const frase = await pie.getByText("trabajo cerca de su casa").boundingBox();
   const primero = await enlaces.first().boundingBox();

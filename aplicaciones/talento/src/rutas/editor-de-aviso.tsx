@@ -812,7 +812,7 @@ export function Editor({
         <DosColumnas
           nombreDelLado={nombreDeLaMuestra}
           lado={
-            <Tarjeta titulo={nombreDeLaMuestra}>
+            <Tarjeta titulo={nombreDeLaMuestra} enRotulo>
               <TarjetaDeAviso
                 muestra
                 cat={cat}
@@ -917,7 +917,7 @@ export function Editor({
   const nota = aviso ? notaDelAviso(aviso, publica) : null;
   const { titulo, bajada } = PASOS[paso - 1] ?? PASOS[0];
   const muestra = (
-    <Tarjeta titulo={texto("talento.editor.asi_se_vera")}>
+    <Tarjeta titulo={texto("talento.editor.asi_se_vera")} enRotulo>
       <TarjetaDeAviso
         muestra
         cat={cat}

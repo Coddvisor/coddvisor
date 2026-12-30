@@ -242,7 +242,7 @@ export const marco = tv({
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
       DE_LADO_A_LADO,
-      "py-6 flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
+      "py-6 flex flex-col gap-4 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
       "text-small text-foreground",
     ],
     // Qué es el producto; a su derecha, desde la tableta, los enlaces.
@@ -422,7 +422,13 @@ export const titulo = tv({
   base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
   variants: {
     // «tarjeta»: el nombre de una tarjeta, más chico que el de una sección de la página (R59).
-    nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead", tarjeta: "text-card-title-wide" },
+    // Una sección, en el teléfono, es más chica que el título de la página, que ahí mide lo de «h2» (R59).
+    nivel: {
+      1: "text-h1",
+      2: "text-card-title-wide tablet:text-h2",
+      3: "text-lead",
+      tarjeta: "text-card-title-wide",
+    },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
     // lo enfoca el programa, así que su anillo se ve con cualquier foco, también
     // después de un toque o un clic.
