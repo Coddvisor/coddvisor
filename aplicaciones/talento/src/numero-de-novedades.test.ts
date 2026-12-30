@@ -100,21 +100,25 @@ describe("RF-TAL-63: qué guardar vuelve a pedir el número", () => {
   const responder = (estado: number) =>
     vi.stubGlobal("fetch", async () => new Response("{}", { status: estado }));
 
-  it("RF-TAL-63: aceptar una entrevista o marcar vistas avisa; leer, fallar u otra cosa, no", async () => {
+  it("RF-TAL-63: aceptar una entrevista, marcar vistas o guardar algo del negocio avisa; leer, fallar u otra cosa, no", async () => {
     const aviso = vi.fn();
     const dejar = alCambiarLasNovedades(aviso);
     responder(200);
     await operar("a", "/api/talento/entrevistas/1/aceptar", {});
     await pedir("/api/talento/mis-novedades/vistas", { metodo: "POST", cuerpo: {} });
     expect(aviso).toHaveBeenCalledTimes(2);
+    await operar("n", "/api/talento/negocio/postulaciones/1/toques", {});
+    await pedir("/api/talento/negocio/novedades/vistas", { metodo: "POST", cuerpo: {} });
+    expect(aviso).toHaveBeenCalledTimes(4);
+    aviso.mockClear();
     await pedir("/api/talento/mis-novedades/cuenta");
-    await operar("b", "/api/talento/negocio/postulaciones/1/toques", {});
+    await pedir("/api/talento/negocio/novedades/cuenta");
+    await operar("b", "/api/talento/perfil", {});
     responder(500);
     await operar("c", "/api/talento/entrevistas/1/aceptar", {});
-    expect(aviso).toHaveBeenCalledTimes(2);
     dejar();
     responder(200);
     await operar("d", "/api/talento/entrevistas/1/aceptar", {});
-    expect(aviso).toHaveBeenCalledTimes(2);
+    expect(aviso).not.toHaveBeenCalled();
   });
 });

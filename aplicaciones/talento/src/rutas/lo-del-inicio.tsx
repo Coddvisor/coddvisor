@@ -2,9 +2,9 @@
 // un renglón y un botón por cosa (EX-07, EX-15). Todo lo cuenta el servidor en un solo pedido; aquí solo se escribe.
 // Lo que a la persona no le toca ver llega vacío y no se dibuja: nunca un cero (RF-TAL-18). Baja aparte: la ruta y lo
 // que carga están en inicio-del-negocio.tsx (RF-TAL-27).
-import type { InicioDelNegocio } from "@coddvisor/empleo/contratos";
+import type { InicioDelNegocio, PorResolver } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
-import { existe, texto } from "@coddvisor/textos/negocio";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Accesos,
   BandaDeCifras,
@@ -30,10 +30,11 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { diasDesde, fecha, momento, numero } from "../formato.ts";
+import { fecha, momento, numero } from "../formato.ts";
 import { zonaDelDia } from "../pais.ts";
 import { claveSegunCantidad } from "../plural.ts";
 import { horasDelSaludo, saludo } from "../saludo.ts";
+import { loPorResolver, segun } from "./lo-por-resolver.ts";
 
 export interface LoCargadoDelInicio {
   /** El nombre de la cuenta. */
@@ -44,10 +45,6 @@ export interface LoCargadoDelInicio {
   readonly inicio: InicioDelNegocio;
 }
 
-/** Una frase que cambia con la cantidad: «1 persona…» o «{n} personas…». */
-const segun = (n: number, una: string, varias: string): string =>
-  texto(claveSegunCantidad(n, { una, varias }), { n: numero(n) });
-
 /**
  * Las postulaciones de un aviso o, si ninguno se publicó, Mis avisos. «Revisar postulantes» va directo al aviso que
  * eligió el servidor, con el mismo orden que usa «Postulantes» del menú: pasar por esa página costaría otro pedido.
@@ -55,115 +52,40 @@ const segun = (n: number, una: string, varias: string): string =>
 const aPostulantes = (id: string | null): string =>
   id === null ? "/avisos" : `/avisos/${id}/postulaciones`;
 
-type PorResolver = InicioDelNegocio["porResolver"]["filas"][number];
-
-/** Hasta cuándo conviene responder; o, si esos días ya pasaron, desde cuándo espera la primera (RF-TAL-15). */
-function plazo(f: PorResolver & { tipo: "esperan" }): string {
-  const { puesto } = f;
-  if (f.hasta === null) {
-    const sola = claveSegunCantidad(f.cuantas, { una: "una", varias: "varias" }) === "una";
-    if (claveSegunCantidad(f.dias, { una: "una", varias: "varias" }) === "una")
-      return texto(
-        sola
-          ? "talento.inicio_del_negocio.espera_desde.una_un_dia"
-          : "talento.inicio_del_negocio.espera_desde.varias_un_dia",
-        { puesto },
-      );
-    return texto(
-      sola
-        ? "talento.inicio_del_negocio.espera_desde.una"
-        : "talento.inicio_del_negocio.espera_desde.varias",
-      { puesto, dias: numero(f.dias) },
-    );
-  }
-  if (diasDesde(f.hasta, f.zonaHoraria) === 0)
-    return texto("talento.inicio_del_negocio.responda_hoy", { puesto: f.puesto });
-  return texto("talento.inicio_del_negocio.responda_hasta", {
-    puesto: f.puesto,
-    fecha: fecha(f.hasta, f.zonaHoraria),
-  });
-}
-
-/** Cuándo vence, contado por el calendario de su local (RF-TAL-51). */
-function vence({ puesto, diasParaVencer: n }: PorResolver & { tipo: "por_vencer" }): string {
-  if (n === 0) return texto("talento.inicio_del_negocio.vence_hoy", { puesto });
-  if (n === 1) return texto("talento.inicio_del_negocio.vence_manana", { puesto });
-  return texto("talento.inicio_del_negocio.vence_en", { puesto, n: numero(n) });
-}
-
-/** Qué pasa, su detalle, su ícono y a dónde lleva su botón. */
-function loQuePasa(f: PorResolver) {
-  const alAviso = {
-    boton: "talento.inicio_del_negocio.abrir_aviso",
-    href: `/avisos/${f.avisoId}`,
+/** El ícono de cada cosa, si apura y qué ofrece su botón. */
+const COMO_SE_VE = {
+  pausado: { icono: <IconoAlerta />, apura: true, boton: "talento.inicio_del_negocio.abrir_aviso" },
+  no_publicado: {
+    icono: <IconoAlerta />,
     apura: true,
-  };
-  switch (f.tipo) {
-    case "pausado":
-      return {
-        ...alAviso,
-        icono: <IconoAlerta />,
-        titulo: texto("talento.inicio_del_negocio.pausado", { puesto: f.puesto }),
-        detalle: texto("talento.inicio_del_negocio.pausado_texto"),
-      };
-    case "no_publicado": {
-      const motivo = `talento.motivos_del_equipo.${f.motivo}`;
-      return {
-        ...alAviso,
-        icono: <IconoAlerta />,
-        titulo: texto("talento.inicio_del_negocio.no_publicado", { puesto: f.puesto }),
-        detalle:
-          f.motivo !== null && existe(motivo)
-            ? texto("talento.inicio_del_negocio.no_publicado_texto", { motivo: texto(motivo) })
-            : texto("talento.inicio_del_negocio.no_publicado_sin_motivo"),
-      };
-    }
-    case "esperan":
-      return {
-        boton: "talento.inicio_del_negocio.responder",
-        href: aPostulantes(f.avisoId),
-        apura: true,
-        icono: <IconoBandeja />,
-        titulo: segun(
-          f.cuantas,
-          "talento.inicio_del_negocio.esperan.una",
-          "talento.inicio_del_negocio.esperan.varias",
-        ),
-        detalle: plazo(f),
-      };
-    case "escribieron":
-      return {
-        // La lista no dice todavía quién escribió: el botón promete solo lo que abre.
-        boton: "talento.inicio_del_negocio.responder",
-        href: aPostulantes(f.avisoId),
-        apura: false,
-        icono: <IconoMensaje />,
-        titulo: segun(
-          f.cuantas,
-          "talento.inicio_del_negocio.escribieron.una",
-          "talento.inicio_del_negocio.escribieron.varias",
-        ),
-        detalle: f.puesto,
-      };
-    case "por_vencer":
-      return { ...alAviso, icono: <IconoReloj />, titulo: vence(f), detalle: null };
-  }
-}
+    boton: "talento.inicio_del_negocio.abrir_aviso",
+  },
+  esperan: { icono: <IconoBandeja />, apura: true, boton: "talento.inicio_del_negocio.responder" },
+  // La lista no dice todavía quién escribió: el botón promete solo lo que abre.
+  escribieron: {
+    icono: <IconoMensaje />,
+    apura: false,
+    boton: "talento.inicio_del_negocio.responder",
+  },
+  por_vencer: {
+    icono: <IconoReloj />,
+    apura: true,
+    boton: "talento.inicio_del_negocio.abrir_aviso",
+  },
+} as const satisfies Readonly<Record<PorResolver["tipo"], object>>;
 
 function tareaDe(f: PorResolver, locales: MiNegocio["locales"]): TareaPorHacer {
-  const t = loQuePasa(f);
-  // Con un solo local no hace falta decirlo.
-  const local =
-    locales.length > 1 ? locales.find((l) => l.id === f.establecimientoId)?.nombre : undefined;
+  const { icono, apura, boton } = COMO_SE_VE[f.tipo];
+  const { id, titulo, detalles, href } = loPorResolver(f, locales);
   return {
-    id: `${f.tipo}-${f.avisoId}`,
-    icono: t.icono,
-    apura: t.apura,
-    titulo: t.titulo,
-    detalles: [t.detalle, local].filter((d): d is string => typeof d === "string"),
+    id,
+    icono,
+    apura,
+    titulo,
+    detalles,
     accion: (
-      <BotonALaPagina to={t.href} intent="secundario">
-        {texto(t.boton)}
+      <BotonALaPagina to={href} intent="secundario">
+        {texto(boton)}
       </BotonALaPagina>
     ),
   };

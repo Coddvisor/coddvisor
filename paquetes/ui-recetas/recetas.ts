@@ -208,7 +208,8 @@ export const marco = tv({
       "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground",
       FOCO,
     ],
-    fin: "ms-auto flex items-center gap-2",
+    // Con la letra muy grande, la campana, «Publicar» y la cuenta no caben en una línea: pasan a otra (EX-18).
+    fin: "ms-auto flex flex-wrap items-center justify-end gap-2",
     // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
     accion: "",
     // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
