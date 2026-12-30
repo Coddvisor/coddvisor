@@ -232,11 +232,13 @@ function PanelConFormulario({
 function PanelDeInvitar({
   permisos,
   negocio,
+  conCodigo,
   alInvitar,
   alCerrar,
 }: {
   permisos: MisPermisos;
   negocio: MiNegocio;
+  conCodigo: boolean;
   alInvitar: () => Promise<void>;
   alCerrar: () => void;
 }) {
@@ -321,7 +323,11 @@ function PanelDeInvitar({
             name="correo"
             type="email"
             etiqueta={texto("talento.integrantes.correo")}
-            ayuda={texto("talento.integrantes.correo_ayuda")}
+            ayuda={texto(
+              conCodigo
+                ? "talento.integrantes.correo_ayuda_con_codigo"
+                : "talento.integrantes.correo_ayuda",
+            )}
             error={faltaCorreo ? texto("talento.integrantes.correo_falta") : undefined}
             autoComplete="off"
             maxLength={254}
@@ -578,7 +584,7 @@ function PanelDelLocal({
   );
 }
 
-function SuEquipo({ permisos, pagina, negocio }: EquipoCargado) {
+function SuEquipo({ permisos, pagina, negocio, conCodigo }: EquipoCargado) {
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -752,6 +758,7 @@ function SuEquipo({ permisos, pagina, negocio }: EquipoCargado) {
         <PanelDeInvitar
           permisos={permisos}
           negocio={negocio}
+          conCodigo={conCodigo}
           alInvitar={async () => {
             // Lo de antes («Listo…») ya no es lo último que pasó.
             setMensaje(null);
