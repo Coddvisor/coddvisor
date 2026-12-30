@@ -1887,6 +1887,7 @@ const SOLO_DEL_FLUJO = [
   "empleo.olvidos_pendientes(jsonb, uuid, uuid)",
   "identidad.cerrar_todas_las_sesiones()",
   "identidad.cancelar_invitaciones_pendientes()",
+  "identidad.cancelar_invitaciones_al_equipo()",
 ];
 /** Lo que usan esas por dentro: quita un acceso sin revisar quién lo pide. Tampoco lo ejecuta el flujo. */
 const NUCLEOS = [

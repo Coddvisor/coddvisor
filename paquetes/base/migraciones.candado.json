@@ -192,5 +192,17 @@
   "20270209181000_las_listas_del_perfil.sql": "55b723cf51fcbb450bbf1e50d880dbf09ec00a025f46a2bf5e3e3840c4759214",
   "20270209182000_el_perfil_a_toques.sql": "36c855bfc07f5485c14fc7495c7304a9bda32a2477274e427813b158d15541e7",
   "20270209183000_sin_experiencia_no_envia_lo_escrito.sql": "3253251495fce1d0a082e8182ba42008604f347775e1d9fc263173a7d1eb993c",
-  "20270209190000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99"
+  "20270210080000_las_puertas_del_equipo_en_las_dos_bases.sql": "651969a088fa14311c2d73042f3ecaed2c5052f4b332cf151d015f60d0a0d100",
+  "20270210090000_los_valores_del_equipo.sql": "ab66d0c0a0dc2247cc6929c6c1767f0b18ed5cdb9926d18a4c44a85416c5264e",
+  "20270210091000_el_lugar_y_su_invitacion.sql": "90eb4d17c68697387492d8f9487670abbb6eb972a9b020cbef565493c7e1dc58",
+  "20270210092000_el_codigo_y_el_enlace.sql": "3936edad295b75667df4e8126be43e2a66d052eb27a6bb59bfd44ebb978c9bcd",
+  "20270210093000_invitar_al_equipo.sql": "b6246edfe981defe8a64556a47f4e1393cd56d4a2cb261201e0a936f7e28b116",
+  "20270210094000_enviar_otra_vez_y_cancelar.sql": "43687fe2f0bade21200d7bbf5db5bc204eebb9250b1a473bcaf2df3fe930a3ed",
+  "20270210095000_ver_y_aceptar_la_invitacion.sql": "e08d20538e56f7a90578b29ab1dca2c10125b684cb4b36694a4d3260e27362b6",
+  "20270210100000_el_nombre_del_equipo.sql": "6bd342ed51c1c57f25dd3eb8a9b932c15d88c66140c36a8183c8e0357e9042c9",
+  "20270210101000_cambiar_quitar_y_devolver.sql": "94b26b70ee6549cdd4e283727bf457282e41a4a80e211f40b164d883f2f779c8",
+  "20270210102000_las_listas_del_equipo.sql": "aebdbc78bc69c3f862ee39e41707b1f64b47b3bcd960bf75b51ef4aeaae708bb",
+  "20270210103000_vencer_y_vaciar_el_equipo.sql": "b5db4ad7fb68a3f1bb5cb276505b55cf968be42d7284423384ca6fa706afcefb",
+  "20270210104000_olvidar_lo_del_equipo.sql": "0b7b1007ec6c2690c94e560afa64770b4d3ae59795829cfdee4ce21bb35c2cb3",
+  "20270210110000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99"
 }

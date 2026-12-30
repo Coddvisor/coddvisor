@@ -738,6 +738,24 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
     });
 }
 
+/** R44: mover la lista del equipo. Todas son del plano de control. */
+const ES_DE_LA_LISTA = (quien: string, donde: string) =>
+  `RF-TAL-52 (R44): ${quien} Su camino feliz y sus rechazos los prueba ${donde}; lo que podría decir de más, equipo-fugas.test.ts. No lee ni escribe nada de un negocio: es del plano de control.`;
+const PIDE_SUMAR = (donde: string) =>
+  ES_DE_LA_LISTA(
+    "la responde quien tiene la parte «sumar_al_equipo», que nace sin ningún rol, y con un código nuevo de su app.",
+    donde,
+  );
+const PIDE_QUIENES = (donde: string) =>
+  ES_DE_LA_LISTA(
+    "la responde quien administra el equipo (la parte «quienes»); el barrido lo abre con un revisor, que no la ve.",
+    donde,
+  );
+const PIDE_UNA_INVITACION = ES_DE_LA_LISTA(
+  "responde al enlace de una invitación al equipo, y el barrido no arma ninguna: invitar nace apagado.",
+  "equipo-aceptar.test.ts",
+);
+
 /**
  * Las funciones que no responden sin error en ningún contexto del barrido,
  * cada una con su motivo. Una función nueva que no responde no pasa hasta que
@@ -760,6 +778,18 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
     "RF-NEG-12: la decide quien administra el equipo, abierto en un sistema con la llave de ese sistema (portero.abrir_equipo_de), y sobre un pedido de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, su rechazo por contexto y su idempotencia los prueba decidir-pedido.test.ts. No lee nada de un negocio: es del plano de control.",
   "identidad.pedir_acceso":
     "RF-NEG-12: la pide quien administra el equipo, abierto en un sistema con la llave de ese sistema (portero.abrir_equipo_de), y una persona del equipo con su acceso en ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz y su aislamiento los prueba pedir-acceso.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.invitar_al_equipo": PIDE_SUMAR("equipo-invitar.test.ts"),
+  "identidad.enviar_otra_vez_al_equipo": PIDE_SUMAR("equipo-invitar.test.ts"),
+  "identidad.cambiar_rol_del_equipo": PIDE_SUMAR("equipo-administrar.test.ts"),
+  "identidad.devolver_al_equipo": PIDE_SUMAR("equipo-administrar.test.ts"),
+  "identidad.cancelar_invitacion_al_equipo": PIDE_QUIENES("equipo-invitar.test.ts"),
+  "identidad.quitar_del_equipo": PIDE_QUIENES("equipo-administrar.test.ts"),
+  "identidad.corregir_nombre_del_equipo": PIDE_QUIENES("equipo-administrar.test.ts"),
+  "identidad.personas_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.invitaciones_al_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.historial_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.ver_invitacion_al_equipo": PIDE_UNA_INVITACION,
+  "identidad.aceptar_invitacion_al_equipo": PIDE_UNA_INVITACION,
 };
 
 /** Lo que llama a cada puerta por su camino feliz, sacado del recorrido y de los catálogos. */
@@ -981,7 +1011,7 @@ export function enContextoDelBarrido<T>(db: PGlite, c: Contexto, fn: () => Promi
  * conversación, y la que tiene una entrevista propuesta y la invitación de A.
  * Ninguna tiene nada con B. Son dos y no todas: cada barrido suma errores, y
  * PGlite 0.4.6 deja de responder pasados unos 12 400 errores por base
- * («ERRORDATA_STACK_SIZE exceeded»). Por eso el del equipo corre en la suya.
+ * («ERRORDATA_STACK_SIZE exceeded»). Por eso cada una y el equipo corren en la suya.
  */
 export const personasDeA = (r: DosNegocios): string[] => [
   r.conEntrevista.p.cuenta,
