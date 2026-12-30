@@ -135,8 +135,8 @@ Ninguna.
 - (Cambio del 23-dic-2026, R46) La lista de locales que hoy está en Mi cuenta pasa
   a «Mi negocio». Cuando exista «Sus locales», es esa página la que quita su lista
   y enlaza, no Mi cuenta. FA, 2026-12-23.
-- (Cambio del 29-dic-2026, R53) ¿Dónde se ven y se corrigen los locales? En Mi
+- (Cambio del 29-dic-2026, R60) ¿Dónde se ven y se corrigen los locales? En Mi
   negocio, no en una página aparte: «Sus locales» ya no tiene su página ni su
-  fila en el menú. R53 hace corregir y sumar; quitar y volver a activar siguen
+  fila en el menú. R60 hace corregir y sumar; quitar y volver a activar siguen
   aquí, dentro de Mi negocio. La revisión de la dirección que cambia, que esta
-  ronda dejaba para después, también la trae R53. FA, 2026-12-29.
+  ronda dejaba para después, también la trae R60. FA, 2026-12-29.

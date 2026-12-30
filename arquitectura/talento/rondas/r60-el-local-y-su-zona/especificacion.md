@@ -1,8 +1,8 @@
-# R53 El local y su zona
+# R60 El local y su zona
 
 Autor: FA
 Fecha: 2026-12-29
-Cumple: RF-TAL-60, RF-TAL-32, RF-TAL-54, RF-TAL-04, RF-TAL-06, RF-TAL-07, RF-TAL-11, RF-TAL-14, RF-TAL-16, RF-TAL-18, RF-TAL-25, RNF-PRI-06, EX-08, EX-10, EX-18, EX-22
+Cumple: RF-TAL-67, RF-TAL-32, RF-TAL-54, RF-TAL-04, RF-TAL-06, RF-TAL-07, RF-TAL-11, RF-TAL-14, RF-TAL-16, RF-TAL-18, RF-TAL-25, RNF-PRI-06, EX-08, EX-10, EX-18, EX-22
 Aprobó: FA, 2026-12-29
 
 ## Para qué
@@ -108,7 +108,7 @@ locales. Rosa tiene una bodega a la calle, con RUC de persona.
 
 ## Lo que cumple
 
-- **RF-TAL-60 (nuevo):** el tipo de local, la referencia, la ubicación, la zona
+- **RF-TAL-67 (nuevo):** el tipo de local, la referencia, la ubicación, la zona
   y quién ve cada cosa.
 - **RF-TAL-32:** corregir un local, con el cambio de sitio: «Sus locales» vive
   en Mi negocio y no en una página aparte.
@@ -171,7 +171,7 @@ Y además:
   copia anterior.
 - La pantalla se ve como la maqueta a 1440 y a 375 px, en claro y en oscuro, con
   el visto bueno de FA.
-- Los casos de RF-TAL-60 pasan.
+- Los casos de RF-TAL-67 pasan.
 
 ## Dudas
 
@@ -202,3 +202,6 @@ pedir la ubicación. Mientras tanto es opcional y se puede quitar.
 - La zona de un local es la misma en todos sus avisos, así que con RUC de
   persona permite notar que son del mismo negocio. Se le dijo a FA al preguntar,
   2026-12-29.
+- ¿Por qué es R60 y RF-TAL-67? Se aprobó como R53 y RF-TAL-60 el 29-dic-2026.
+  Antes de subirse, otra ronda («Una cuenta para cada lado») entró a `main` con esos
+  números. Solo cambió el número.

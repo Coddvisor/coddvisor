@@ -427,7 +427,7 @@ motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 Con el primer aviso ya aprobado, si una empresa suma un local o cambia la
 dirección, el distrito, la ubicación o la referencia de uno, el equipo lo mira en un caso aparte y
-dice si vale; el aviso no espera (RF-TAL-60). (Cambio del 29-dic-2026, R53,
+dice si vale; el aviso no espera (RF-TAL-67). (Cambio del 29-dic-2026, R60,
 decidido por FA: antes, la dirección se miraba solo con el primer aviso.) También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
 aprobar por la fundadora.) El caso del primer aviso de una empresa muestra, al
 lado del nombre escrito, su RUC y la razón social del padrón (RF-TAL-04), y no
@@ -969,7 +969,7 @@ quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.) Si
 quien lo pide es la única persona de su negocio, puede pedir además que se borre
 la dirección de sus locales: sus avisos se cierran, se vacían la calle, el
 distrito, el código del distrito, el nombre, la referencia, el punto y la zona de
-cada local (los tres últimos, desde el 29-dic-2026, R53), que queda eliminado
+cada local (los tres últimos, desde el 29-dic-2026, R60), que queda eliminado
 con el día en que se olvidó, y ninguna pantalla muestra la dirección guardada
 del local. Los avisos ya cerrados guardan su distrito solo para quien postuló,
 sin mostrarlo al público, y sus enlaces siguen abriendo. Se vacían también las
@@ -1009,7 +1009,7 @@ un aviso retirado después de la copia volvía a la vista, el negocio volvía a
 leer a quienes postularon, y una dirección que el equipo ya no daba por buena
 volvía a servir para la primera entrevista.) Tampoco vuelve a publicarse la zona de un
 local cuya ubicación se quitó, o que se corrigió a «en una casa», después de la
-copia. (Cambio del 29-dic-2026, R53, aprobado por FA.) La lista no guarda por qué se retiró un aviso: al
+copia. (Cambio del 29-dic-2026, R60, aprobado por FA.) La lista no guarda por qué se retiró un aviso: al
 restaurar, el negocio lee que el equipo ya lo había retirado. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
 identificador, su tipo y su día, y quien se dio de baja no recupera su
@@ -2051,7 +2051,7 @@ Ola: 5
 
 **La regla.** Un negocio tiene uno o varios locales, cada uno con su nombre, su
 dirección y su distrito. Quien administra todo el negocio los ve, suma,
-corrige, quita y vuelve a activar en Mi negocio. (Cambio del 29-dic-2026, R53,
+corrige, quita y vuelve a activar en Mi negocio. (Cambio del 29-dic-2026, R60,
 decidido por FA: antes, en una página aparte, «Sus locales».) Un negocio queda sin
 locales en un solo caso: cuando su única persona pide que la olviden y borra la
 dirección de sus locales (RF-TAL-16). Entonces no publica ningún aviso hasta
@@ -3809,7 +3809,7 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
 - Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
   oscuro, es oscuro y se lee.
 
-## RF-TAL-60 El local y la zona que ve el público
+## RF-TAL-67 El local y la zona que ve el público
 
 Ola: 5
 
@@ -3840,7 +3840,7 @@ negocio con RUC de empresa, con su primer aviso ya aprobado, suma un local o cam
 la dirección, el distrito, la ubicación o la referencia de uno, entra a la cola del
 equipo, que dice si vale, con un motivo si no (RF-TAL-06). El negocio lee en ese
 local cómo va y, si no valió, por qué. Olvidar el local los borra, también en sus avisos y al
-restaurar una copia (RF-TAL-16). (Escrito el 29-dic-2026 con R53, aprobado por
+restaurar una copia (RF-TAL-16). (Escrito el 29-dic-2026 con R60, aprobado por
 FA.)
 
 **De fábrica.** Los tres tipos de local, con los metros de su círculo (300, 300 y

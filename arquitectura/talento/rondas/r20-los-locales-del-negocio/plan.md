@@ -8,8 +8,8 @@ Aprobó: FA, 2026-12-16
 fundadora. La línea «Aprobó» de arriba es de la versión del 16-dic-2026. Lo
 cambiado lleva su fecha.)
 
-(Cambio del 29-dic-2026, R53, decidido por FA: no se hace la página
-`/negocio/locales` ni su fila en el menú; todo va en Mi negocio. R53 hace
+(Cambio del 29-dic-2026, R60, decidido por FA: no se hace la página
+`/negocio/locales` ni su fila en el menú; todo va en Mi negocio. R60 hace
 corregir un local, el nombre único, el distrito que pasa al aviso y la pieza para
 elegirlo, y guarda el distrito de antes en el aviso, no en dos columnas de la
 postulación. Lo que queda aquí lo dicen las tareas, una por una.)

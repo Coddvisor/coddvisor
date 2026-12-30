@@ -1,4 +1,4 @@
-# R53 El local y su zona: el plan
+# R60 El local y su zona: el plan
 
 Autor: FA
 Fecha: 2026-12-29
@@ -18,44 +18,44 @@ sigue siendo la dueña del local. Nada baja al teléfono.
 |---|---|---|---|
 | Corregir un local: una puerta interna, que solo ejecuta `empleo`, como la del nombre del negocio. Con versión y sin pisar | `identidad.corregir_local_de`, en `migraciones-talento-comunidad/` | RF-TAL-32, RF-TAL-18 | 1 |
 | Nombre único entre los locales activos. Los que ya se repiten se numeran « (2)», « (3)» (es la T8 de R20) | Los nombres, en `migraciones-talento-comunidad/`; el índice, en `migraciones-comun/` | RF-TAL-32 | 1 |
-| Guardar un local, o sumar uno desde Mi negocio, con `op_id`. La puerta y la ruta de hoy para sumar siguen hasta que «Su equipo» quite su formulario; entonces la aplicación deja de poder usarlas (T24) | `empleo.guardar_local` | RF-TAL-60, RF-TAL-32, RF-TAL-18 | 1 y 2 |
+| Guardar un local, o sumar uno desde Mi negocio, con `op_id`. La puerta y la ruta de hoy para sumar siguen hasta que «Su equipo» quite su formulario; entonces la aplicación deja de poder usarlas (T24) | `empleo.guardar_local` | RF-TAL-67, RF-TAL-32, RF-TAL-18 | 1 y 2 |
 | Con una cita en el local que no pasó, no se corrige la dirección ni el distrito | La misma puerta, y un disparador sobre el local | RF-TAL-32, RF-TAL-14 | 1 |
 | El distrito corregido pasa a los avisos, y se guarda el de antes con su fecha. Quien postuló lee cuál era | `empleo.distrito_anterior_del_aviso`, con su disparador, y `empleo.distrito_al_postular` | RF-TAL-32, RF-TAL-07 | 1 |
-| Los tipos de local: los metros de su círculo, si es un domicilio y si se publica con RUC de persona | `empleo.tipo_de_local`, catálogo | RF-TAL-60 | 2 |
-| Lo de cada local: su tipo, su referencia y su punto | `empleo.lugar_del_local`, sin lectura directa para la aplicación | RF-TAL-60, RNF-PRI-06 | 2 |
-| Las zonas sorteadas de cada local: centro y radio | `empleo.zona_del_local`, sin lectura directa, solo se anexa | RF-TAL-60 | 2 |
-| Pedir la zona de un punto antes de guardar, para dibujarla al pegar la ubicación | `empleo.zona_para` | RF-TAL-60 | 2 |
-| Las copias públicas: el tipo y la zona. Se ponen al publicar, al volver de la pausa, al guardar el local y al cambiar lo que dice el RUC | `empleo.aviso_publicado`, un disparador y `empleo.poner_lugar_en_avisos` | RF-TAL-60, RF-TAL-04, RF-TAL-07 | 2 |
-| La referencia y el punto para quien aceptó | `empleo.como_llegar`, que llama `empleo.mi_entrevista` | RF-TAL-60, RF-TAL-11, RF-TAL-14 | 2 |
+| Los tipos de local: los metros de su círculo, si es un domicilio y si se publica con RUC de persona | `empleo.tipo_de_local`, catálogo | RF-TAL-67 | 2 |
+| Lo de cada local: su tipo, su referencia y su punto | `empleo.lugar_del_local`, sin lectura directa para la aplicación | RF-TAL-67, RNF-PRI-06 | 2 |
+| Las zonas sorteadas de cada local: centro y radio | `empleo.zona_del_local`, sin lectura directa, solo se anexa | RF-TAL-67 | 2 |
+| Pedir la zona de un punto antes de guardar, para dibujarla al pegar la ubicación | `empleo.zona_para` | RF-TAL-67 | 2 |
+| Las copias públicas: el tipo y la zona. Se ponen al publicar, al volver de la pausa, al guardar el local y al cambiar lo que dice el RUC | `empleo.aviso_publicado`, un disparador y `empleo.poner_lugar_en_avisos` | RF-TAL-67, RF-TAL-04, RF-TAL-07 | 2 |
+| La referencia y el punto para quien aceptó | `empleo.como_llegar`, que llama `empleo.mi_entrevista` | RF-TAL-67, RF-TAL-11, RF-TAL-14 | 2 |
 | Olvidar el local, y volver a olvidarlo al restaurar | `empleo.al_olvidar_un_local` | RF-TAL-16 | 2 |
 | Una ubicación quitada o una casa corregida no vuelven a publicarse al restaurar | Un tipo más en `control.acceso_retirado` y en `volver_a_olvidar` | RF-TAL-16 | 2 |
-| El tope de zonas nuevas por local y por día (20), con fecha | `empleo.politica` | RF-TAL-60 | 2 |
-| Los límites del país, con su fuente | `paquetes/paises/pe`, por un puerto de `empleo` | RF-TAL-60 | 2 |
-| Leer un enlace largo o dos coordenadas | `modulos/empleo/dominio/ubicacion.ts`, función pura | RF-TAL-60 | 2 |
-| `GET /api/talento/negocio/locales`, `POST …/locales/{id}/zona`, y `local` optativo en `PUT /api/talento/negocio/ficha` | `modulos/empleo` | RF-TAL-60, RF-TAL-18 | 1 y 2 |
-| La ficha pública suma el tipo y la zona; la postulación, `distritoAlPostular`; la entrevista, la referencia y el punto. Todo optativo | `modulos/empleo/contratos` | RF-TAL-60, RF-TAL-32, RF-TAL-11 | 1 y 2 |
-| La marca del equipo guarda también la huella del punto y la referencia | `control.direccion_verificada`, `empleo.leer_caso`, `empleo.verificar_direccion_del_local` | RF-TAL-14, RF-TAL-60 | 3 |
+| El tope de zonas nuevas por local y por día (20), con fecha | `empleo.politica` | RF-TAL-67 | 2 |
+| Los límites del país, con su fuente | `paquetes/paises/pe`, por un puerto de `empleo` | RF-TAL-67 | 2 |
+| Leer un enlace largo o dos coordenadas | `modulos/empleo/dominio/ubicacion.ts`, función pura | RF-TAL-67 | 2 |
+| `GET /api/talento/negocio/locales`, `POST …/locales/{id}/zona`, y `local` optativo en `PUT /api/talento/negocio/ficha` | `modulos/empleo` | RF-TAL-67, RF-TAL-18 | 1 y 2 |
+| La ficha pública suma el tipo y la zona; la postulación, `distritoAlPostular`; la entrevista, la referencia y el punto. Todo optativo | `modulos/empleo/contratos` | RF-TAL-67, RF-TAL-32, RF-TAL-11 | 1 y 2 |
+| La marca del equipo guarda también la huella del punto y la referencia | `control.direccion_verificada`, `empleo.leer_caso`, `empleo.verificar_direccion_del_local` | RF-TAL-14, RF-TAL-67 | 3 |
 | El caso «Cambió su local» en la cola, con su lectura anotada y sus motivos de una lista cerrada. Se vacía al olvidar el local | `control.cambio_de_local`, con su fila en `paquetes/base/destinos.ts` y en el verificador; sus puertas, sus rutas y su pantalla | RF-TAL-06, RF-TAL-25 | 3 |
-| El dibujo de la zona, con o sin pin | `MapaDeZona`, en `paquetes/ui-web`, y sus colores en los tokens | RF-TAL-60, EX-08 | 4 |
+| El dibujo de la zona, con o sin pin | `MapaDeZona`, en `paquetes/ui-web`, y sus colores en los tokens | RF-TAL-67, EX-08 | 4 |
 | Elegir el distrito de la lista: una pieza que R20 usará en el registro | `aplicaciones/talento/src/piezas/` | RF-TAL-32 | 4 |
-| «Su local» y «La zona que ve el público» en Mi negocio; elegir y sumar local ahí mismo. «Su equipo» quita su formulario y enlaza | `la-ficha-del-negocio.tsx`, `integrantes.tsx` | RF-TAL-60, RF-TAL-54, RF-TAL-32, EX-08, EX-10, EX-18, EX-22 | 4 |
-| «Dónde queda» en el aviso; el distrito de antes en la postulación; la referencia y el punto en la entrevista | `piezas/aviso.tsx`, `pantalla-de-una-postulacion.tsx` | RF-TAL-60, RF-TAL-32, RF-TAL-11 | 5 |
+| «Su local» y «La zona que ve el público» en Mi negocio; elegir y sumar local ahí mismo. «Su equipo» quita su formulario y enlaza | `la-ficha-del-negocio.tsx`, `integrantes.tsx` | RF-TAL-67, RF-TAL-54, RF-TAL-32, EX-08, EX-10, EX-18, EX-22 | 4 |
+| «Dónde queda» en el aviso; el distrito de antes en la postulación; la referencia y el punto en la entrevista | `piezas/aviso.tsx`, `pantalla-de-una-postulacion.tsx` | RF-TAL-67, RF-TAL-32, RF-TAL-11 | 5 |
 | La maqueta dice lo mismo que producción | `prototipos/talento-rediseno/` | EX-08 | 4 y 5 |
-| El inventario, los textos y «Lo que se decidió en R53» | `datos-personales.json`, `talento.json`, `modulos/empleo.md` e `identidad.md` | RNF-PRI-06 | Cada una lo suyo |
+| El inventario, los textos y «Lo que se decidió en R60» | `datos-personales.json`, `talento.json`, `modulos/empleo.md` e `identidad.md` | RNF-PRI-06 | Cada una lo suyo |
 
 ## Lo que se toma de R20
 
-R20 sigue viva. Sus tareas dicen cuáles hace R53, para que nadie las haga dos
+R20 sigue viva. Sus tareas dicen cuáles hace R60, para que nadie las haga dos
 veces.
 
 | Tarea de R20 | Qué pasa |
 |---|---|
-| T8 (nombre único) y T9 (corregir) | Las hace R53 |
-| T13 (el distrito pasa al aviso, con el de antes) | La hace R53, de otra forma (decisión 5) |
-| T12, T14 y T15 | R53 hace la parte de corregir; la de quitar queda en R20 |
-| T7 (elegir distrito) | R53 deja la pieza hecha; usarla al registrar el negocio queda en R20 |
+| T8 (nombre único) y T9 (corregir) | Las hace R60 |
+| T13 (el distrito pasa al aviso, con el de antes) | La hace R60, de otra forma (decisión 5) |
+| T12, T14 y T15 | R60 hace la parte de corregir; la de quitar queda en R20 |
+| T7 (elegir distrito) | R60 deja la pieza hecha; usarla al registrar el negocio queda en R20 |
 | T16 («Sus locales» en su página) | No se hace. Quitar y reactivar irán en Mi negocio |
-| T18 (lo que lee quien postuló) | La hace R53; la marca de local quitado queda en R20 |
+| T18 (lo que lee quien postuló) | La hace R60; la marca de local quitado queda en R20 |
 | T10, T11, T17, T20 | Siguen en R20 |
 
 ## Decisiones
@@ -155,23 +155,23 @@ Cada una se escribe antes que su código y falla.
 | Prueba | Cumple |
 |---|---|
 | Base: corregir con versión vieja, dos veces el mismo pedido, local ajeno, encargado y vendedor; nombre repetido y los que ya se repetían | RF-TAL-32, RF-TAL-18 |
-| Base: cada veto con una cita propuesta, aceptada, pasada y por llamada; y con una invitación de varias horas, cuando R48 esté unida | RF-TAL-32, RF-TAL-60 |
+| Base: cada veto con una cita propuesta, aceptada, pasada y por llamada; y con una invitación de varias horas, cuando R48 esté unida | RF-TAL-32, RF-TAL-67 |
 | Base: el distrito pasa al aviso sin gastar una publicación; quien postuló antes y después lee cada uno lo suyo; un distrito que vuelve al original no se anuncia; el aviso que pasó a otro local | RF-TAL-32, RF-TAL-07 |
-| Base: el punto queda siempre dentro; en muchas zonas se reparte por toda el área; quitar y poner, mover dentro del círculo y alternar el tipo dan la misma zona; probar otro punto y volver a guardar el de antes, también; el círculo grande contiene al chico que ya había; el tope por día | RF-TAL-60 |
-| Base: sin tipo elegido o sin ubicación no hay zona; corregir la ubicación cambia la zona del aviso sin gastar una publicación; cada tipo con RUC de empresa, de persona y sin consultar; el RUC que cambia con el aviso publicado; pausar y volver; un aviso cerrado no lleva zona | RF-TAL-60, RF-TAL-04 |
-| Base: el punto y la referencia, según cada situación de la entrevista; en la primera, sin revisar, no | RF-TAL-11, RF-TAL-14, RF-TAL-60 |
+| Base: el punto queda siempre dentro; en muchas zonas se reparte por toda el área; quitar y poner, mover dentro del círculo y alternar el tipo dan la misma zona; probar otro punto y volver a guardar el de antes, también; el círculo grande contiene al chico que ya había; el tope por día | RF-TAL-67 |
+| Base: sin tipo elegido o sin ubicación no hay zona; corregir la ubicación cambia la zona del aviso sin gastar una publicación; cada tipo con RUC de empresa, de persona y sin consultar; el RUC que cambia con el aviso publicado; pausar y volver; un aviso cerrado no lleva zona | RF-TAL-67, RF-TAL-04 |
+| Base: el punto y la referencia, según cada situación de la entrevista; en la primera, sin revisar, no | RF-TAL-11, RF-TAL-14, RF-TAL-67 |
 | Base: olvidar y volver a olvidar no dejan nada; una ubicación quitada o una casa corregida después de la copia no se publican | RF-TAL-16 |
 | Base: el caso entra una vez, también por un local sumado, se actualiza, no se aprueba lo que no se leyó, y con RUC de persona no entra; al olvidar el local queda vacío | RF-TAL-06, RF-TAL-25 |
 | Base: el inventario nombra cada columna personal nueva | RNF-PRI-06 |
-| PostgreSQL de verdad: corregir contra proponer, aceptar, publicar, olvidar y otro corregir | RF-TAL-32, RF-TAL-60 |
-| Servidor: la página, la lista y la vista del enlace de un aviso no traen punto, dirección, referencia ni distancia; la lista tampoco trae la zona | RF-TAL-60, RF-TAL-07 |
-| Servidor: 403, 404 y 409; si el local no pasa, la ficha tampoco | RF-TAL-18, RF-TAL-60 |
-| Dominio: enlaces largos, con pin y sin él, cortos, coordenadas al revés, fuera del país e ilegibles | RF-TAL-60 |
+| PostgreSQL de verdad: corregir contra proponer, aceptar, publicar, olvidar y otro corregir | RF-TAL-32, RF-TAL-67 |
+| Servidor: la página, la lista y la vista del enlace de un aviso no traen punto, dirección, referencia ni distancia; la lista tampoco trae la zona | RF-TAL-67, RF-TAL-07 |
+| Servidor: 403, 404 y 409; si el local no pasa, la ficha tampoco | RF-TAL-18, RF-TAL-67 |
+| Dominio: enlaces largos, con pin y sin él, cortos, coordenadas al revés, fuera del país e ilegibles | RF-TAL-67 |
 | Componentes: el dibujo se lee con un lector de pantalla y se ve en claro y en oscuro | EX-08, EX-18 |
-| Navegador: Julio pega, ve su zona, guarda, y el aviso muestra el mismo círculo sin pin; con dos locales; sin red; axe; 375 y 1440 px | RF-TAL-60, RF-TAL-54, EX-08, EX-10 |
-| Navegador: el aviso de una casa lo dice, con zona y sin ella; un local sin ubicación muestra su distrito sin dibujo; Mi negocio dice cómo va la revisión y por qué no valió | RF-TAL-60, RF-TAL-06 |
+| Navegador: Julio pega, ve su zona, guarda, y el aviso muestra el mismo círculo sin pin; con dos locales; sin red; axe; 375 y 1440 px | RF-TAL-67, RF-TAL-54, EX-08, EX-10 |
+| Navegador: el aviso de una casa lo dice, con zona y sin ella; un local sin ubicación muestra su distrito sin dibujo; Mi negocio dice cómo va la revisión y por qué no valió | RF-TAL-67, RF-TAL-06 |
 | Navegador: los locales se corrigen en un solo sitio, y «Su equipo» enlaza ahí | EX-22 |
-| Navegador: ninguna página pide nada a otra empresa al dibujar la zona | RF-TAL-60 |
+| Navegador: ninguna página pide nada a otra empresa al dibujar la zona | RF-TAL-67 |
 
 ## Riesgos
 
