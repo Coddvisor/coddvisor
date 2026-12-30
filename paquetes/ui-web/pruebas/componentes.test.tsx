@@ -1261,6 +1261,30 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.deepEqual(etiquetas, ["Abiertos 3", "Por vencer 0", "Otros"]);
   });
 
+  it("RF-TAL-52, EX-18: una opción con detalle se llama solo por su nombre, y lo que la explica es su descripción", () => {
+    const roles = html(
+      <Eleccion
+        leyenda="Qué podrá hacer"
+        name="rol"
+        opciones={[
+          { valor: "a", texto: "Revisor", detalles: ["Revisa los avisos.", "Como «Líder»."] },
+          { valor: "b", texto: "Otro" },
+        ]}
+      />,
+    );
+    const deId = (atributo: string) =>
+      new RegExp(`<input[^>]*value="a"[^>]*${atributo}="([^"]+)"`).exec(roles)?.[1] ??
+      new RegExp(`<input[^>]*${atributo}="([^"]+)"[^>]*value="a"`).exec(roles)?.[1];
+    const queDice = (id: string | undefined) => roles.split(`id="${id}"`)[1] ?? "";
+    assert.match(queDice(deId("aria-labelledby")), /^>Revisor</);
+    assert.match(
+      queDice(deId("aria-describedby")),
+      /^[^>]*><span class="block">Revisa los avisos\.<\/span><span class="block">Como «Líder»\./,
+    );
+    // Sin detalle, la opción es la de siempre.
+    assert.lengthOf([...roles.matchAll(/aria-labelledby/g)], 1);
+  });
+
   it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {
     const opciones = [
       { valor: "a", texto: "Cocina" },

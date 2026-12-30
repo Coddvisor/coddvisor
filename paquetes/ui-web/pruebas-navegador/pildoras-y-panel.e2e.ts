@@ -143,3 +143,27 @@ test("EX-08, EX-18: una elección que avisa cambia con las flechas y avisa una s
   await page.locator("fieldset label").nth(2).click();
   await expect(page.locator("output")).toHaveText("dia, semana, mes");
 });
+
+test("RF-TAL-52, EX-11: el panel que cambia de paso empieza arriba, con el foco en su título nuevo", async ({
+  page,
+}) => {
+  await abrir(page, PANEL, "UnPanelPorPasos");
+  await expect(page.getByRole("heading", { name: "Los datos" })).toBeFocused();
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await expect(page.getByRole("heading", { name: "La revisión" })).toBeFocused();
+  await expect(page.getByText("Línea 1", { exact: true })).toBeInViewport();
+});
+
+test("RF-TAL-52, EX-18: una opción con detalle se toca en toda su fila y pasa axe, en claro y en oscuro", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    for (const modo of ["claro", "oscuro"]) {
+      await abrir(page, CAMPOS, "EleccionConDetalle", { modo });
+      await sinFaltasDeAxe(page, `opciones con detalle, en ${modo}, a ${ancho.width}`);
+    }
+  }
+  await page.getByText("Ve las cifras, sin nombres.").click();
+  await expect(page.getByRole("radio", { name: "Solo cifras", exact: true })).toBeChecked();
+});

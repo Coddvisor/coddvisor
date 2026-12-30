@@ -135,6 +135,24 @@ export const UnaEleccion: StoryObj<typeof Eleccion> = {
     <Eleccion leyenda="Elija una opción" name="opcion" opciones={OFICIOS} error="Elija una." />
   ),
 };
+/** Cada opción con lo que la explica, una idea por renglón. */
+export const EleccionConDetalle: StoryObj<typeof Eleccion> = {
+  render: () => (
+    <Eleccion
+      leyenda="Qué podrá hacer"
+      name="rol"
+      elegida="revisor"
+      opciones={[
+        { valor: "cifras", texto: "Solo cifras", detalles: ["Ve las cifras, sin nombres."] },
+        {
+          valor: "revisor",
+          texto: "Revisor",
+          detalles: ["Ve las cifras y revisa los avisos.", "Como «Líder» en el panel del sitio."],
+        },
+      ]}
+    />
+  ),
+};
 export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
   render: () => (
     <Eleccion

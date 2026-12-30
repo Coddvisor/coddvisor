@@ -796,6 +796,9 @@ export const grupo = tv({
     alcance: "text-small text-muted-foreground",
     // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
     cuenta: "ms-1 font-regular tabular-nums",
+    // Lo que explica una opción, debajo de su nombre: qué puede hacer un rol. Con él, el nombre se distingue.
+    conDetalle: "flex min-w-0 flex-col gap-1 text-body font-medium leading-body",
+    detalle: "text-small font-regular leading-small text-muted-foreground",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
