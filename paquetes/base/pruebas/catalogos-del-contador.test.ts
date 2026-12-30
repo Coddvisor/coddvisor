@@ -50,11 +50,32 @@ describe("RF-TAL-24: los catálogos del contador", () => {
     assert.sameMembers(await vigentes("tipo_de_pagina", "codigo"), [
       "aviso",
       "avisos",
+      "cv",
       "otra",
       "para_negocios",
       "portada",
       "publicar_aviso",
     ]);
+  });
+
+  it("RF-TAL-29, RF-TAL-24: una visita al CV a toques se cuenta como «cv», no como otra página", async () => {
+    await db.exec("begin");
+    try {
+      await db.query(
+        `insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, norma_fuente)
+           values ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', 'zona de prueba')`,
+      );
+      await db.query(
+        "select empleo.anotar_visita('XA', 'cv', 'directo', 'celular', 'Mozilla/5.0')",
+      );
+      const r = await db.query<{ tipo: string; n: number }>(
+        `select tipo_de_pagina_codigo as tipo, entradas::int as n from control.visita_por_hora
+          where pais_codigo = 'XA'`,
+      );
+      assert.deepEqual(r.rows, [{ tipo: "cv", n: 1 }]);
+    } finally {
+      await db.exec("rollback");
+    }
   });
 
   it("RF-TAL-24: de dónde llegan: directo, WhatsApp, el cartel, buscadores, Facebook y otro sitio", async () => {

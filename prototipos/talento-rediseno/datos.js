@@ -610,7 +610,7 @@ window.D = {
     },
     paginas: [
       { t: 'Avisos', n: 2310 }, { t: 'Un aviso', n: 1874 }, { t: 'Portada', n: 1250 },
-      { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 },
+      { t: 'Para negocios', n: 402 }, { t: 'Publicar un aviso', n: 188 }, { t: 'Armar el CV', n: 96 },
     ],
     origenes: [
       { t: 'WhatsApp', n: 2140 }, { t: 'Directo', n: 1720 }, { t: 'El cartel de la puerta', n: 860 },
