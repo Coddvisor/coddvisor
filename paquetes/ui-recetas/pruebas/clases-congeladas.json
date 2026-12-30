@@ -22,6 +22,7 @@
     "0727b3c6e013": "[&>svg]:shrink-0 [&>svg]:size-icon-md aria-busy:cursor-progress aria-disabled:not-aria-busy:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) bg-transparent cursor-pointer disabled:cursor-not-allowed disabled:not-aria-busy:opacity-(--opacity-disabled) duration-(--duration-press) ease-ui enabled:hover:decoration-(length:--line-selected) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium font-sans gap-2 inline-flex items-center justify-center leading-body min-h-control no-underline px-1 rounded-button select-none text-body text-link transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] underline underline-offset-4",
     "0789f6b272e3": "flex flex-1 flex-col gap-4 min-w-0",
     "079992699093": "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap align-bottom border-b border-border font-medium hidden px-3 py-3 tablet:table-cell text-label text-muted-foreground",
+    "0811380e7239": "font-medium leading-body min-w-0 text-body text-inherit text-small wrap-break-word",
     "085aed961d39": "[&>svg]:shrink-0 [&>svg]:size-icon-md aria-busy:cursor-progress aria-disabled:not-aria-busy:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) bg-secondary cursor-pointer disabled:cursor-not-allowed disabled:not-aria-busy:opacity-(--opacity-disabled) duration-(--duration-press) ease-ui focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium font-sans forced-colors:border gap-2 inline-flex items-center justify-center leading-body min-h-control motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale) motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) no-underline px-6 rounded-button select-none text-body text-secondary-foreground transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] w-full",
     "0975b7706f47": "bg-card border border-border-control cursor-pointer flex forced-colors:has-checked:border-4 gap-3 has-aria-busy:cursor-progress has-checked:bg-foreground has-checked:border-foreground has-checked:text-background has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring has-focus-visible:outline-solid items-center min-h-control px-4 py-2 relative rounded-pill text-foreground",
     "0978d70b65d7": "bg-card border-border border-t bottom-0 px-6 py-4 sticky",
@@ -70,6 +71,7 @@
     "1e8d0b3a6b37": "@max-[theme(--breakpoint-table-short)]:block border-collapse text-left text-small w-full",
     "1f61d6d49ab6": "@max-[theme(--breakpoint-table-short)]:flex @max-[theme(--breakpoint-table-short)]:flex-col @max-[theme(--breakpoint-table-short)]:gap-1 @max-[theme(--breakpoint-table-short)]:py-3 @max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:pb-0 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 border-b border-b-0 border-border has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)] last:border-b-0 relative",
     "1f6b1b742675": "flex flex-row flex-wrap gap-2",
+    "1f7ec4f1b016": "flex flex-row flex-wrap gap-1",
     "1fb8f1e356cc": "@max-[theme(--breakpoint-table-short)]:flex @max-[theme(--breakpoint-table-short)]:flex-col @max-[theme(--breakpoint-table-short)]:gap-1 @max-[theme(--breakpoint-table-short)]:py-3 border-b border-border hover:bg-muted last:border-b-0",
     "1fc6cf64385a": "flex gap-3 items-center",
     "200793af5c87": "escena-asoma flex justify-center relative",
@@ -119,6 +121,7 @@
     "2f867a1bc3be": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans min-h-control px-3 rounded-control text-body text-foreground w-full",
     "2faa838eae80": "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     "2fe2ef3bd22c": "focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium py-4 rounded-control text-link underline underline-offset-4",
+    "30d28c5a95cb": "font-medium font-sans text-balance text-card-title-wide text-foreground tracking-title wrap-break-word",
     "30d623adb488": "@max-[theme(--breakpoint-table-short)]:flex @max-[theme(--breakpoint-table-short)]:flex-col @max-[theme(--breakpoint-table-short)]:gap-1 @max-[theme(--breakpoint-table-short)]:py-3 @max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:pt-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 border-b border-border has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)] last:border-b-0 relative",
     "3154df4d79ff": "desktop:text-lead m-0 text-body text-pretty text-subtle-foreground wrap-anywhere",
     "316b703a788e": "flex font-medium gap-2 items-baseline justify-between m-0 px-1 py-1 text-body text-foreground",
@@ -422,6 +425,7 @@
     "b98bd1ff9ea3": "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap align-bottom border-b border-border font-medium hidden px-1 py-3 tablet:table-cell text-label text-muted-foreground w-px",
     "ba2d0eea2e16": "tabular-nums",
     "ba6ab61ea4b7": "flex gap-[5cqw] items-center",
+    "ba78e394e8eb": "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background bg-card border border-border-control focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium forced-colors:aria-[current=page]:border-4 inline-flex items-center min-h-control no-underline px-4 py-2 rounded-pill text-foreground text-small",
     "badba2a47a47": "-z-10 bg-background fixed inset-0 overflow-hidden pointer-events-none",
     "bb39c0cab61e": "desktop:gap-4 desktop:grid-cols-2 gap-3 grid grid-cols-1 list-none m-0 p-0",
     "bbb0582a3a8e": "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:not-empty:pt-2 @max-[theme(--breakpoint-tablet)]:p-0 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:w-auto [&_button]:relative align-middle font-medium min-w-table-first pe-3 px-1 py-3 text-right w-full w-px wrap-anywhere",
@@ -455,6 +459,7 @@
     "c4c00013b0a3": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-foreground text-small",
     "c51f93259c73": "font-medium leading-[1.1] text-[5cqw]",
     "c522bbc5936b": "flex flex-col gap-[1cqw]",
+    "c58fd439aad9": "font-medium font-sans m-0 tablet:text-h1 text-balance text-foreground text-h2 tracking-title wrap-anywhere",
     "c5d988660fb1": "[&>*]:basis-32 [&>*]:grow bg-border border border-border flex flex-wrap gap-px list-none m-0 overflow-hidden p-0 rounded-card",
     "c6859b30de28": "font-regular text-muted-foreground text-small",
     "c71eed0d0f3e": "bg-card border border-border-control border-error flex flex-1 font-bold font-mono group-focus-within/codigo:border-ring group-focus-within/codigo:outline-(length:--focus-ring-width) group-focus-within/codigo:outline-ring group-focus-within/codigo:outline-solid h-16 items-center justify-center min-w-0 ml-3 rounded-control text-foreground text-h2",
@@ -496,7 +501,6 @@
     "d93d0d7f5148": "desktop:sticky desktop:top-4 flex flex-col gap-6 min-w-0",
     "d9488d9ca55e": "h-(--line-selected) w-6",
     "d956003c7cd9": "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:w-auto align-middle font-regular min-w-table-first pe-2 py-3 w-1/2 wrap-anywhere",
-    "d96c0f6a973a": "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background bg-card border border-border-control focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium forced-colors:aria-[current=page]:border-4 inline-flex items-center min-h-control no-underline px-4 py-2 rounded-pill text-body text-foreground",
     "da01bdb13a13": "border-border border-t flex flex-wrap gap-x-6 justify-center pt-2",
     "da107b2eaaca": "bg-muted flex gap-3 items-start p-4 rounded-panel text-foreground",
     "daafa7b133d0": "bg-card text-foreground",
@@ -517,6 +521,7 @@
     "e288642f91bc": "@max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 border-b border-border has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)] last:border-b-0 relative",
     "e2a78426bb4a": "bg-card border border-border flex flex-col gap-4 p-6 rounded-card shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
     "e2b830598b61": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-medium font-sans gap-2 leading-body text-lead text-muted-foreground text-pretty wrap-anywhere",
+    "e2efc998769b": "focus:outline-(length:--focus-ring-width) focus:outline-offset-(--focus-ring-offset) focus:outline-ring focus:outline-solid font-medium font-sans rounded-control text-balance text-card-title-wide text-foreground tracking-title wrap-break-word",
     "e33cec426df9": "focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid min-w-0",
     "e3b0c44298fc": "",
     "e4cc9a761e37": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-muted-foreground text-small",
@@ -534,6 +539,7 @@
     "e9585fe5b2ba": "[&>a]:self-start [&>button]:self-start desktop:px-8 flex flex-col gap-4 pb-8 pt-8 px-6 relative rounded-card vidrio w-full",
     "e9b6a5b1e558": "grid min-w-0",
     "e9dcd83f6c7f": "align-bottom border-b border-border font-medium hidden px-1 py-3 tablet:table-cell text-center text-label text-muted-foreground w-1/4 w-px",
+    "ea0ee9c8ad94": "flex flex-col gap-4 max-w-content-reading mx-auto pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
     "ea13dc209652": "border-border border-t first:border-t-0 flex flex-col gap-1 py-2 wrap-anywhere",
     "eaf9817b7747": "font-mono leading-[1.1] text-[3.8cqw] wrap-anywhere",
     "eb017b104cf6": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-pill select-none shrink-0 size-control text-foreground text-lead",
@@ -1203,7 +1209,8 @@
         "pagina": "e602546585f3",
         "persona": "53227b5f50a6",
         "raiz": "7c5144aab0b5",
-        "titulo": "c4be35f5b1fe",
+        "textos": "53227b5f50a6",
+        "titulo": "c58fd439aad9",
         "volver": "d011ed02a824"
       },
       "dePersona=true portada=baja": {
@@ -1225,6 +1232,7 @@
         "pagina": "e602546585f3",
         "persona": "53227b5f50a6",
         "raiz": "7c5144aab0b5",
+        "textos": "53227b5f50a6",
         "titulo": "c4be35f5b1fe",
         "volver": "d011ed02a824"
       },
@@ -1247,6 +1255,7 @@
         "pagina": "e602546585f3",
         "persona": "53227b5f50a6",
         "raiz": "7c5144aab0b5",
+        "textos": "53227b5f50a6",
         "titulo": "4811f8129f83",
         "volver": "d011ed02a824"
       },
@@ -1269,7 +1278,8 @@
         "pagina": "e602546585f3",
         "persona": "53227b5f50a6",
         "raiz": "7c5144aab0b5",
-        "titulo": "c4be35f5b1fe",
+        "textos": "53227b5f50a6",
+        "titulo": "c58fd439aad9",
         "volver": "d011ed02a824"
       },
       "dePersona=false portada=baja": {
@@ -1291,6 +1301,7 @@
         "pagina": "e602546585f3",
         "persona": "53227b5f50a6",
         "raiz": "7c5144aab0b5",
+        "textos": "53227b5f50a6",
         "titulo": "4811f8129f83",
         "volver": "d011ed02a824"
       },
@@ -1313,6 +1324,7 @@
         "pagina": "e602546585f3",
         "persona": "53227b5f50a6",
         "raiz": "7c5144aab0b5",
+        "textos": "53227b5f50a6",
         "titulo": "4811f8129f83",
         "volver": "d011ed02a824"
       }
@@ -1434,9 +1446,9 @@
         "espera": "fd7b965d258d",
         "fila": "0975b7706f47",
         "leyenda": "a0fafc6cf901",
-        "opciones": "1f6b1b742675",
+        "opciones": "1f7ec4f1b016",
         "raiz": "4739030ae297",
-        "texto": "ab2f9c4b816d"
+        "texto": "0811380e7239"
       }
     },
     "iniciales": {
@@ -2570,6 +2582,7 @@
     "pagina": {
       "ancho=ancha": "10942578279c",
       "ancho=angosta": "879d914e0018",
+      "ancho=lectura": "ea0ee9c8ad94",
       "ancho=entrar": "fc20fccc62c6",
       "ancho=columna": "94fa40349602"
     },
@@ -2631,8 +2644,8 @@
     "pildorasDeEnlaces": {
       "(de fábrica)": {
         "base": "e3b0c44298fc",
-        "enlace": "d96c0f6a973a",
-        "raiz": "1f6b1b742675"
+        "enlace": "ba78e394e8eb",
+        "raiz": "1f7ec4f1b016"
       }
     },
     "rejilla": {
@@ -7364,9 +7377,11 @@
       "enfocable=true nivel=1": "3f1ab4701a0a",
       "enfocable=true nivel=2": "8bd2b94d701c",
       "enfocable=true nivel=3": "0c193e4ebaaf",
+      "enfocable=true nivel=tarjeta": "e2efc998769b",
       "enfocable=false nivel=1": "6a5f4fd3c7ca",
       "enfocable=false nivel=2": "41fa2bf720f1",
-      "enfocable=false nivel=3": "c82b7778e14e"
+      "enfocable=false nivel=3": "c82b7778e14e",
+      "enfocable=false nivel=tarjeta": "30d28c5a95cb"
     },
     "vacio": {
       "nivel=1": {

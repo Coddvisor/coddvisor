@@ -417,7 +417,8 @@ export const titulo = tv({
   // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18).
   base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
   variants: {
-    nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
+    // «tarjeta»: el nombre de una tarjeta, más chico que el de una sección de la página (R59).
+    nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead", tarjeta: "text-card-title-wide" },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
     // lo enfoca el programa, así que su anillo se ve con cualquier foco, también
     // después de un toque o un clic.
@@ -849,11 +850,11 @@ export const grupo = tv({
       // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
-        opciones: "flex flex-row flex-wrap gap-2",
+        opciones: "flex flex-row flex-wrap gap-1",
         // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
         fila: "relative items-center rounded-pill px-4 py-2 border border-border-control bg-card text-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
         control: "absolute inset-0 size-full m-0 opacity-0",
-        texto: "font-medium text-inherit",
+        texto: "text-small font-medium text-inherit",
       },
     },
   },
@@ -1814,6 +1815,8 @@ export const encabezado = tv({
     persona: "flex flex-col min-w-0",
     pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
+    // El título y su bajada, juntos: la acción queda al lado de los dos (R59).
+    textos: "flex flex-col min-w-0",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
     bajada: "m-0 text-pretty wrap-anywhere",
     bajadaAparte: "block",
@@ -1822,7 +1825,10 @@ export const encabezado = tv({
   },
   variants: {
     portada: {
-      no: { titulo: "text-h1", bajada: "text-body leading-body text-muted-foreground" },
+      no: {
+        titulo: "text-h2 tablet:text-h1",
+        bajada: "text-body leading-body text-muted-foreground",
+      },
       baja: {
         dentro: "pt-2 pb-3 tablet:pt-4 tablet:pb-6",
         cuerpo: "gap-1 tablet:gap-2",
@@ -1872,10 +1878,10 @@ export const lema = tv({
  */
 export const pildorasDeEnlaces = tv({
   slots: {
-    raiz: "flex flex-row flex-wrap gap-2",
+    raiz: "flex flex-row flex-wrap gap-1",
     enlace: [
       "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
-      "bg-card text-body font-medium text-foreground no-underline",
+      "bg-card text-small font-medium text-foreground no-underline",
       "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background",
       "forced-colors:aria-[current=page]:border-4",
       FOCO,
@@ -1885,7 +1891,8 @@ export const pildorasDeEnlaces = tv({
 
 /**
  * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
- * listas con su detalle al lado y para toda página con portada; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
+ * listas con su detalle al lado y para toda página con portada; la angosta, para llenar algo; la de lectura, una
+ * columna para leer de corrido, como un aviso; y la de entrar, para una tarjeta
  * centrada. La columna es la de hoy, solo mientras dura la ronda R12: la de cada página que todavía no
  * tiene su par en la maqueta.
  */
@@ -1895,6 +1902,7 @@ export const pagina = tv({
     ancho: {
       ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
       angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
+      lectura: ["max-w-content-reading", ...ESPACIO_DE_PAGINA],
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",
     },

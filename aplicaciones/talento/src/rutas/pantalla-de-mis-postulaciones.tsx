@@ -11,6 +11,7 @@ import {
   BarraDeAvance,
   Boton,
   Encabezado,
+  IconoBuscar,
   IconoEnviar,
   ListaDeFilas,
   Pastilla,
@@ -112,7 +113,7 @@ export function Lista() {
         bajada={texto("talento.mis_postulaciones.cupo_ayuda")}
         acciones={
           filas.length === 0 ? null : (
-            <BotonALaPagina to="/" intent="secundario">
+            <BotonALaPagina to="/" intent="secundario" icono={<IconoBuscar />}>
               {texto("talento.mis_postulaciones.buscar")}
             </BotonALaPagina>
           )

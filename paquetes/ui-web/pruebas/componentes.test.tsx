@@ -1022,6 +1022,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<svg[^>]*data-icono="maletin"[^>]*aria-hidden="true"/);
     // Sin ícono, ni su columna.
     assert.notMatch(html(<Tarjeta titulo="Su negocio">x</Tarjeta>), /grid-cols/);
+    // El título de una tarjeta mide lo de una tarjeta, no lo de una sección de la página (RF-TAL-66).
+    const conTitulo = html(<Tarjeta titulo="Su negocio">x</Tarjeta>);
+    assert.match(conTitulo, /<h2[^>]*text-card-title-wide/);
+    assert.notMatch(conTitulo, /text-h2/);
   });
 
   it("EX-08: la tarjeta de un paso lleva su número antes del título, sin que el lector lo repita", () => {
