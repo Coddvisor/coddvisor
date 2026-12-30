@@ -3,8 +3,8 @@
 //
 // Es un flujo a mano: lo corre una persona del equipo, desde main, en el
 // entorno «talento». Corre la preparación de la base (las cuentas invitadas,
-// quien atiende la cola, las claves de los roles de entrada y la llave del
-// portero) y, después, el guion del reloj de los trabajos. En una solicitud que
+// quien administra, quien atiende la cola, las claves de los roles de entrada y
+// la llave del portero) y, después, el guion del reloj de los trabajos. En una solicitud que
 // toca esas piezas corre solo su ensayo, en la imagen de Supabase y sin
 // secretos, para que el flujo de verdad llegue ya probado.
 import { readFileSync } from "node:fs";
@@ -84,6 +84,22 @@ describe("RNF-PRO-05: el ensayo, en la imagen de Supabase y sin secretos", () =>
     assert.match(ensayar, /grep -q "ya había una vigente, no cambió"/);
   });
 
+  it("RF-TAL-06, RF-TAL-52: nombra a quien administra: queda invitada, entra, recibe su lugar y repetirlo no cambia nada", () => {
+    assert.match(ensayar, /TALENTO_CORREO_ADMINISTRA: \S+@example\.com$/m, "una persona inventada");
+    const espera = ensayar.indexOf("todavía no tiene su lugar");
+    const nombrada = ensayar.indexOf("ya tiene su lugar de administrar, y el cambio quedó anotado");
+    const ya = ensayar.indexOf("ya tenía su lugar de administrar: no cambió nada");
+    assert.isAbove(espera, 0);
+    assert.isAbove(nombrada, espera, "primero espera a que entre");
+    assert.isAbove(ya, nombrada, "y la última corrida no cambia nada");
+    // Sube desde revisar, que es como está hoy en la base real.
+    assert.match(ensayar, /rol_cambiado/);
+  });
+
+  it("RF-TAL-06, RNF-PRI-06: el ensayo se detiene si la preparación escribe un correo en el registro", () => {
+    assert.match(ensayar, /if grep -q "@example\.com" \S+\.txt; then/);
+  });
+
   it("RNF-PRO-05: no ve ningún secreto ni ningún entorno", () => {
     assert.notMatch(ensayar, /secrets\./);
     assert.notMatch(ensayar, /^ {4}environment:/m);
@@ -138,6 +154,8 @@ describe("RNF-PRO-05: preparar de verdad, a mano y solo desde main", () => {
       "TALENTO_MIGRAR_CONEXION",
       "TALENTO_CUENTAS_INVITADAS",
       "TALENTO_CORREO_COLA",
+      // Quien administra el equipo (R44, T19; RF-TAL-06, RF-TAL-52).
+      "TALENTO_CORREO_ADMINISTRA",
       "SUPABASE_ACCESS_TOKEN",
       "TALENTO_TRABAJOS_SECRETO",
     ])

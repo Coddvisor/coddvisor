@@ -8,6 +8,8 @@
 #   de los trabajos (aplicaciones/servidor/src/programar-trabajos.ts).
 #   La preparación deja:
 #     - las cuentas invitadas: el alta permitida que ya existe, nada más;
+#     - quien administra el equipo, cuando ya entró con Google (R44): si revisaba,
+#       sube, y queda anotado en el historial. Desde el panel no se le puede quitar;
 #     - quien atiende la cola, cuando ya entró con Google (si todavía no, queda
 #       invitada y se corre otra vez después);
 #     - los tres roles con que entra el servidor, cada uno con su clave, y la
@@ -19,11 +21,11 @@
 #   clave. «rotar_claves» pone claves nuevas a los tres roles del servidor; la de
 #   un flujo se cambia cambiando su secreto y corriendo esto otra vez.
 # - En una solicitud que toca esas piezas corre solo el ensayo: la imagen de
-#   Supabase de la base real, sin secretos ni entorno, migra, prepara dos veces
-#   y programa el reloj dos veces. La segunda no cambia nada.
+#   Supabase de la base real, sin secretos ni entorno, migra, prepara dos veces,
+#   nombra a quien administra y programa el reloj dos veces. Repetir no cambia nada.
 #
-# Los correos de la lista y de quien atiende la cola no entran al repositorio:
-# son secretos del entorno «talento». El registro de la corrida es público: ni
+# Los correos de la lista, de quien administra y de quien atiende la cola no
+# entran al repositorio: son secretos del entorno «talento». El registro de la corrida es público: ni
 # la preparación ni este flujo repiten un correo, una clave ni una conexión.
 #
 # Si la base de Talento no responde, la corrida falla en su primer paso y se
@@ -74,6 +76,7 @@ jobs:
       # Personas inventadas del ensayo: nadie real.
       TALENTO_CUENTAS_INVITADAS: ana-ensayo@example.com, luis-ensayo@example.com
       TALENTO_CORREO_COLA: cola-ensayo@example.com
+      TALENTO_CORREO_ADMINISTRA: administra-ensayo@example.com
       BASE_DE_DATOS_URL_PADRON: postgresql://coddvisor_entrada_padron:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@localhost:5432/postgres
       BASE_DE_DATOS_URL_TRABAJOS: postgresql://coddvisor_entrada_vigia:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210@localhost:5432/postgres
     steps:
@@ -115,11 +118,41 @@ jobs:
       - name: Preparar la base, dos veces
         run: |
           set -o pipefail
-          node aplicaciones/servidor/src/preparar-talento.ts --ensayo
-          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee segunda.txt
-          grep -q "0 creados, 0 con clave nueva y 3 sin cambios" segunda.txt
-          grep -q "ya había una vigente, no cambió" segunda.txt
-          grep -q "0 creados y 2 con la clave de su secreto" segunda.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-1.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-2.txt
+          grep -q "0 creados, 0 con clave nueva y 3 sin cambios" preparada-2.txt
+          grep -q "ya había una vigente, no cambió" preparada-2.txt
+          grep -q "0 creados y 2 con la clave de su secreto" preparada-2.txt
+          grep -q "Quien administra el equipo todavía no tiene su lugar" preparada-2.txt
+      # Quien administra ya entró con Google y hoy revisa, como en la base real:
+      # la corrida la sube, lo anota, y repetirla no cambia nada (R44, T19).
+      - name: Quien administra recibe su lugar, y repetirlo no cambia nada
+        run: |
+          set -o pipefail
+          psql --no-psqlrc -U postgres -d postgres -v ON_ERROR_STOP=1 -v correo="$TALENTO_CORREO_ADMINISTRA" <<'SQL'
+          with cuenta as (
+            insert into control.cuenta (id, nombre, correo, tiene_correo_verificado)
+              values (gen_random_uuid(), 'Persona del Ensayo', :'correo', true) returning id
+          )
+          insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
+            select gen_random_uuid(), c.id, 'revisor', now() - interval '1 hour', 'talento', 'piso' from cuenta c;
+          SQL
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-3.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-4.txt
+          grep -q "Quien administra el equipo ya tiene su lugar de administrar, y el cambio quedó anotado" preparada-3.txt
+          grep -q "Quien administra el equipo ya tenía su lugar de administrar: no cambió nada" preparada-4.txt
+          anotado=$(psql --no-psqlrc -U postgres -d postgres -Atc "select string_agg(concat_ws(' ', tipo, origen, rol_antes, rol_despues), ', ') from control.cambio_del_equipo")
+          if [ "$anotado" != "rol_cambiado flujo revisor administrador" ]; then
+            echo "::error::El historial debía decir una vez que subió de revisar a administrar, y dice: $anotado"
+            exit 1
+          fi
+      # El registro es público: ni en el ensayo sale un correo.
+      - name: Ningún correo quedó en lo que dijo la preparación
+        run: |
+          if grep -q "@example.com" preparada-*.txt; then
+            echo "::error::La preparación escribió un correo en el registro."
+            exit 1
+          fi
       # Entrar de verdad, con la clave: PGlite no la comprueba.
       - name: Los roles de los flujos entran y toman lo suyo
         run: |
@@ -181,6 +214,7 @@ jobs:
           TALENTO_MIGRAR_CONEXION: ${{ secrets.TALENTO_MIGRAR_CONEXION }}
           TALENTO_CUENTAS_INVITADAS: ${{ secrets.TALENTO_CUENTAS_INVITADAS }}
           TALENTO_CORREO_COLA: ${{ secrets.TALENTO_CORREO_COLA }}
+          TALENTO_CORREO_ADMINISTRA: ${{ secrets.TALENTO_CORREO_ADMINISTRA }}
           TALENTO_TRABAJOS_SECRETO: ${{ secrets.TALENTO_TRABAJOS_SECRETO }}
           BASE_DE_DATOS_URL_PADRON: ${{ secrets.BASE_DE_DATOS_URL_PADRON }}
           BASE_DE_DATOS_URL_TRABAJOS: ${{ secrets.BASE_DE_DATOS_URL_TRABAJOS }}
