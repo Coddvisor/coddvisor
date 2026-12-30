@@ -668,5 +668,13 @@ export const PERSONAS = {
   noSigueNovedades: { correo: "no-sigue-novedades@example.com", nombre: "Persona de Prueba" },
   retiradaNovedades: { correo: "retirada-novedades@example.com", nombre: "Persona de Prueba" },
   duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
+  duenaConAvisoALaVista: {
+    correo: "duena-con-aviso-a-la-vista@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoConAvisoALaVista: {
+    correo: "equipo-con-aviso-a-la-vista@example.com",
+    nombre: "Equipo de Prueba",
+  },
   fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;
