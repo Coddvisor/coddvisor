@@ -8,9 +8,33 @@ import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./ent
 import { CELULAR, ETAPAS_DE_POSTULACION, LIMITES_DEL_PERFIL } from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z_]+$/);
+/** El código de una opción de las listas de un país. */
+const CodigoDeLista = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*$/)
+  .max(LIMITES_DEL_PERFIL.codigo);
+const CodigoDeDistrito = z.string().min(1).max(LIMITES_DEL_PERFIL.codigo);
+const sinRepetir = (l: readonly string[]) => new Set(l).size === l.length;
+/**
+ * Una lista de códigos elegidos. El máximo de aquí es solo un freno al tamaño
+ * del pedido: cuántos se pueden elegir lo dice la política, y lo revisa la base.
+ */
+const elegidos = (codigo: z.ZodString) =>
+  z.array(codigo).max(LIMITES_DEL_PERFIL.porLista).refine(sinRepetir).nullable().optional();
+
+/** Un trabajo anterior: qué hizo, en qué tipo de negocio y cuánto tiempo. Nunca el nombre del negocio. */
+export const TrabajoAnterior = z
+  .strictObject({ oficio: Codigo, negocio: CodigoDeLista, tiempo: CodigoDeLista })
+  .openapi("TrabajoAnterior");
+export type TrabajoAnterior = z.infer<typeof TrabajoAnterior>;
 const Fecha = z.string();
 
-/** El perfil como lo escribe la persona. Puede guardarse a medias; postular lo pide completo. */
+/**
+ * El perfil como lo arma la persona. Puede guardarse a medias; para postular
+ * bastan cuatro datos. Lo que se elige de las listas (RF-TAL-53) es optativo y
+ * sin valor de fábrica: lo que no llega queda como estaba, y lo vacío se quita.
+ * Así una página abierta desde antes no borra lo que no conoce.
+ */
 export const PerfilParaGuardar = z
   .object({
     /** El número de la operación: repetirla no guarda dos veces. */
@@ -24,11 +48,28 @@ export const PerfilParaGuardar = z
     celular: z.string().regex(CELULAR.forma).nullable(),
     presentacion: z.string().trim().max(LIMITES_DEL_PERFIL.presentacion).nullable(),
     /** Del catálogo, sin repetir. */
-    oficios: z
-      .array(Codigo)
-      .max(LIMITES_DEL_PERFIL.oficios)
-      .refine((o) => new Set(o).size === o.length),
+    oficios: z.array(Codigo).max(LIMITES_DEL_PERFIL.oficios).refine(sinRepetir),
+    /** Lo que escribió antes de «Dónde trabajó antes»: se conserva hasta que lo quite. */
     experiencia: z.string().trim().max(LIMITES_DEL_PERFIL.experiencia).nullable(),
+    /** De qué país son las listas de las que elige. */
+    pais: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
+    /** El distrito de la lista: con él, su nombre sale de ella y no de `distrito`. */
+    distritoCodigo: CodigoDeDistrito.nullable().optional(),
+    estudios: CodigoDeLista.nullable().optional(),
+    aniosDeExperiencia: CodigoDeLista.nullable().optional(),
+    trabajosAnteriores: z
+      .array(TrabajoAnterior)
+      .max(LIMITES_DEL_PERFIL.trabajosAnteriores)
+      .nullable()
+      .optional(),
+    horarios: elegidos(CodigoDeLista),
+    jornadas: elegidos(CodigoDeLista),
+    distritosDondePuede: elegidos(CodigoDeDistrito),
+    sabeHacer: elegidos(CodigoDeLista),
+    puedeEmpezarYa: z.boolean().optional(),
   })
   .openapi("PerfilParaGuardar");
 export type PerfilParaGuardar = z.infer<typeof PerfilParaGuardar>;
@@ -45,6 +86,24 @@ export const Perfil = z
     experiencia: z.string().nullable(),
     /** La versión de la fila: se devuelve al cambiarlo. */
     version: z.number().int(),
+    // Lo que se elige (RF-TAL-53). El servidor siempre lo manda.
+    pais: z.string().nullable().optional(),
+    /** El código del distrito donde vive, o null si lo escribió a mano. */
+    distritoCodigo: z.string().nullable().optional(),
+    estudios: z.string().nullable().optional(),
+    aniosDeExperiencia: z.string().nullable().optional(),
+    trabajosAnteriores: z.array(TrabajoAnterior).optional(),
+    horarios: z.array(z.string()).optional(),
+    jornadas: z.array(z.string()).optional(),
+    /** Con su nombre, para mostrarlos sin bajar la lista de distritos. */
+    distritosDondePuede: z.array(z.object({ codigo: z.string(), nombre: z.string() })).optional(),
+    sabeHacer: z.array(z.string()).optional(),
+    /** Ya apagado si pasó su plazo. */
+    puedeEmpezarYa: z.boolean().optional(),
+    /** Lo que tiene marcado y ya no se ofrece, con su nombre: las listas de hoy no lo traen. */
+    retiradas: z
+      .array(z.object({ lista: z.string(), codigo: z.string(), nombre: z.string() }))
+      .optional(),
   })
   .openapi("PerfilDePostulante");
 export type Perfil = z.infer<typeof Perfil>;
@@ -84,7 +143,12 @@ export const SituacionDePostulacion = z.enum([
 ]);
 export type SituacionDePostulacion = z.infer<typeof SituacionDePostulacion>;
 
-/** Lo que la persona envió: nunca la fecha de nacimiento. Vacía si la retiró. */
+/**
+ * Lo que la persona envió: nunca el correo, el celular ni la fecha de
+ * nacimiento. Vacía si la retiró. Lo elegido de las listas (RF-TAL-53) viaja con
+ * su nombre, para que se lea igual aunque la lista cambie; lo que no llenó, y
+ * todo en una copia de antes, no viene.
+ */
 export const Copia = z
   .object({
     nombre: z.string().nullable(),
@@ -92,6 +156,18 @@ export const Copia = z
     oficios: z.array(z.string()),
     experiencia: z.string().nullable(),
     presentacion: z.string().nullable(),
+    estudios: z.string().optional(),
+    aniosDeExperiencia: z.string().optional(),
+    /** El oficio va por su código, como los de `oficios`; lo demás, por su nombre. */
+    trabajosAnteriores: z
+      .array(z.object({ oficio: z.string(), negocio: z.string(), tiempo: z.string() }))
+      .optional(),
+    horarios: z.array(z.string()).optional(),
+    jornadas: z.array(z.string()).optional(),
+    distritosDondePuede: z.array(z.string()).optional(),
+    sabeHacer: z.array(z.string()).optional(),
+    /** Solo viene si podía cuando postuló: la copia no cambia y el tiempo pasa. */
+    puedeEmpezarYa: z.literal(true).optional(),
   })
   .openapi("CopiaDeLaPostulacion");
 export type Copia = z.infer<typeof Copia>;

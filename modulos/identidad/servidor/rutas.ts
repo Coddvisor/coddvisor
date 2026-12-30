@@ -101,6 +101,7 @@ async function leerLaSesion(auth: Autenticacion, headers: Headers) {
     sesion: s.session.id,
     token: s.session.token,
     negocioActivo,
+    entroCon: (s.session as { entroCon?: CuentaActual["entroCon"] }).entroCon ?? null,
   };
 }
 type Lectura = ReturnType<typeof leerLaSesion>;
@@ -408,6 +409,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
         negocioActivo,
+        entroCon: s.entroCon,
         // También si iba a entrar al único y se cruzó con otra operación: quien
         // trabaja en alguno nunca se queda como si no tuviera ninguno (R24).
         ...(d.entraASuUnicoNegocio

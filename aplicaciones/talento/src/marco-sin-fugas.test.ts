@@ -89,6 +89,9 @@ describe("RF-TAL-19, EX-26: las pestañas de un negocio del que la cuenta ya no 
     // La fuga: el menú del negocio sigue ahí, con su pestaña y el atajo «Ir a mi negocio».
     expect(navs(html)).not.toContain('href="/avisos"');
     expect(html).not.toContain(texto("talento.menu.ir_a_mi_negocio"));
+    // Ni en el menú de la cuenta (RF-TAL-59), que sí está, con lo de quien busca trabajo.
+    expect(html).toContain('href="/perfil"');
+    expect(html).not.toContain('href="/negocio');
   });
 });
 

@@ -13,6 +13,11 @@ export const CuentaActual = z
      * (Talento). Si no llega, no se sabe: nunca quiere decir «no tiene negocio».
      */
     negocioPorElegir: z.boolean().optional(),
+    /**
+     * Cómo entró en esta sesión, para que la pantalla lo diga: con Google, o con su
+     * correo y un código (RF-TAL-55). Si no llega o es null, no se sabe.
+     */
+    entroCon: z.enum(["google", "codigo", "contrasena"]).nullable().optional(),
     /** Las partes del equipo de Coddvisor que tiene en este sistema: solo para saber qué menú ofrecer. */
     partesDelEquipo: z.array(z.string()),
   })

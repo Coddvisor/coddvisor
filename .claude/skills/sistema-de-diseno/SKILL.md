@@ -28,9 +28,13 @@ toda la web y en toda la app, porque hay un solo campo de texto.
      `Boton` y no un componente aparte. Lleva siempre ícono y palabra, los dos
      en `--texto-2` y nunca en el azul de los enlaces, sin relleno ni
      subrayado, con 48 px de alto (EX-18).
-   - **«Quienes postulan»:** la misma `Tabla`, que pasa a filas que se tocan
+   - **«Postulantes»:** la misma `Tabla`, que pasa a filas que se tocan
      enteras según el ancho de su caja, no el de la pantalla. Es la única lista
      de registros que lo hace en el teléfono (EX-29).
+   - **Una lista partida en grupos con sus cantidades:** `Pestanas`, y en la
+     computadora, si conviene ver los grupos lado a lado, `Tablero`, con una
+     `ListaDeFilas` de `forma="tarjetas"` por columna (cambio del 28-dic-2026,
+     ronda R41 de Talento).
    - **La franja al pie de un bloque cobalto:** es del bloque, con su línea fina
      entre los dos. Cómo va lo dice la guía de marca, «La franja de siete
      tonos»; ninguna pantalla la pinta por su cuenta.

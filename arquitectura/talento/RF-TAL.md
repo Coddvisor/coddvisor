@@ -663,7 +663,8 @@ servidor no puede leer una postulación sin pasar por esa puerta. Si no se
 puede anotar la vista, no se entrega.
 
 La lista de quienes postulan no dice nada de la persona, con una sola
-excepción: el nombre de quien el negocio ya abrió por esa puerta. Lo ve
+excepción: el nombre, el distrito y la experiencia de quien el negocio ya abrió
+por esa puerta. (Cambio del 30-dic-2026, R41: antes, solo el nombre.) Lo ve
 cualquier integrante que revise postulantes en el local del aviso, no gasta otra
 lectura ni anota otra vista, y sale de la lista cuando la persona se retira,
 bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R41: antes,
@@ -687,6 +688,9 @@ antes, el nombre salía solo en la lista.)
   entonces recibe 404.
 - Dado una postulación entregada, entonces no trae el número de la cuenta ni
   la fecha de nacimiento.
+- Dado una postulación abierta, cuando en otra pestaña entra otra cuenta o se
+  elige otro negocio, entonces la pantalla queda en la lista de su aviso y la
+  postulación no se abre a nombre de quien no la tocó.
 - Dado el rol del servidor, cuando consulta la tabla de postulaciones
   directamente, entonces la base no se lo permite.
 - Dado una puerta del negocio que olvida filtrar por su negocio, cuando lee
@@ -3109,9 +3113,9 @@ lista: lo que no se ve en ella no se cuenta. Contar no es leer: no gasta lectura
 ni anota vistas. Dentro de una etapa, la más reciente va primero (RF-TAL-21).
 
 Una postulación que el negocio ya abrió se responde también desde la lista, con
-los mismos toques y las mismas reglas que en su ficha (RF-TAL-12), sin gastar
-otra lectura, si todavía le queda una respuesta posible. Una que nadie abrió no
-se responde.
+un botón para cada toque que le queda y las mismas reglas que en su ficha
+(RF-TAL-12), sin gastar otra lectura, si todavía le queda una respuesta posible.
+Una que nadie abrió no se responde.
 
 Quien revisa postulantes llega desde el menú: abre el aviso con más personas
 esperando su primera respuesta o, si nadie espera, el publicado más
@@ -3311,11 +3315,14 @@ Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
 pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
 negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
 de nacimiento, y lo que no llenó no se menciona. La copia lleva solo lo que dice
-la versión del consentimiento que la persona aceptó. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+la versión del consentimiento que la persona aceptó, y ese texto nombra el
+carné de sanidad y la licencia de conducir, que viajan con lo que sabe hacer. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
 del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
 Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
 esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45; lo
-aprobó FA.)
+aprobó FA. Cambio del 29-dic-2026, decidido por FA: el texto que se acepta nombra
+esos documentos, y con «Sin experiencia» no viaja lo que la persona escribió antes
+de sus trabajos.)
 
 **De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
 solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
@@ -3360,6 +3367,8 @@ que dura «Puedo empezar ya» (14).
   suyo y guarda todo lo demás.
 - Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
   completo sin trabajos anteriores, y si tenía alguno, no viaja en la copia.
+  Tampoco viaja lo que escribió antes sobre sus trabajos: lo sigue viendo en su
+  pantalla hasta que lo quite, y vuelve a viajar si cambia su respuesta.
 - Dado lo que una persona escribió en «Dónde trabajó antes» antes de este cambio,
   entonces lo ve y viaja en su copia, y cuando lo quita deja de viajar.
 - Dado una página abierta desde antes de este cambio, cuando guarda, entonces nada
@@ -3695,8 +3704,9 @@ Ola: 5
 
 **La regla.** El negocio tiene un Inicio, la primera fila de su menú, que dice qué le
 falta hacer. Saluda con el primer nombre de la cuenta, según la hora del negocio, y
-ofrece publicar, con las publicaciones que le quedan (la cuenta de RF-TAL-05), y
-revisar postulantes, que abre el aviso que dice RF-TAL-49.
+ofrece publicar y revisar postulantes, que abre el aviso que dice RF-TAL-49. (Cambio
+del 29-dic-2026, R51: antes, el acceso para publicar decía cuántas publicaciones le
+quedan. Se suma cuando la cuenta de R43 esté en `main`.)
 
 Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las personas
 que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
@@ -3717,7 +3727,8 @@ no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni ano
 vistas. Lo que Talento no sabe no se dibuja.
 
 **De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
-responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
+responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51. Los siete
+días de las entrevistas son una política con fecha.
 
 **Casos que cubre su prueba:**
 
@@ -3739,7 +3750,7 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 - Dado un encargado de un local, entonces no recibe ningún número, aviso ni nombre de
   otro local.
 - Dado quien solo publica, entonces no recibe números de personas, entrevistas ni
-  nombres; dado quien solo revisa, no recibe las publicaciones ni los avisos por
+  nombres; dado quien solo revisa, no ve «Publicar un aviso» ni los avisos por
   corregir o por vencer.
 - Dado que abre Inicio, entonces su cupo de lecturas no baja ni se anota una vista.
 - Dado más de cinco cosas por resolver, entonces ve cinco y cuántas más hay.
@@ -3747,7 +3758,7 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
   cómo publicar el primero.
 - Dadas las 4:59, las 5:00, las 12:00 y las 19:00 del negocio, entonces saluda con
   noches, días, tardes y noches, aunque el celular esté en otra zona.
-- Dado que falla la cuenta de publicaciones, entonces Inicio se ve sin esa frase.
+- Dado que Inicio no carga, entonces lo dice y deja reintentar, sin ninguna cifra.
 
 (Escrito el 28-dic-2026 con R51, desde la maqueta de `prototipos/talento/`.)
 
@@ -3756,22 +3767,23 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 Ola: 5
 
 **La regla.** El menú de las iniciales lleva solo lo del lado de quien mira. El
-negocio: Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
+negocio: Mi negocio, Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
 perfil, Mi cuenta y Salir. Ninguno ofrece el otro lado. Quien tiene un negocio está
 del lado de su negocio al abrir Talento y en toda página que valga para los dos,
 también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
 cuenta pueda tener los dos, Mi cuenta lleva al final una fila para pasar al otro, solo
 para quien tiene negocio; lo elegido dura en esa pestaña del navegador y vale solo
-para esa cuenta. El panel tiene los colores de la página, no los de la cabecera. El
+para esa cuenta con ese negocio. El panel tiene los colores de la página, no los de la cabecera. El
 menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
-R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.)
+R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
+«Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)
 
 **De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
 
 **Casos que cubre su prueba:**
 
-- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Su
-  equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
+- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Mi
+  negocio, Su equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
 - Dado un encargado que no ve Su equipo, entonces su menú no lo lleva.
 - Dada una persona sin negocio, entonces lee Mi perfil, Mi cuenta y Salir, y nada de un
   negocio, tampoco en Mi cuenta el paso al otro lado.

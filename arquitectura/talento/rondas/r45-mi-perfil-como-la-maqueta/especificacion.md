@@ -68,6 +68,9 @@ Las preguntas de la brújula (sección 20):
      leyendo cuando postula. No se edita: lo nuevo se elige.
    - Si marca «Sin experiencia», sus trabajos anteriores no se envían ni se ven
      al lado. Siguen en la pantalla por si se equivocó, hasta que guarde.
+     Tampoco se envía lo que escribió antes con sus palabras: lo sigue viendo, con
+     un aviso de que no se envía, y no se borra hasta que lo quite. (Cambio del
+     29-dic-2026, decidido por FA: antes se enviaba mientras no lo quitara.)
 5. **Cuándo y dónde puede trabajar.** Mañanas, tardes, noches, madrugadas o fines
    de semana; si busca tiempo completo, medio tiempo, por horas o por turnos; y
    hasta 5 distritos a los que puede ir. «Puedo empezar ya» se apaga solo a los
@@ -96,9 +99,11 @@ Las preguntas de la brújula (sección 20):
 12. **El texto que la persona acepta al postular cambia,** porque ahora envía más.
     Nace la versión 2: «Acepto que, solo para este aviso, el negocio vea mi nombre,
     mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde
-    trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer y lo que cuento
-    de mí.» Lo que ya se envió no cambia. Quien aceptó la versión 1 no envía nada
-    de lo nuevo.
+    trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer, si tengo carné
+    de sanidad o licencia de conducir, y lo que cuento de mí.» Lo que ya se envió no
+    cambia. Quien aceptó la versión 1 no envía nada de lo nuevo. (Cambio del
+    29-dic-2026, decidido por FA antes de que la versión 2 rigiera: antes no nombraba
+    esos documentos, que también viajan.)
 13. **Lo que ya funciona sigue igual:** guardar a medias, no perder lo escrito al
     salir y volver, no pisar lo que cambió en otra pestaña, volver al aviso al
     completar y no mezclar dos cuentas en el mismo equipo.

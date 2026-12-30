@@ -82,6 +82,48 @@ function enUnaCopia(archivos: Record<string, string>): { carpeta: string; violac
   }
 }
 
+describe("RF-TAL-27: el CV a toques no entra a la web de Talento", () => {
+  it("RF-TAL-27, RF-TAL-29: importar los textos de la web o una de sus rutas frena; los suyos y el contador, no", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/textos/publico.ts": "export const texto = 1;\n",
+      "paquetes/textos/cv.ts": "export const texto = 1;\n",
+      "aplicaciones/talento/src/contador.ts": "export const contar = 1;\n",
+      "aplicaciones/talento/src/rutas/cuenta.tsx": "export const cuenta = 1;\n",
+      "aplicaciones/talento/src/cv/pagina.tsx": [
+        'import { texto as deLaWeb } from "../../../../paquetes/textos/publico.ts";',
+        'import { texto } from "../../../../paquetes/textos/cv.ts";',
+        'import { contar } from "../contador.ts";',
+        'import { cuenta } from "../rutas/cuenta.tsx";',
+        "export const x = [deLaWeb, texto, contar, cuenta];\n",
+      ].join("\n"),
+    });
+    const regla = "cv-entra-a-la-web-de-talento: aplicaciones/talento/src/cv/pagina.tsx →";
+    assert.sameMembers(violaciones, [
+      `${regla} paquetes/textos/publico.ts`,
+      `${regla} aplicaciones/talento/src/rutas/cuenta.tsx`,
+    ]);
+  }, 60_000);
+
+  it("RF-TAL-27, RF-TAL-29: una página de la web que importa algo del CV o sus textos frena; saber si hay uno guardado, no", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/textos/cv.ts": "export const texto = 1;\n",
+      "aplicaciones/talento/src/cv-guardado.ts": "export const hay = 1;\n",
+      "aplicaciones/talento/src/cv/guardado.ts": "export const leer = 1;\n",
+      "aplicaciones/talento/src/rutas/cuenta.tsx": [
+        'import { texto } from "../../../../paquetes/textos/cv.ts";',
+        'import { leer } from "../cv/guardado.ts";',
+        'import { hay } from "../cv-guardado.ts";',
+        "export const x = [texto, leer, hay];\n",
+      ].join("\n"),
+    });
+    const regla = "la-web-de-talento-entra-al-cv: aplicaciones/talento/src/rutas/cuenta.tsx →";
+    assert.sameMembers(violaciones, [
+      `${regla} paquetes/textos/cv.ts`,
+      `${regla} aplicaciones/talento/src/cv/guardado.ts`,
+    ]);
+  }, 60_000);
+});
+
 describe("RNF-SEG-01: las pantallas de la web del sistema", () => {
   const SERVIDOR = {
     "aplicaciones/servidor/src/sistema.ts": "export const servidor = 1;\n",

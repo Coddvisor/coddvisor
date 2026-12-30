@@ -22,6 +22,8 @@ const cuenta = (id: string, negocioActivo: string | null = NEGOCIO) => ({
 });
 
 const LEIDA = `/api/talento/negocio/postulaciones/${POSTULACION}/leer`;
+const LISTA = `/avisos/${AVISO}/postulaciones`;
+const DEL_AVISO = `/api/talento/avisos/${AVISO}`;
 
 /** El servidor de mentira: responde lo mínimo y anota cada pedido. La cuenta se puede cambiar. */
 function servidor() {
@@ -29,14 +31,15 @@ function servidor() {
   const estado = {
     cuenta: (): Response | Promise<Response> => Response.json(cuenta(DE_ANA)),
     permisos: (): Response => Response.json({ permisos: [] }),
+    leida: (): Response =>
+      Response.json({ id: POSTULACION, avisoId: AVISO, situacion: "enviada", pasos: [] }),
   };
   vi.stubGlobal("fetch", async (entrada: RequestInfo | URL) => {
     const ruta = new URL(String(entrada), "http://x").pathname;
     pedidos.push(ruta);
     if (ruta === "/api/cuenta") return estado.cuenta();
     if (ruta === "/api/negocio/permisos") return estado.permisos();
-    if (ruta === LEIDA)
-      return Response.json({ id: POSTULACION, avisoId: AVISO, situacion: "enviada", pasos: [] });
+    if (ruta === LEIDA) return estado.leida();
     return Response.json({});
   });
   return { pedidos, estado, veces: (ruta: string) => pedidos.filter((p) => p === ruta).length };
@@ -46,22 +49,27 @@ function servidor() {
 const esperar = () => new Promise((r) => setTimeout(r, 50));
 
 /** La página de una postulación ya abierta, escuchando los regresos a la pestaña. */
-async function abierta(preparar: (s: ReturnType<typeof servidor>) => void = () => {}) {
+async function abierta(
+  preparar: (s: ReturnType<typeof servidor>) => void = () => {},
+  direccion = `${LISTA}/${POSTULACION}`,
+) {
   const s = servidor();
   preparar(s);
+  // Como en el navegador: sin esto, aquí el enrutador no cambia de página. `window` solo lo mira al armarse.
+  vi.stubGlobal("window", { origin: "http://x" });
   const router = createRouter({
     routeTree: base.routeTree,
-    history: createMemoryHistory({
-      initialEntries: [`/avisos/${AVISO}/postulaciones/${POSTULACION}`],
-    }),
+    history: createMemoryHistory({ initialEntries: [direccion] }),
+    isServer: false,
   });
+  Reflect.deleteProperty(globalThis, "window");
   await router.load();
   const documento = Object.assign(new EventTarget(), { visibilityState: "visible" });
   const ventana = new EventTarget();
-  /** Lo que se avisa mientras cambia quién mira, con las lecturas de la postulación hechas hasta ese momento. */
-  const cambios: { si: boolean; leidas: number }[] = [];
+  /** Lo que se avisa mientras cambia quién mira, con si ya se volvió a leer la página. */
+  const cambios: { si: boolean; releida: boolean }[] = [];
   seguirElRegreso(router, { documento, ventana }, (si) =>
-    cambios.push({ si, leidas: s.veces(LEIDA) }),
+    cambios.push({ si, releida: s.veces(DEL_AVISO) > 0 }),
   );
   /** Volver a la pestaña avisa dos veces: se ve otra vez y la ventana recibe el foco. */
   const volver = async () => {
@@ -149,12 +157,11 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
     const p = await abierta();
     p.estado.cuenta = () => Response.json(cuenta(DE_BETO));
     await p.volver();
-    expect(p.veces(LEIDA)).toBe(1);
     expect(p.nombre()).toBe("Beto");
     // Lo de la primera se esconde antes de leer, y se muestra la página cuando ya llegó lo de la segunda.
     expect(p.cambios).toEqual([
-      { si: true, leidas: 0 },
-      { si: false, leidas: 1 },
+      { si: true, releida: false },
+      { si: false, releida: true },
     ]);
     // Ya se sabe quién es: el regreso siguiente no rehace nada.
     p.pedidos.length = 0;
@@ -176,7 +183,7 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
     const p = await abierta();
     p.estado.cuenta = () => Response.json(cuenta(DE_ANA, OTRO_NEGOCIO));
     await p.volver();
-    expect(p.veces(LEIDA)).toBe(1);
+    expect(p.veces(DEL_AVISO)).toBeGreaterThan(0);
   });
 
   it("RF-TAL-19: se cerró la sesión en otra pestaña: el marco deja de decir su nombre", async () => {
@@ -185,6 +192,33 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
       Response.json({ clave: "identidad.errores.sin_sesion" }, { status: 401 });
     await p.volver();
     expect(p.nombre()).toBeNull();
+  });
+});
+
+describe("RF-TAL-10: si cambió quién mira, la postulación abierta no se abre sola a su nombre", () => {
+  for (const [caso, ahora] of [
+    ["entró otra cuenta", cuenta(DE_BETO)],
+    ["la misma cuenta eligió otro negocio", cuenta(DE_ANA, OTRO_NEGOCIO)],
+  ] as const)
+    it(`RF-TAL-10: ${caso}: queda en la lista del aviso, sin pedir la postulación`, async () => {
+      const p = await abierta();
+      p.estado.cuenta = () => Response.json(ahora);
+      await p.volver();
+      expect(p.veces(LEIDA)).toBe(0);
+      expect(p.router.state.location.pathname).toBe(LISTA);
+      // La ficha no queda detrás: «Atrás» no la abre.
+      expect(p.router.history.length).toBe(1);
+    });
+
+  it("RF-TAL-10: la dirección de antes que no se pudo abrir tampoco se pide otra vez: queda en Mis avisos", async () => {
+    const p = await abierta((s) => {
+      s.estado.leida = () =>
+        Response.json({ clave: "talento.errores.lecturas_del_dia" }, { status: 422 });
+    }, `/postulaciones/${POSTULACION}`);
+    p.estado.cuenta = () => Response.json(cuenta(DE_BETO));
+    await p.volver();
+    expect(p.veces(LEIDA)).toBe(0);
+    expect(p.router.state.location.pathname).toBe("/avisos");
   });
 });
 

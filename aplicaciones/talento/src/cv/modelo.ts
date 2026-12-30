@@ -10,6 +10,7 @@ import {
   type CvDePais,
   type Opcion,
 } from "./datos.ts";
+import { aLetraDelPdf } from "./letra.ts";
 import topes from "./topes.json" with { type: "json" };
 
 export type Respuesta = "si" | "todavia";
@@ -96,6 +97,15 @@ export function quitarTrabajo(cv: Cv, indice: number): Cambio {
   return bien({ ...cv, trabajos: cv.trabajos.filter((_, i) => i !== indice) });
 }
 
+/** Devuelve a su lugar un trabajo que se acaba de quitar. Lo que cambió mientras tanto en los demás se queda. */
+export function devolverTrabajo(cv: Cv, indice: number, trabajo: Trabajo): Cambio {
+  if (cv.trabajos.length >= topes.trabajos) return mal("tope_de_trabajos");
+  return bien({
+    ...cv,
+    trabajos: [...cv.trabajos.slice(0, indice), trabajo, ...cv.trabajos.slice(indice)],
+  });
+}
+
 type CampoDeTrabajo = "oficio" | "lugar" | "tiempo";
 type CampoGeneral = "nombre" | "distrito" | "celular" | "estudios" | "buscaOficios" | "horarios";
 export type Campo = CampoDeTrabajo | CampoGeneral;
@@ -128,9 +138,13 @@ export function cambiarCampo(
   }
   if (typeof valor !== "string") return mal("campo_desconocido");
   if (campo === "celular") {
-    const texto = valor.trim();
-    if (!/^[+\d\s-]*$/.test(texto)) return mal("celular_invalido");
+    // Como la gente lo copia: con espacios, guiones, puntos o el código de la ciudad entre paréntesis. De un contacto
+    // puede traer además marcas que no se ven: esas se van.
+    const enElPdf = aLetraDelPdf(valor);
+    const texto = limpio(enElPdf.texto);
+    if (enElPdf.quitadas.length > 0 || !/^[+\d ().-]*$/.test(texto)) return mal("celular_invalido");
     if (texto.replace(/\D/g, "").length > topes.numerosDelCelular) return mal("campo_muy_largo");
+    if (letras(texto) > topes.letrasDelCelular) return mal("campo_muy_largo");
     return bien({ ...cv, celular: texto });
   }
   if (campo === "estudios") return bien({ ...cv, estudios: valor });
@@ -199,17 +213,29 @@ export function agregarPropia(cv: Cv, donde: number | "primer", texto: string): 
   return conTrabajo(cv, donde, (t) => ({ ...t, propias: [...t.propias, revisada.texto] }));
 }
 
-export function quitarPropia(cv: Cv, donde: number | "primer", posicion: number): Cambio {
-  if (donde === "primer") {
-    return bien({
-      ...cv,
-      primer: { ...cv.primer, propias: cv.primer.propias.filter((_, i) => i !== posicion) },
-    });
-  }
-  return conTrabajo(cv, donde, (t) => ({
-    ...t,
-    propias: t.propias.filter((_, i) => i !== posicion),
-  }));
+/**
+ * Deja las tareas propias tal como están en sus espacios: los vacíos no cuentan. Si una no se puede (es muy larga, o
+ * ya hay seis tareas), no cambia nada.
+ */
+export function escribirPropias(
+  cv: Cv,
+  donde: number | "primer",
+  escritas: readonly string[],
+): Cambio {
+  const sinPropias =
+    donde === "primer"
+      ? bien({ ...cv, primer: { ...cv.primer, propias: [] } })
+      : conTrabajo(cv, donde, (t) => ({ ...t, propias: [] }));
+  return escritas
+    .filter((t) => limpio(t) !== "")
+    .reduce((r: Cambio, t) => (r.ok ? agregarPropia(r.cv, donde, t) : r), sinPropias);
+}
+
+/** Cuántas tareas lleva un trabajo, o «Mi primer trabajo»: las tocadas y las propias, juntas. */
+export function cuantasTareas(cv: Cv, donde: number | "primer"): number {
+  if (donde === "primer") return totalDePrimerTrabajo(cv.primer);
+  const trabajo = cv.trabajos[donde];
+  return trabajo ? trabajo.tareas.length + trabajo.propias.length : 0;
 }
 
 /** Cuántas tareas lleva «Mi primer trabajo»: las tocadas de los hechos con «sí» y las propias. */
@@ -221,11 +247,22 @@ function totalDePrimerTrabajo(primer: PrimerTrabajo): number {
   return tocadas + primer.propias.length;
 }
 
-/** «Mi primer trabajo»: responde sí o no a uno de los cuatro hechos. */
+/**
+ * «Mi primer trabajo»: responde sí o no a uno de los cuatro hechos. Decir «no» no borra sus tarjetas tocadas, solo no
+ * cuentan; si después dice «sí» y ya no caben todas, quedan las primeras que entran.
+ */
 export function responderHecho(cv: Cv, hecho: CodigoDePrimerTrabajo, respuesta: SiONo): Cambio {
+  const { respuestas, tareas } = cv.primer;
+  const sinEste = { ...cv.primer, respuestas: { ...respuestas, [hecho]: "no" as const } };
+  const caben = Math.max(0, topes.tareasPorTrabajo - totalDePrimerTrabajo(sinEste));
+  const suyas = tareas[hecho];
   return bien({
     ...cv,
-    primer: { ...cv.primer, respuestas: { ...cv.primer.respuestas, [hecho]: respuesta } },
+    primer: {
+      ...cv.primer,
+      respuestas: { ...respuestas, [hecho]: respuesta },
+      tareas: respuesta === "si" && suyas ? { ...tareas, [hecho]: suyas.slice(0, caben) } : tareas,
+    },
   });
 }
 
@@ -260,6 +297,26 @@ export function marcarTareaDeHecho(
   });
 }
 
+/**
+ * El CV con lo escrito ya en las letras que tiene el PDF (decisión 7): lo que se revisa es lo que sale, y un nombre
+ * del que no queda ninguna letra es un nombre que falta.
+ */
+export function conLasLetrasDelPdf(cv: Cv): Cv {
+  const enElPdf = (texto: string) => limpio(aLetraDelPdf(texto).texto);
+  const lasPropias = (propias: readonly string[]) => propias.map(enElPdf).filter((p) => p !== "");
+  return {
+    ...cv,
+    nombre: enElPdf(cv.nombre),
+    distrito: enElPdf(cv.distrito),
+    trabajos: cv.trabajos.map((t) => ({
+      ...t,
+      lugar: enElPdf(t.lugar),
+      propias: lasPropias(t.propias),
+    })),
+    primer: { ...cv.primer, propias: lasPropias(cv.primer.propias) },
+  };
+}
+
 /** Lo que entra al CV, ya con sus frases y sin lo que quedó vacío. */
 export interface Documento {
   readonly nombre: string;
@@ -289,7 +346,8 @@ export function armarDocumento(cv: Cv, datos: CvDePais): Documento {
   const nombreDelOficio = (codigo: string) => datos.nombres[codigo] ?? codigo;
   const nombre = limpio(cv.nombre);
   const distrito = limpio(cv.distrito);
-  const celular = cv.celular.trim();
+  // Sin ningún número no es un celular: no sale.
+  const celular = /\d/.test(cv.celular) ? cv.celular.trim() : "";
   const camino = cv.respuesta;
   const trabajos =
     camino === "si"

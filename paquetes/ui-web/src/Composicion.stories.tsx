@@ -6,14 +6,18 @@ import { Boton } from "./Boton.tsx";
 import { CampoDeTexto } from "./Campos.tsx";
 import { Apartado, ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
 import {
+  IconoBajar,
+  IconoBasura,
   IconoBillete,
   IconoCandado,
+  IconoCorregir,
   IconoEntrar,
   IconoLista,
   IconoMaletin,
   IconoPin,
   IconoVolver,
 } from "./Iconos.tsx";
+import { ListaDePuntos } from "./ListaDePuntos.tsx";
 import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof Pila> = {
@@ -114,6 +118,32 @@ export const GruposDeUnFormulario: StoryObj<typeof Formulario> = {
         </Boton>
       </FilaDeBotones>
     </Formulario>
+  ),
+};
+
+/** Una ficha que se corrige por partes (R17): el título de la tarjeta y, dentro, cada parte con el suyo y lo que se hace. */
+export const UnaFichaPorPartes: StoryObj<typeof Tarjeta> = {
+  render: () => (
+    <Pila espacio="grande">
+      <Tarjeta titulo="Persona de muestra">
+        <Parrafo>Comas</Parrafo>
+        <Apartado titulo="Experiencia" nivel={3}>
+          <Parrafo tono="rotulo">Cocina</Parrafo>
+          <ListaDePuntos puntos={["Piqué y preparé ingredientes", "Lavé vajilla y ollas"]} />
+          <FilaDeBotones>
+            <Boton intent="discreto" icono={<IconoCorregir />}>
+              Corregir
+            </Boton>
+            <Boton intent="discreto" icono={<IconoBasura />}>
+              Quitar este trabajo
+            </Boton>
+          </FilaDeBotones>
+        </Apartado>
+      </Tarjeta>
+      <Boton intent="principal" icono={<IconoBajar />}>
+        Bajar en PDF
+      </Boton>
+    </Pila>
   ),
 };
 

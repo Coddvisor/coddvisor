@@ -34,6 +34,7 @@ describe('qué lee la revisión del sistema', () => {
       'sistema/package.json',
       'sistema/aplicaciones/servicio/index.ts',
       'paquetes/base/bases.ts',
+      'paquetes/paises/pe/cv.json',
       'paquetes/textos/catalogo/es-PE/talento.json',
       'paquetes/tokens/generado/variables.css',
       'prototipos/talento/app.js',

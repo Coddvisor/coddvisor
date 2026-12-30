@@ -4,6 +4,7 @@
 export const variables = [
   "--breakpoint-desktop",
   "--breakpoint-tabbar",
+  "--breakpoint-tabbar-four",
   "--breakpoint-tablet",
   "--breakpoint-wide",
   "--background",
@@ -205,6 +206,7 @@ export const variables = [
   "--size-amount-field",
   "--size-aside",
   "--size-aside-narrow",
+  "--size-board-column",
   "--size-check",
   "--size-column",
   "--size-content-entry",
@@ -223,6 +225,7 @@ export const variables = [
   "--size-master-narrow",
   "--size-masthead",
   "--size-masthead-phone",
+  "--size-menu",
   "--size-panel",
   "--size-radio",
   "--size-sidebar",

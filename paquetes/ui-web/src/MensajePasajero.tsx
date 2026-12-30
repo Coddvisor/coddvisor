@@ -65,9 +65,21 @@ export function useMensajePasajero(): (m: MensajeDeLaPantalla) => void {
 }
 
 /** La región de los mensajes: siempre en la página, vacía hasta que llega uno. Uno a la vez: el nuevo reemplaza al viejo. */
-export function ProveedorDeMensajes({ children }: { readonly children: ReactNode }) {
+export function ProveedorDeMensajes({
+  de,
+  children,
+}: {
+  /** Para quién son. Al cambiar, el que está a la vista se va: puede nombrar a alguien (RF-TAL-10). */
+  readonly de?: string | undefined;
+  readonly children: ReactNode;
+}) {
   const [actual, setActual] = useState<{ id: number; mensaje: MensajeDeLaPantalla } | null>(null);
   const [quieto, setQuieto] = useState(false);
+  const [dePara, setDePara] = useState(de);
+  if (dePara !== de) {
+    setDePara(de);
+    setActual(null);
+  }
   const pedir = useCallback((mensaje: MensajeDeLaPantalla) => {
     setQuieto(false);
     setActual((a) => ({ id: (a?.id ?? 0) + 1, mensaje }));

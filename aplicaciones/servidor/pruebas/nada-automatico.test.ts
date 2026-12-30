@@ -115,6 +115,35 @@ describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula"
     for (const p of postulaciones) expect(p.situacion).toBe("enviada");
   });
 
+  it("RF-TAL-21: con perfiles a toques distintos (lleno, vacío y sin experiencia), el mismo orden y los mismos datos, sin marcas ni avance (RF-TAL-53)", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g, { pideExperiencia: true });
+    const lleno = {
+      pais: "PE",
+      oficios: ["cocina"],
+      estudios: "secundaria_completa",
+      aniosDeExperiencia: "mas_5_anos",
+      trabajosAnteriores: [{ oficio: "cocina", negocio: "restaurante", tiempo: "mas_3_anos" }],
+      horarios: ["mananas"],
+      sabeHacer: ["usar_freidora_o_plancha", "carne_de_sanidad"],
+      puedeEmpezarYa: true,
+    };
+    const primera = await postulada(e, await personaConPerfil(e, lleno), aviso);
+    const segunda = await postulada(e, await personaConPerfil(e, { oficios: [] }), aviso);
+    const tercera = await postulada(
+      e,
+      await personaConPerfil(e, { pais: "PE", aniosDeExperiencia: "sin_experiencia" }),
+      aviso,
+    );
+    const { postulaciones } = await listaDelAviso(g, aviso);
+    expect(postulaciones.map((p) => p.id)).toEqual([tercera, segunda, primera]);
+    const [claves, ...otras] = postulaciones.map((p) => Object.keys(p).sort());
+    for (const c of otras) expect(c).toEqual(claves);
+    expect(JSON.stringify(postulaciones)).not.toMatch(
+      /secundaria|freidora|sanidad|experiencia|puede(Empezar|Trabajar)|avance/i,
+    );
+  });
+
   it("RF-TAL-21: la que la persona retiró ya no está, y las demás siguen en su orden", async () => {
     const g = await negocio(e);
     const aviso = await avisoVisible(e, g);

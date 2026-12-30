@@ -18,7 +18,7 @@ import type {
   MiNegocio,
   MisPermisos,
 } from "@coddvisor/identidad/contratos";
-import { existe, texto } from "@coddvisor/textos";
+import { existe, texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,
@@ -47,8 +47,7 @@ import { textoDelFallo } from "../fallo.ts";
 import { fecha, frase } from "../formato.ts";
 import { puede, puedeEnTodo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
-import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
-import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
+import { DarElCodigo, useAppDeCodigos } from "../piezas/app-de-codigos.tsx";
 import { type EquipoCargado, rutaDeLaLista } from "../su-equipo.ts";
 
 type Integrante = Integrantes["integrantes"][number];
@@ -93,18 +92,14 @@ type Panel = { tipo: "invitar" } | { tipo: "persona"; id: string } | { tipo: "lo
  */
 function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["situacion"] }) {
   const router = useRouter();
+  const app = useAppDeCodigos("/api/cuenta/segundo-paso");
   const [direccion, setDireccion] = useState<string | null>(null);
   const [preparada, setPreparada] = useState(situacion !== "sin_anotar");
   const [error, setError] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
 
   async function preparar() {
-    setOcupado(true);
     setError(null);
-    const r = await pedir<{ direccion: string }>("/api/cuenta/segundo-paso/app", {
-      metodo: "POST",
-    });
-    setOcupado(false);
+    const r = await app.preparar();
     // Ya la tenía preparada: falta solo el código.
     if (!r.ok && r.estado === 409) return setPreparada(true);
     if (!r.ok) return setError(textoDelFallo(r));
@@ -112,56 +107,32 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
     setPreparada(true);
   }
 
-  async function dar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
-    setOcupado(true);
+  async function dar(codigo: string) {
     setError(null);
-    // Sigue ocupado hasta que la página vuelve a leer los permisos: mientras
-    // tanto, el mismo código no sale dos veces. Sin `sync`, el enrutador vuelve
-    // a leer por detrás y la espera termina antes.
-    try {
-      const r = await pedir("/api/cuenta/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
-      if (r.ok) return void (await router.invalidate({ sync: true }));
-      setError(texto(r.estado === 400 ? "talento.equipo.codigo_no_vale" : r.clave));
-    } finally {
-      setOcupado(false);
-    }
+    // Hasta que la página vuelve a leer los permisos. Sin `sync`, el enrutador vuelve a leer por detrás y la
+    // espera termina antes.
+    setError(await app.dar(codigo, () => router.invalidate({ sync: true })));
   }
 
   return (
     <Tarjeta titulo={texto("talento.integrantes.segundo_paso_titulo")}>
       <Parrafo>{texto("talento.integrantes.segundo_paso_por_que")}</Parrafo>
       {preparada ? (
-        <>
-          {direccion ? (
-            <ClaveParaLaApp direccion={direccion} />
-          ) : (
-            <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
-          )}
-          {situacion === "pendiente" && !direccion ? (
-            // La preparó y no la confirmó: si perdió la clave, la prepara de nuevo.
-            <PrepararDeNuevo cargando={ocupado} alPreparar={preparar} />
-          ) : null}
-          <Formulario onSubmit={dar}>
-            <CampoDeTexto
-              name="codigo"
-              etiqueta={texto("talento.equipo.codigo")}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={7}
-              error={error ?? undefined}
-            />
-            <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
-              {texto("talento.integrantes.seguir")}
-            </Boton>
-          </Formulario>
-        </>
+        <DarElCodigo
+          direccion={direccion}
+          // La preparó y no la confirmó: si perdió la clave, la prepara de nuevo.
+          alPrepararDeNuevo={situacion === "pendiente" && !direccion ? preparar : null}
+          ocupado={app.ocupado}
+          error={error}
+          boton={texto("talento.integrantes.seguir")}
+          intent="secundario"
+          alDar={dar}
+        />
       ) : (
         <>
           <Parrafo>{texto("talento.equipo.anotar_titulo")}</Parrafo>
           {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          <Boton intent="secundario" ancho="completo" cargando={ocupado} onClick={preparar}>
+          <Boton intent="secundario" ancho="completo" cargando={app.ocupado} onClick={preparar}>
             {texto("talento.equipo.anotar")}
           </Boton>
         </>

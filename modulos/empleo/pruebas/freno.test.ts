@@ -2,8 +2,9 @@
 // la misma clave que el Worker: la IPv4 entera o la red /64 de una IPv6. Quien
 // tiene una red IPv6 tiene millones de direcciones dentro de ella; si cada una
 // contara aparte, cambiar de dirección en cada pedido esquivaría el tope.
+import { claveDeLaConexion as claveDelFreno } from "@coddvisor/nucleo";
 import { describe, expect, it } from "vitest";
-import { claveDelFreno, crearFrenoPorIp } from "../servidor/freno.ts";
+import { crearFrenoPorIp } from "../servidor/freno.ts";
 
 const AHORA = () => Date.UTC(2026, 11, 20, 10, 0, 0);
 

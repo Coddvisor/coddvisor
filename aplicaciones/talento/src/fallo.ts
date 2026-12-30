@@ -47,7 +47,19 @@ const DESDE: Readonly<Record<string, ClavesDeFecha>> = {
   },
 };
 
+/** El tope del perfil que se pasó: el detalle trae cuál y su máximo (RF-TAL-53). */
+const TOPE_DEL_PERFIL: Readonly<Record<string, string>> = {
+  oficios: "talento.errores.tope_de_oficios",
+  trabajosAnteriores: "talento.errores.tope_de_trabajos_anteriores",
+  distritos: "talento.errores.tope_de_distritos",
+};
+
 export function textoDelFallo(f: Fallo): string {
+  if (f.clave === "talento.errores.tope_del_perfil") {
+    const [campo = "", tope] = f.detalle ?? [];
+    const suya = TOPE_DEL_PERFIL[campo];
+    return suya && tope ? texto(suya, { tope }) : texto(f.clave);
+  }
   const desde = DESDE[f.clave];
   const instante = f.detalle?.[0];
   if (desde && instante) return frase(desde, instante);

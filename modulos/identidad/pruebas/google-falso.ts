@@ -13,6 +13,8 @@ export interface Perfil {
   email: string;
   email_verified: boolean;
   name: string;
+  /** El dominio de su organización, si Google la administra. */
+  hd?: string;
 }
 
 export interface GoogleFalso {

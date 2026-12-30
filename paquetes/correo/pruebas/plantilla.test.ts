@@ -64,6 +64,11 @@ describe("la carta", () => {
     assert.include(carta.texto, malo);
   });
 
+  it("RF-TAL-55: con el celular bloqueado no se lee el código: el adelanto lo deja lejos", () => {
+    const { html } = armarCarta(CARTA);
+    assert.isAbove(leido(html).indexOf("482913"), 400);
+  });
+
   it("RF-TAL-55: el código se lee y se copia seguido, en las dos versiones", () => {
     const { html, texto } = armarCarta(CARTA);
     assert.include(leido(html), "482913");

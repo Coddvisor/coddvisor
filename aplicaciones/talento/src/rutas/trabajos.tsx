@@ -18,9 +18,20 @@ function Ficha() {
   );
 }
 
-const lugar = { lado: "persona", pestana: "avisos", ancho: "ancha", portada: true } as const;
+const lugar = {
+  lado: "persona",
+  pestana: "avisos",
+  ancho: "ancha",
+  portada: true,
+  valeParaLosDos: true,
+} as const;
 // La de antes solo lleva a la otra: no pone portada.
-const lugarDeAntes = { lado: "persona", pestana: "avisos", ancho: "angosta" } as const;
+const lugarDeAntes = {
+  lado: "persona",
+  pestana: "avisos",
+  ancho: "angosta",
+  valeParaLosDos: true,
+} as const;
 
 /** Lo que acaba de leer la dirección de antes: la de ahora no lo pide otra vez. Se usa una vez. */
 let recienLeido: Awaited<ReturnType<typeof leerAviso>> = null;

@@ -71,50 +71,50 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 
 ## Solicitud 3: el servidor
 
-- [ ] T15 Ordenar: la clave de una conexión pasa a `paquetes/nucleo`. Cumple: RF-TAL-55.
+- [x] T15 Ordenar: la clave de una conexión pasa a `paquetes/nucleo`. Cumple: RF-TAL-55.
   Hecho cuando: `freno.test.ts` y `clave-del-freno.test.ts` pasan sin cambiar lo que
-  comprueban.
-- [ ] T16 El código calculado, la huella de la conexión y la cookie del navegador. Cumple: RF-TAL-55.
+  comprueban. (hecha por FA, 2026-12-28)
+- [x] T16 El código calculado, la huella de la conexión y la cookie del navegador. Cumple: RF-TAL-55.
   Hecho cuando: pasan «el mismo pedido da el mismo código», «una cookie alterada no abre» y
-  «con otro secreto no coincide».
-- [ ] T17 El correo del código, con sus textos en el catálogo. Necesita: T2, T16. Cumple:
+  «con otro secreto no coincide». (hecha por FA, 2026-12-28)
+- [x] T17 El correo del código, con sus textos en el catálogo. Necesita: T2, T16. Cumple:
   RF-TAL-55, RNF-USA-01, EX-02.
   Hecho cuando: pasan «sin nombres ni enlaces», «el asunto no lleva el código» y «una sola
-  imagen, igual para todos».
-- [ ] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
+  imagen, igual para todos». (hecha por FA, 2026-12-28)
+- [x] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
   RF-TAL-55, EX-04.
   Hecho cuando: pasan incompleto, tope con cuánto esperar, no salió, dos toques un correo,
-  apagado, y «al volver dice el correo y la espera».
-- [ ] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
+  apagado, y «al volver dice el correo y la espera». (hecha por FA, 2026-12-28)
+- [x] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: pasan «la cuenta de Google es la misma», los errores con cuántos quedan, el 403
   de quien no está invitado y el de la cuenta suspendida, cada uno con su texto, y «si
-  se corta al crear la sesión, el código sigue sirviendo».
-- [ ] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
+  se corta al crear la sesión, el código sigue sirviendo». (hecha por FA, 2026-12-28)
+- [x] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
   RF-TAL-01.
   Hecho cuando: pasan «nace solo la cuenta, con ese nombre», «si la invitación venció mientras
-  tanto, no nace nada» y «pasado el tiempo pide otro código».
-- [ ] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
+  tanto, no nace nada» y «pasado el tiempo pide otro código». (hecha por FA, 2026-12-28)
+- [x] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
   código. Necesita: T5, T20. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan Gmail, una organización, un correo que Google no asegura y un segundo
-  Google.
-- [ ] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
+  Google. (hecha por FA, 2026-12-28)
+- [x] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
   RF-TAL-18.
-  Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403».
-- [ ] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
+  Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403». (hecha por FA, 2026-12-28)
+- [x] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
   Hecho cuando: la respuesta y la mediana de 30 pedidos son iguales con cuenta, sin cuenta y
-  sin invitación.
+  sin invitación. (hecha por FA, 2026-12-28)
 - [ ] T24 El trabajo diario `limpiar_codigos`. Espera a la T25 de `../r44-el-equipo-se-invita/`,
   que deja que un trabajo no sea de `empleo`; si no llegó, la hace antes en un commit que solo
   ordena. Necesita: T12. Cumple: RF-TAL-55.
   Hecho cuando: corre en su vuelta y el ensayo cuenta una tarea más.
-- [ ] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
+- [x] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
   salen. Necesita: T18. Cumple: RF-TAL-55.
-  Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale».
-- [ ] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
-  Hecho cuando: con Resend lento, el motor responde dentro de su tiempo.
-- [ ] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
+  Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale». (hecha por FA, 2026-12-28)
+- [x] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
+  Hecho cuando: con Resend lento, el motor responde dentro de su tiempo. (hecha por FA, 2026-12-28)
+- [x] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
   T18. Cumple: RNF-PRI-03, RNF-PRI-06.
-  Hecho cuando: las pruebas de la lista y del inventario pasan.
+  Hecho cuando: las pruebas de la lista y del inventario pasan. (hecha por FA, 2026-12-28)
 - [ ] T28 La revisión adversaria del servidor y `arquitectura/modulos/identidad.md`. Necesita:
   T21, T22, T23, T24, T25, T26, T27. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: no queda un hallazgo sin su prueba y la página dice cómo se entra con un

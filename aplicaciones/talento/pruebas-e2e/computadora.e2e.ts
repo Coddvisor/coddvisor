@@ -111,7 +111,9 @@ test("RF-TAL-10: la dirección de antes lleva a la ficha de su aviso, pidiéndol
   const { id } = e.postulaciones.enviada;
   await page.goto(`/postulaciones/${id}`);
   await expect(page).toHaveURL(`${ORIGEN}${fichaDe(id)}`);
-  await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: e.postulaciones.enviada.persona.name }),
+  ).toBeVisible();
   expect(leidas).toHaveLength(1);
 });
 
@@ -124,11 +126,14 @@ test("RF-TAL-10: en el teléfono, entrar directo a una ficha no pide la lista; s
     if (p.url().includes(`/negocio/avisos/${e.aviso}/postulaciones`)) listas.push(p.url());
   });
   await page.goto(fichaDe(e.postulaciones.enviada.id));
-  await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: e.postulaciones.enviada.persona.name }),
+  ).toBeVisible();
   expect(listas).toEqual([]);
   await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
   await expect(enlaces(page)).toHaveCount(4);
-  expect(listas).toHaveLength(1);
+  // Una vez: las de cada etapa con cuántas son, y las de todas juntas.
+  expect(listas.map((u) => new URL(u).search).sort()).toEqual(["", "?por=etapa"]);
 });
 
 test("RF-TAL-10: en el teléfono la ficha va en un panel, y Escape en su confirmación no lo cierra", async ({
@@ -161,7 +166,10 @@ test("RF-TAL-10: cada fila dice la opción a la que postuló, por su identificad
   // Todas postularon a la primera (S/ 1,300.00). Aquí una pasa a la segunda y otra a una que ya no está.
   await page.route(`**/negocio/avisos/${e.aviso}/postulaciones*`, async (r) => {
     const resp = await r.fetch();
-    const datos = (await resp.json()) as PostulacionesDelAviso;
+    const cuerpo = await resp.json();
+    // Las de cada etapa llegan aparte y van como están: aquí se mira la lista con todas.
+    if ("etapas" in cuerpo) return r.fulfill({ response: resp, json: cuerpo });
+    const datos = cuerpo as PostulacionesDelAviso;
     const publica = await page.request.get(`/api/talento/publico/avisos/${e.aviso}`);
     const { opciones } = (await publica.json()) as { opciones: { id: string }[] };
     const [una, otra] = datos.postulaciones;
@@ -223,7 +231,9 @@ test("RF-TAL-10: girar la tableta con una ficha abierta no la vuelve a leer", as
   });
   await page.setViewportSize(TABLETA_PARADA);
   await page.goto(fichaDe(e.postulaciones.enviada.id));
-  await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: e.postulaciones.enviada.persona.name }),
+  ).toBeVisible();
   expect(leidas).toHaveLength(1);
   await page.setViewportSize(TABLETA_ECHADA);
   // La lista, que no se había pedido, llega; la ficha no se pide otra vez.

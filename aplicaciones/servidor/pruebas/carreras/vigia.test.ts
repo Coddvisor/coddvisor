@@ -1,13 +1,20 @@
 // R9, T31 (RF-TAL-04, RF-TAL-20): la vigía de cada día, sobre la imagen de
 // Supabase y con el rol de los trabajos. Dice qué está mal, solo en palabras y
 // números: su registro es público.
+import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { baseDelPadronEnPostgres, cargarPadron } from "../../src/cargar-padron.ts";
 import { baseDeTrabajos } from "../../src/trabajos.ts";
-import { revisarConLaVigia, TAMANO_MAXIMO_DE_LA_BASE } from "../../src/vigia.ts";
+import {
+  contarLosCodigos,
+  loMaloDeLosCodigos,
+  loQueDiceDeLosCodigos,
+  revisarConLaVigia,
+  TAMANO_MAXIMO_DE_LA_BASE,
+} from "../../src/vigia.ts";
 import { entornoDePrueba } from "../apoyo.ts";
 import { CONOCIDO, haceDias, zipDe } from "../padron-apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
@@ -101,5 +108,40 @@ describe("la vigía de cada día", () => {
   it("la base que pasa del tope, lo dice", async () => {
     const [aviso] = await revisar(1);
     expect(aviso).toMatch(/^La base pesa \d+ MB y el tope es 0 MB\.$/);
+  });
+});
+
+describe("la vigía cuenta los códigos para entrar", () => {
+  const huella = (algo: string) => createHash("sha256").update(algo).digest("hex");
+  /** Un código pedido como lo pide el servidor, y si su correo salió. */
+  async function codigo(salio: boolean | null): Promise<string> {
+    const id = crypto.randomUUID();
+    const correo = `rosa-${id}@example.com`;
+    await b.dueno`select identidad.pedir_codigo(${crypto.randomUUID()}, ${id}, 'entrar', ${correo}, ${huella(id)}, ${huella(`${id}|1`)}, null)`;
+    if (salio !== null) await b.dueno`select identidad.anotar_envio_del_codigo(${id}, ${salio})`;
+    return id;
+  }
+  const contar = () => contarLosCodigos(baseDeTrabajos(trabajos));
+
+  it("RF-TAL-55: sin pedidos no avisa; avisa cuando ninguno sale, y calla en cuanto sale uno", async () => {
+    expect(await contar()).toEqual({ pedidos: 0, salieron: 0, acertados: 0, vencidos: 0 });
+    expect(loMaloDeLosCodigos(await contar())).toEqual([]);
+    await codigo(false);
+    await codigo(null);
+    expect(loMaloDeLosCodigos(await contar())).toEqual([
+      "Se pidieron 2 códigos para entrar en 24 horas y no salió ninguno: revise la cuenta de correo de los códigos.",
+    ]);
+    const id = await codigo(true);
+    expect(loMaloDeLosCodigos(await contar())).toEqual([]);
+    await b.dueno`select identidad.comprobar_codigo(${id}, ${crypto.randomUUID()}, 'entrar', ${huella(`${id}|1`)})`;
+    expect(await contar()).toEqual({ pedidos: 3, salieron: 1, acertados: 1, vencidos: 0 });
+  });
+
+  it("RF-TAL-55: no dice de quién: solo palabras y cuentas", async () => {
+    const dice = loQueDiceDeLosCodigos(await contar());
+    expect(dice).toBe(
+      "Códigos para entrar en 24 horas: 3 pedidos, 1 enviados, 1 acertados y 0 vencidos.",
+    );
+    expect(dice).not.toMatch(/@|[0-9a-f]{12}/);
   });
 });

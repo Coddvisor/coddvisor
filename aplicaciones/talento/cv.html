@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- El CV a toques (RF-TAL-29, R17): una página aparte. No carga el resto de Talento, ni las demás cargan lo suyo (RF-TAL-27). -->
+<!-- biome-ignore lint/a11y/useValidLang: el idioma lo pone vite.config.ts desde el catálogo de textos al construir. -->
+<html lang="%IDIOMA%" data-producto="talento" data-tema="claro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <!-- antes de pintar -->
+    <link rel="icon" href="../../marca/logo/favicon.svg" type="image/svg+xml" />
+    <title>%NOMBRE_DEL_CV%</title>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <script type="module" src="/src/cv/main.tsx"></script>
+  </body>
+</html>

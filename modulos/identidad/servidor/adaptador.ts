@@ -22,6 +22,7 @@
 // Sale del ensayo de Better Auth 1.7.29 (identidad.md, «Entrar»).
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
+import type { SQL } from "drizzle-orm";
 
 type Where = { field: string; value: unknown; operator?: string; connector?: "AND" | "OR" };
 type Fila = Record<string, unknown> | null | undefined;
@@ -87,8 +88,23 @@ function devolverClaro<T extends Fila>(model: string, fila: T, claros: Map<strin
 /** Toma un candado por la clave hasta el final de la transacción. */
 export type Bloquear = (clave: string) => Promise<void>;
 
-/** Cómo abrir una transacción con un adaptador sobre ella y su candado. */
-export type Transaccion = <T>(cb: (trx: Adaptador, bloquear: Bloquear) => Promise<T>) => Promise<T>;
+/** Una consulta en la misma transacción, para llamar a una puerta de la base. */
+export type Consultar = <F>(consulta: SQL) => Promise<F[]>;
+
+/** Cómo abrir una transacción con un adaptador sobre ella, su candado y sus consultas. */
+export type Transaccion = <T>(
+  cb: (trx: Adaptador, bloquear: Bloquear, consultar: Consultar) => Promise<T>,
+) => Promise<T>;
+
+/** Las consultas de cada adaptador que vive en una transacción. */
+const consultas = new WeakMap<object, Consultar>();
+
+/** Cómo consultar en la transacción de ese adaptador. Fuera de una, es un error de quien programa. */
+export function consultarEn(adaptador: object): Consultar {
+  const consultar = consultas.get(adaptador);
+  if (!consultar) throw new Error("identidad: ese adaptador no está en una transacción");
+  return consultar;
+}
 
 /**
  * Envuelve el adaptador. Con transaccion, cada transacción sabe tomar un
@@ -110,7 +126,12 @@ export function envolver(
   return {
     ...base,
     async transaction(cb: (trx: Adaptador) => Promise<unknown>) {
-      if (transaccion) return transaccion((trx, b) => cb(envolver(trx, undefined, b, sistema)));
+      if (transaccion)
+        return transaccion((trx, b, consultar) => {
+          const adaptador = envolver(trx, undefined, b, sistema);
+          consultas.set(adaptador, consultar);
+          return cb(adaptador);
+        });
       return base.transaction((trx: Adaptador) => cb(envolver(trx, undefined, undefined, sistema)));
     },
     async create(args: { model: string; data: Record<string, unknown> }) {

@@ -41,6 +41,21 @@ function Icono({
   );
 }
 
+/** Lo que llegó y espera respuesta, como los postulantes. Lucide: inbox. */
+export function IconoBandeja({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="bandeja"
+      clase={clase}
+      trazos={[
+        "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z",
+      ]}
+    >
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+    </Icono>
+  );
+}
+
 /** Entrar. Lucide: log-in. */
 export function IconoEntrar({ clase }: { clase?: string | undefined }) {
   return (
@@ -205,6 +220,21 @@ export function IconoUsuario({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="usuario" clase={clase} trazos={["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"]}>
       <circle cx="12" cy="7" r="4" />
+    </Icono>
+  );
+}
+
+/** La cuenta y sus ajustes. Lucide: settings. */
+export function IconoAjustes({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="ajustes"
+      clase={clase}
+      trazos={[
+        "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
+      ]}
+    >
+      <circle cx="12" cy="12" r="3" />
     </Icono>
   );
 }
@@ -393,5 +423,47 @@ export function IconoCandado({ clase }: { clase?: string | undefined }) {
     <Icono nombre="candado" clase={clase} trazos={["M7 11V7a5 5 0 0 1 10 0v4"]}>
       <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
     </Icono>
+  );
+}
+
+/** Corregir algo ya escrito. Lucide: pencil. */
+export function IconoCorregir({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="corregir"
+      clase={clase}
+      trazos={[
+        "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+        "m15 5 4 4",
+      ]}
+    />
+  );
+}
+
+/** Quitar algo que se escribió, como un trabajo del CV. Lucide: trash-2. */
+export function IconoBasura({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="basura"
+      clase={clase}
+      trazos={[
+        "M10 11v6",
+        "M14 11v6",
+        "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+        "M3 6h18",
+        "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+      ]}
+    />
+  );
+}
+
+/** Bajar un archivo. Lucide: download. */
+export function IconoBajar({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="bajar"
+      clase={clase}
+      trazos={["M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5"]}
+    />
   );
 }

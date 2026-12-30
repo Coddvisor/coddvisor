@@ -32,7 +32,7 @@ aquí se suma a eso; no lo reemplaza.
 | La web | `aplicaciones/talento/` |
 | El módulo: avisos, postulaciones y la cola del equipo | `modulos/empleo/`, explicado en `../modulos/empleo.md` |
 | Las rutas del servidor | `aplicaciones/servidor/src/talento.ts` |
-| Los textos | `paquetes/textos/catalogo/es-PE/talento.json` |
+| Los textos | `paquetes/textos/catalogo/es-PE/talento.json`, y los del CV a toques (`/cv`), en `talento-cv.json` |
 | Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones-talento-comunidad/`, que llegan solo a la base de Talento (cambio del 20-dic-2026; antes, `paquetes/base/migraciones/`, que ya no recibe ninguna) |
 | El diseño aprobado | `prototipos/talento-rediseno/` |
 | La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). Publica solo si «Cimientos del monorepo» de esa versión terminó en verde: tarda unos 15 minutos más que antes, y más si se unen muchas solicitudes seguidas (cambio del 22-dic-2026). La maqueta de `prototipos/talento/` ya no se publica |
