@@ -33,8 +33,11 @@ const NO_SE_LEE = [
   'turbo.json',
 ];
 
-/** Lo que sí se lee de esas carpetas: las bases, los textos de Talento y los colores. */
-const SI_SE_LEE = ['paquetes/base/', 'paquetes/textos/', 'paquetes/tokens/'];
+/**
+ * Lo que sí se lee de esas carpetas: las bases, los textos de Talento, los colores y las tarjetas del CV, que la maqueta
+ * repite (RF-TAL-29).
+ */
+const SI_SE_LEE = ['paquetes/base/', 'paquetes/paises/pe/cv.json', 'paquetes/textos/', 'paquetes/tokens/'];
 
 /** Las busca en todo el repositorio desplegar/pruebas/talento.test.mjs. */
 const DE_WRANGLER = /(^|\/)wrangler\b[^/]*\.(jsonc?|toml)$/;

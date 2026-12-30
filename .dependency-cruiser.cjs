@@ -101,6 +101,33 @@ module.exports = {
       to: { path: "^paquetes/textos/", pathNot: "^paquetes/textos/(web|pruebas)\\.ts$" },
     },
     {
+      name: "cv-entra-a-la-web-de-talento",
+      comment:
+        "El CV a toques es una página aparte (RF-TAL-29, RF-TAL-27): no baja los textos de la web de Talento, ni su enrutador, sus rutas, sus piezas o su cliente. De la web usa solo lo suelto que no los trae: la apariencia, el contador y dónde queda su CV guardado.",
+      severity: "error",
+      from: { path: "^aplicaciones/talento/src/cv/", pathNot: "\\.test\\.[cm]?[jt]sx?$" },
+      to: {
+        path: ["^paquetes/textos/", "^aplicaciones/talento/src/"],
+        pathNot: [
+          "^paquetes/textos/cv\\.ts$",
+          "^aplicaciones/talento/src/cv/",
+          "^aplicaciones/talento/src/(apariencia|contador|cv-guardado)\\.ts$",
+          "^aplicaciones/talento/src/estilos\\.css$",
+        ],
+      },
+    },
+    {
+      name: "la-web-de-talento-entra-al-cv",
+      comment:
+        "Ninguna otra página de Talento baja algo del CV a toques (RF-TAL-27, RF-TAL-29): ni su código ni sus textos. Mi cuenta solo pregunta si hay uno guardado, con src/cv-guardado.ts.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/talento/src/",
+        pathNot: ["^aplicaciones/talento/src/cv/", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: ["^aplicaciones/talento/src/cv/", "^paquetes/textos/cv\\.ts$"] },
+    },
+    {
       name: "web-arma-su-propio-cliente",
       comment:
         "En la web del sistema solo src/cliente.ts arma un cliente: dice en qué persona y en qué negocio está la pestaña (RNF-SEG-01). Mira el archivo al que se llega, no cómo se escribió el import; pedir-en-la-web.grit lo avisa además al escribir.",
