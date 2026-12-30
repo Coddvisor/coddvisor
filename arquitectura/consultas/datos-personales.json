@@ -686,7 +686,7 @@
         "coddvisor-talento-comunidad"
       ],
       "de_quien": "De la persona que postuló: lo que envió (nombre, distrito, oficios, experiencia y presentación; y, si aceptó un texto que lo dice, sus estudios, su experiencia, dónde trabajó, cuándo y dónde puede trabajar y lo que sabe hacer; RF-TAL-53). Nunca el correo, el celular ni la fecha de nacimiento.",
-      "para": "Que el negocio vea la postulación como se envió.",
+      "para": "Que el negocio vea la postulación como se envió. De lo que ya abrió, su nombre sale también en la lista de quienes postulan (R41) y, solo la primera palabra, en su Inicio, si tiene la próxima entrevista (R51).",
       "plazo": {
         "politica": "talento.dias_para_anonimizar_postulacion",
         "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."

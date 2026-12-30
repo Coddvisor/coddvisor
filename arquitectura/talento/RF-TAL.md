@@ -3434,7 +3434,8 @@ qué año trabaja, cuántas personas trabajan ahí (en rangos) y una frase que
 cuenta cómo es. Solo el nombre es obligatorio. En «Mi negocio», quien
 administra todo el negocio la llena y la corrige, y ve al lado, mientras
 escribe, lo mismo que verá quien busca trabajo. Los demás integrantes la ven
-sin cambiarla. La misma pantalla dice su RUC, si está activo y habido, y sus
+sin cambiarla. (Cambio del 30-dic-2026, R58: junto a la ficha sale cómo responde el
+negocio, RF-TAL-65, que nadie escribe.) La misma pantalla dice su RUC, si está activo y habido, y sus
 locales. El RUC de una persona lleva su DNI: lo ve solo quien administra todo el
 negocio. La página de cada aviso muestra la ficha; la lista de avisos sigue sin
 decir qué negocio está detrás (RF-TAL-07). Lo que el negocio no llenó no se
@@ -3753,7 +3754,8 @@ Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las pers
 que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
 los próximos siete días cuya hora no ha pasado, con el día, la hora y el primer nombre
 de la más cercana. El nombre sale solo si el negocio ya abrió esa postulación y no es
-de quien mira (RF-TAL-10). Dice también cuántas personas postularon en total.
+de quien mira (RF-TAL-10). Quien revisa postulantes en todos los locales ve una cuarta,
+cómo responde el negocio (RF-TAL-65). (Cambio del 30-dic-2026, R58: antes, solo tres.) Dice también cuántas personas postularon en total.
 
 «Por resolver» lista, en este orden: los avisos pausados o no publicados, quienes
 esperan su primera respuesta, quienes le escribieron y los avisos por vencer. Muestra
@@ -4150,3 +4152,77 @@ permiso lo entrega el abogado antes de abrir al público.
 
 (Escrito el 30-dic-2026 con R57, desde la maqueta de `prototipos/talento/`. Lo de quien
 contrató se suma cuando R54 esté en `main`.)
+
+## RF-TAL-65 Cómo responde el negocio
+
+Ola: 5
+
+**La regla.** Talento calcula, de cada negocio, qué parte de quienes postularon recibió
+su primera respuesta (RF-TAL-12) dentro de los días de RF-TAL-15 y en cuántos días en
+promedio. Sale solo de fechas guardadas: nadie la escribe, la compra ni la corrige.
+
+Una postulación entra a la cuenta cuando se cumplen sus días, con respuesta o sin ella.
+Cuenta como sin respuesta la que se respondió después y la que terminó con el aviso
+cerrado o vencido. No cuentan la que la persona retiró, o cuyo negocio bloqueó, sin
+respuesta; ni la que el negocio no pudo responder porque el equipo retiró el aviso; las
+dos, solo si pasó antes de cumplirse sus días y antes de que el aviso terminara. Tampoco
+la olvidada ni la de un integrante del negocio. Retirarse y bloquear pesan igual: por la
+cifra no se sabe cuál fue.
+
+Hay cifra solo desde un mínimo de personas distintas en la ventana reciente, medida por
+el día en que se cumplen sus días; si no llega, se mira la ventana larga. El porcentaje
+es sobre postulaciones. El porcentaje se redondea hacia abajo y los días, al
+entero más cercano, desde 1. Se calcula una vez al día y es la misma en todas partes.
+
+La página de cada aviso la dice, alta o baja, con la etiqueta «Responde rápido» si la
+gana. Si el RUC es de una persona, lo público dice solo la etiqueta (RF-TAL-04). Sin el
+mínimo no dice nada; el porqué lo lee solo el negocio, en Mi negocio. En Inicio la ve
+quien revisa postulantes en todos los locales; si el RUC es de una persona, solo quien
+administra el negocio. No ordena, filtra ni esconde personas ni
+avisos (RF-TAL-21), y la lista de avisos no la lleva (RF-TAL-07).
+
+**De fábrica.** Datos con fecha y por país que cambia un administrador del repositorio:
+el mínimo (5 personas), las ventanas (90 y 365 días) y desde dónde es «Responde rápido»
+(80% o más, en 3 días o menos). Ningún plan los cambia.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con RUC de empresa y 15 postulaciones con sus días cumplidos, 14
+  respondidas a los 2 días, entonces su aviso dice que responde al 93% en 2 días y
+  «Responde rápido».
+- Dado 40 postulaciones recientes y 5 ya respondidas, cuando todavía no se cumplen sus
+  días, entonces ninguna cuenta.
+- Dado 5 respondidas y 35 que terminaron con el aviso cerrado, cuando se cumplen sus
+  días, entonces dice 12%.
+- Dado una respuesta un minuto antes de cumplirse los días, entonces cuenta como
+  respondida; un minuto después, como sin respuesta.
+- Dado un negocio que respondió Me interesa y después Esta vez no, entonces vale la
+  fecha de la primera.
+- Dado una postulación sin respuesta retirada, o de quien bloqueó al negocio, antes de
+  cumplirse sus días, entonces no cuenta; retirada después de cumplirse, o ya
+  respondida, sí.
+- Dado un aviso cerrado sin responder, cuando después una persona se retira y otra
+  bloquea al negocio, entonces las dos cuentan como sin respuesta.
+- Dado un aviso pausado por el RUC y una respuesta a tiempo, entonces cuenta.
+- Dado una persona olvidada, un integrante del negocio o un aviso retirado por el equipo
+  antes de cumplirse los días de una sin respuesta, entonces no cuenta.
+- Dado 4 personas distintas, aunque sumen 9 postulaciones, entonces no hay cifra; con 5,
+  sí.
+- Dado menos del mínimo en la ventana reciente y suficientes en la larga, entonces usa la
+  larga.
+- Dado que nadie recibió respuesta, entonces dice 0%, sin días.
+- Dado 80% en 3 días, entonces lleva «Responde rápido»; con 79%, o con 4 días, no.
+- Dado un RUC de persona, o que todavía no se sabe de quién es, entonces ninguna respuesta
+  pública trae el porcentaje, los días ni cuántas personas.
+- Dado un encargado de un solo local, entonces no recibe la cifra de Inicio; con RUC de
+  persona, tampoco quien no administra el negocio.
+- Dado un negocio que deja de llegar al mínimo, entonces su cifra deja de salir.
+- Dado el trabajo corrido dos veces, o dos a la vez, entonces la cifra queda igual y una
+  sola vez.
+- Dado que cambia un valor de fábrica desde una fecha, entonces la cifra de antes de esa
+  fecha no cambia sola y la del día siguiente usa el nuevo.
+- Dado la lista pública y la lista de postulantes, entonces responden igual que antes, en
+  el mismo orden.
+
+(Escrito el 30-dic-2026 con R58, desde la maqueta de `prototipos/talento/`. Lo que dice
+quien trabajó en un negocio es otra entrega, con su propio requerimiento.)
