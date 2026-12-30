@@ -89,7 +89,7 @@ export async function otraPagina(browser: Browser): Promise<Page> {
 }
 
 /** Un día que todavía no pasó y queda dentro del plazo, como AAAA-MM-DD en la hora del local. */
-function enDias(dias: number): string {
+export function enDias(dias: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(
     new Date(Date.now() + dias * 86_400_000),
   );

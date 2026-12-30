@@ -8,6 +8,9 @@
 //
 // Con `forma="tarjetas"` (R41) cada fila es su propia tarjeta, con todo en una columna: las de un Tablero.
 //
+// Con `forma="noticias"` (RF-TAL-63) son las filas de una campana: lo que pasó, con su día a la derecha, y lo que
+// falta hacer, con una flecha.
+//
 // Con `forma="accesos"` (R36) es la lista de lo que hay en otras pantallas, como Mi perfil: va dentro de
 // una tarjeta, sin caja propia, y cada fila lleva su ícono y una flecha.
 import { listaDeFilas } from "@coddvisor/ui-recetas";
@@ -42,52 +45,69 @@ export interface FilaDeAcceso extends Pick<FilaDeLista, "id" | "titulo" | "detal
   readonly icono: ReactElement;
 }
 
+/** Algo que pasó o que falta hacer: se toca entera. Con `cuando`, dice su día; sin él, lleva la flecha. */
+export interface FilaDeNoticia extends Pick<FilaDeLista, "id" | "titulo" | "detalles" | "alTocar"> {
+  readonly href: string;
+  /** Cuándo pasó, ya escrito, y su instante para quien lo lee con un programa. */
+  readonly cuando?: { readonly texto: string; readonly instante: string };
+}
+
 export type PropsDeListaDeFilas = {
   /** Cómo se anuncia la lista: el mismo texto que la nombra en la pantalla. */
   readonly nombre: string;
 } & (
   | { readonly forma?: "caja" | "tarjetas"; readonly filas: readonly FilaDeLista[] }
   | { readonly forma: "accesos"; readonly filas: readonly FilaDeAcceso[] }
+  | { readonly forma: "noticias"; readonly filas: readonly FilaDeNoticia[] }
 );
 
 export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
   const s = listaDeFilas({ forma });
   return (
     <ul aria-label={nombre} className={s.raiz()}>
-      {filas.map((f: FilaDeLista & { readonly icono?: ReactElement }) => (
-        <li key={f.id} className={s.fila()}>
-          {f.icono ? <span className={s.icono()}>{f.icono}</span> : null}
-          <div className={s.cuerpo()}>
-            <span className={s.titulo()}>
-              {f.href ? (
-                <EnlaceDeLaPagina
-                  href={f.href}
-                  className={s.enlace()}
-                  aria-current={f.elegida ? "true" : undefined}
-                  onClick={f.alTocar}
-                >
-                  {f.titulo}
-                </EnlaceDeLaPagina>
-              ) : (
-                f.titulo
-              )}
-            </span>
-            {(f.detalles ?? []).map((d, i) => (
-              <span key={i} className={s.detalle()}>
-                {d}
+      {filas.map(
+        (f: FilaDeLista & Pick<FilaDeNoticia, "cuando"> & { readonly icono?: ReactElement }) => (
+          <li key={f.id} className={s.fila()}>
+            {f.icono ? <span className={s.icono()}>{f.icono}</span> : null}
+            <div className={s.cuerpo()}>
+              <span className={s.titulo()}>
+                {f.href ? (
+                  <EnlaceDeLaPagina
+                    href={f.href}
+                    className={s.enlace()}
+                    aria-current={f.elegida ? "true" : undefined}
+                    onClick={f.alTocar}
+                  >
+                    {f.titulo}
+                  </EnlaceDeLaPagina>
+                ) : (
+                  f.titulo
+                )}
               </span>
-            ))}
-          </div>
-          {f.estado || f.accion ? (
-            <div className={s.pie()}>
-              {f.estado ? <div className={s.estado()}>{f.estado}</div> : null}
-              {f.accion}
+              {(f.detalles ?? []).map((d, i) => (
+                <span key={i} className={s.detalle()}>
+                  {d}
+                </span>
+              ))}
             </div>
-          ) : null}
-          {f.nota ? <p className={s.nota()}>{f.nota}</p> : null}
-          {forma === "accesos" ? <IconoIr clase={s.flecha()} /> : null}
-        </li>
-      ))}
+            {f.estado || f.accion ? (
+              <div className={s.pie()}>
+                {f.estado ? <div className={s.estado()}>{f.estado}</div> : null}
+                {f.accion}
+              </div>
+            ) : null}
+            {f.nota ? <p className={s.nota()}>{f.nota}</p> : null}
+            {f.cuando ? (
+              <time dateTime={f.cuando.instante} className={s.cuando()}>
+                {f.cuando.texto}
+              </time>
+            ) : null}
+            {forma === "accesos" || (forma === "noticias" && !f.cuando) ? (
+              <IconoIr clase={s.flecha()} />
+            ) : null}
+          </li>
+        ),
+      )}
     </ul>
   );
 }
