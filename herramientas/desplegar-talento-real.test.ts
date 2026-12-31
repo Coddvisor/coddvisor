@@ -269,6 +269,36 @@ describe("publica la versión que se eligió, y solo esa", () => {
     }
   });
 
+  // GitHub no deja repetir solo este trabajo (repetir una corrida no publica): sin
+  // reintento, un tropiezo dejaría escrito «no salió bien» de una que sí salió.
+  it("anotar cómo terminó se reintenta, y si no sale lo dice", () => {
+    const con = (fallas: number) =>
+      spawnSync(
+        "bash",
+        [
+          "-c",
+          `C="$(mktemp)"; trap 'rm -f "$C"' EXIT; sleep() { :; }; gh() { echo x >> "$C"; [ "$(wc -l < "$C")" -gt ${fallas} ]; }\n${cerrar.split(/\n {8}run: \|\n/).at(-1) ?? ""}`,
+        ],
+        {
+          encoding: "utf8",
+          env: {
+            PATH: process.env.PATH,
+            GITHUB_REPOSITORY: "Coddvisor/coddvisor",
+            RESULTADO: "success",
+            ANOTACION: "7",
+          },
+        },
+      );
+    assert.strictEqual(con(2).status, 0);
+    const nunca = con(99);
+    assert.strictEqual(nunca.status, 1);
+    assert.match(nunca.stdout, /::error::No se pudo anotar.*«success»/);
+  });
+
+  it("ningún aviso manda a repetir la corrida", () => {
+    assert.notMatch(flujo, /[Vv]uelva a correr/);
+  });
+
   it("«Cimientos del monorepo» corre en cada unión a main, sin filtrar por rutas, y una vez al día", () => {
     const cimientos = readFileSync(join(raiz, ".github/workflows/cimientos.yml"), "utf8");
     assert.match(cimientos, /^name: Cimientos del monorepo$/m);
@@ -824,7 +854,10 @@ describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => 
     const { estado, dicho } = publicarWorker(99);
     assert.strictEqual(estado, 1);
     assert.strictEqual(dicho.match(/se intenta otra vez/g)?.length, 2);
-    assert.match(dicho, /::error::.*Worker.*403.*[Vv]uelva a correr este flujo/);
+    assert.match(
+      dicho,
+      /::error::.*Worker.*403.*Lance una corrida nueva: .*Run workflow, rama main/,
+    );
   });
 
   it("RNF-SEG-01: si trabajos no se despliega ni reintentando, termina en rojo diciendo que el secreto no cambió", () => {
@@ -839,7 +872,10 @@ describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => 
     const { estado, dicho } = correr(pasos[talento] ?? "", 99);
     assert.strictEqual(estado, 1);
     assert.match(dicho, /::error::.*sigue atendiendo con la versión anterior/);
-    assert.match(dicho, /cambiado TALENTO_REPARTIDOR_SECRETO.*403.*[Vv]uelva a correr este flujo/);
+    assert.match(
+      dicho,
+      /cambiado TALENTO_REPARTIDOR_SECRETO.*403.*Lance una corrida nueva: .*Run workflow, rama main/,
+    );
   });
 });
 

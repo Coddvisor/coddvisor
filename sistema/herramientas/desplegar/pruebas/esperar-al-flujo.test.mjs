@@ -197,12 +197,12 @@ describe('el flujo del repartidor espera al servicio', () => {
 // no publica (revisión de concurrencia del 17-dic-2026).
 describe('esperar a todas las corridas del otro flujo en main («todas»)', () => {
   const TODAS = { ...BASE, archivo: 'migraciones-talento.yml', esteFlujo: 'Desplegar Talento real', todas: true };
-  const migracion = (status, conclusion, numero, extra = {}) => corrida(status, conclusion, { name: 'Migraciones de Talento', run_number: numero, head_sha: 'b'.repeat(40), ...extra });
+  const migracion = (status, conclusion, numero, extra = {}) => corrida(status, conclusion, { name: 'Migraciones de Talento', run_number: numero, head_sha: 'b'.repeat(40), event: 'push', head_branch: 'main', head_repository: { full_name: 'Coddvisor/coddvisor' }, ...extra });
 
   test('pide las corridas de main, de cualquier versión', async () => {
     const g = github([[]]);
     await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
-    assert.equal(g.pedidos[0], '/repos/Coddvisor/coddvisor/actions/workflows/migraciones-talento.yml/runs?branch=main&per_page=20');
+    assert.equal(g.pedidos[0], '/repos/Coddvisor/coddvisor/actions/workflows/migraciones-talento.yml/runs?branch=main&per_page=100');
   });
 
   test('si nunca corrió en main, sigue sin esperar', async () => {
@@ -242,6 +242,40 @@ describe('esperar a todas las corridas del otro flujo en main («todas»)', () =
     const g = github([[migracion('completed', 'success', 9), migracion('completed', 'failure', 8)]]);
     const r = await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
     assert.equal(r.sigue, true);
+  });
+
+  // La rama de la copia de otra persona también puede llamarse main, y en una
+  // solicitud corre solo el ensayo, que no toca la base real (revisión
+  // adversaria del 31-dic-2026).
+  const AJENAS = [{ event: 'pull_request' }, { head_repository: { full_name: 'alguien/coddvisor' } }, { head_repository: null }, { head_branch: 'otra' }];
+
+  test('RNF-SEG-02: la corrida de una solicitud o de otra copia no tapa una migración que falló', async () => {
+    for (const ajena of AJENAS) {
+      const g = github([[migracion('completed', 'success', 10, ajena), migracion('completed', 'failure', 9)]]);
+      await assert.rejects(esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }), /#9, la última de main/, JSON.stringify(ajena));
+    }
+  });
+
+  test('RNF-SEG-02: ni frena la publicación, falle o espere una aprobación', async () => {
+    for (const ajena of AJENAS) {
+      for (const [status, conclusion] of [['completed', 'failure'], ['completed', 'action_required'], ['queued', null]]) {
+        const t = tiempo();
+        const g = github([[migracion(status, conclusion, 10, ajena), migracion('completed', 'success', 9)]]);
+        const r = await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...t, avisar: sinAvisos });
+        assert.equal(r.sigue, true);
+        assert.equal(t.siestas.length, 0);
+      }
+    }
+  });
+
+  test('RNF-SEG-02: si todas las que da GitHub son ajenas, no se sabe cómo está la base: no publica', async () => {
+    const g = github([[migracion('completed', 'success', 10, AJENAS[0])]]);
+    await assert.rejects(esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }), /ninguna es de una unión a main/);
+  });
+
+  test('una migración lanzada a mano en main también cuenta', async () => {
+    const g = github([[migracion('completed', 'success', 10, { event: 'workflow_dispatch' }), migracion('completed', 'failure', 9)]]);
+    assert.equal((await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos })).sigue, true);
   });
 });
 

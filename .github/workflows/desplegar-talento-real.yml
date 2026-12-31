@@ -337,7 +337,7 @@ jobs:
             echo "Intento $intento: la función trabajos no se desplegó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::La función trabajos no se pudo desplegar ni reintentando. El secreto no cambió en esta corrida: /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403. Vuelva a correr este flujo más tarde."
+          echo "::error::La función trabajos no se pudo desplegar ni reintentando. El secreto no cambió en esta corrida: /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403. Lance una corrida nueva más tarde: Actions → Desplegar Talento real → Run workflow, rama main."
           exit 1
       # El secreto que comparten la función y el Worker es el del entorno: el mismo
       # en cada corrida. Va primero a la función y queda en un archivo para el
@@ -388,7 +388,7 @@ jobs:
             echo "Intento $intento: la función talento no se desplegó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::La función talento no se pudo desplegar ni reintentando. /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Vuelva a correr este flujo (pestaña Actions, desde main); si vuelve a fallar aquí, no es un tropiezo: revise el registro de este paso y avise."
+          echo "::error::La función talento no se pudo desplegar ni reintentando. /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Lance una corrida nueva: Actions → Desplegar Talento real → Run workflow, rama main; si vuelve a fallar aquí, no es un tropiezo: revise el registro de este paso y avise."
           exit 1
       # El único paso que ve el token de Cloudflare, y no ve el de Supabase.
       - name: Publicar el Worker coddvisor-talento
@@ -407,7 +407,7 @@ jobs:
             echo "Intento $intento: el Worker no se publicó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::El Worker no se pudo publicar ni reintentando: sigue la versión anterior. /api atiende, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Vuelva a correr este flujo (pestaña Actions, desde main)."
+          echo "::error::El Worker no se pudo publicar ni reintentando: sigue la versión anterior. /api atiende, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Lance una corrida nueva: Actions → Desplegar Talento real → Run workflow, rama main."
           exit 1
       # Como cualquiera desde afuera, sin ningún secreto. Espera y reintenta,
       # porque la publicación tarda en llegar a todo Cloudflare. Si no responde
@@ -471,5 +471,13 @@ jobs:
           set -euo pipefail
           estado=failure
           [ "$RESULTADO" != success ] || estado=success
-          gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$ANOTACION/statuses" \
-            -f state="$estado" -F auto_inactive=false --jq '"Anotado: \(.state)."'
+          # Este trabajo no se puede repetir: si GitHub tropieza, se intenta otra vez aquí.
+          for intento in 1 2 3 4; do
+            if gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$ANOTACION/statuses" \
+              -f state="$estado" -F auto_inactive=false --jq '"Anotado: \(.state)."'; then
+              exit 0
+            fi
+            [ "$intento" = 4 ] || sleep $((intento * 15))
+          done
+          echo "::error::No se pudo anotar cómo terminó la publicación («$estado»). Hasta la próxima, las corridas dirán que no salió bien."
+          exit 1

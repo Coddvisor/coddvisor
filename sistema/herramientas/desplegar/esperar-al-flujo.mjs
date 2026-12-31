@@ -17,7 +17,8 @@
 // espera a toda corrida del otro flujo en main que no haya terminado, y sigue
 // solo si la más nueva terminó bien. Un cambio solo de código que llega justo
 // después de uno con una migración no tiene migraciones propias, pero sus
-// pantallas usan esa tabla. Y una migración cancelada no deja la base al día.
+// pantallas usan esa tabla. Y una migración cancelada no deja la base al día. Una
+// corrida de una solicitud, o de la copia de otra persona, no cuenta: solo ensaya.
 //
 // Con «--en-verde» (lo usa Talento con «Cimientos del monorepo») mira solo la
 // corrida que dejó la unión a main de esta versión, y sigue solo si terminó en
@@ -95,7 +96,7 @@ export async function esperarAlFlujo({ archivo, otroFlujo = archivo, version, re
   if (!VERSION.test(version ?? '')) throw new Error('La versión de esta corrida (GITHUB_SHA) no tiene la forma de una versión de git.');
   if (!REPOSITORIO.test(repositorio ?? '')) throw new Error('Falta GITHUB_REPOSITORY (dueño/repositorio). Lo pone GitHub Actions.');
 
-  const filtro = todas ? 'branch=main&per_page=20' : enVerde ? `head_sha=${version}&event=push&branch=main&per_page=10` : `head_sha=${version}&per_page=10`;
+  const filtro = todas ? 'branch=main&per_page=100' : enVerde ? `head_sha=${version}&event=push&branch=main&per_page=10` : `head_sha=${version}&per_page=10`;
   const ruta = `/repos/${repositorio}/actions/workflows/${archivo}/runs?${filtro}`;
   const limite = reloj() + ESPERA.hastaMin * 60_000;
   const cadaMs = (enVerde ? ESPERA.cadaSEnVerde : ESPERA.cadaS) * 1000;
@@ -123,6 +124,14 @@ export async function esperarAlFlujo({ archivo, otroFlujo = archivo, version, re
     // mal escrito lo ignora sin avisar), una corrida de una solicitud con el
     // mismo commit taparía la de la unión.
     if (corridas && enVerde) corridas = corridas.filter((c) => c.event === 'push' && c.head_branch === 'main');
+
+    // Con «todas», lo mismo: la rama de la copia de otra persona también puede
+    // llamarse main. Su ensayo no toca la base real: ni tapa una migración que
+    // falló ni frena la publicación.
+    if (corridas && todas && corridas.length > 0) {
+      corridas = corridas.filter((c) => c.event !== 'pull_request' && c.head_branch === 'main' && c.head_repository?.full_name?.toLowerCase() === repositorio.toLowerCase());
+      if (corridas.length === 0) throw new Error(noSePublico({ motivo: `De las últimas corridas de «${otroFlujo}», ninguna es de una unión a main: no se sabe si la base está al día.`, esteFlujo, otro: otroFlujo }));
+    }
 
     if (corridas && todas) {
       const pendiente = corridas.filter((c) => c.status !== 'completed').sort((a, b) => a.run_number - b.run_number)[0];
