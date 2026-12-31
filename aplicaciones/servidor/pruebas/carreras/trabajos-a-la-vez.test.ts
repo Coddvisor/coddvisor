@@ -313,9 +313,29 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     expect(await objetosDeLaCola()).toBe(antes);
     expect(trabajador.programados()).toEqual([
       { nombre: "anonimizar_vencidos", cada: "30 * * * *", clave: CLAVE_DE_ANONIMIZAR },
+      { nombre: "cuidar_el_equipo", cada: "45 * * * *", clave: "cuidar_el_equipo" },
+      {
+        nombre: "enviar_correos",
+        cada: "* * * * *",
+        clave: "enviar_correos",
+        soloSi: "identidad.hay_correos_por_mandar('talento')",
+      },
+      { nombre: "limpiar_codigos", cada: "15 * * * *", clave: "limpiar_codigos" },
       { nombre: "medir_respuestas", cada: "15 8 * * *", clave: CLAVE_DE_MEDIR },
       { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
     ]);
+  });
+
+  it("RF-TAL-52, RF-TAL-55: enviar_correos, cuidar_el_equipo y limpiar_codigos corren por la cola, también sin la llave del correo", async () => {
+    await trabajador.cola.encolar("enviar_correos", {}, { unoPorClave: "enviar_correos" });
+    await trabajador.cola.encolar("cuidar_el_equipo", {}, { unoPorClave: "cuidar_el_equipo" });
+    await trabajador.cola.encolar("limpiar_codigos", {}, { unoPorClave: "limpiar_codigos" });
+    expect(await trabajador.correr()).toEqual({
+      tomados: 3,
+      terminados: 3,
+      reintentados: 0,
+      abandonados: 0,
+    });
   });
 
   it("RF-TAL-20: anonimizar_vencidos corre uno a la vez con su clave, y la cola no lo da por perdido antes de su peor corrida", async () => {

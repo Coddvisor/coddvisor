@@ -109,6 +109,11 @@ const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
   "identidad.cancelar_lo_que_mando": MUEVE_LA_LISTA,
   "identidad.vino_de_un_pedido": MUEVE_LA_LISTA,
   "identidad.lo_cerrado_no_revive": `${MUEVE_LA_LISTA}. Su disparador en control.alta_permitida tampoco cuenta: lo nombra`,
+  "identidad.tomar_correo_al_equipo": MUEVE_LA_LISTA,
+  "identidad.anotar_correo_al_equipo": MUEVE_LA_LISTA,
+  "identidad.hay_correos_por_mandar": MUEVE_LA_LISTA,
+  "identidad.numeros_del_equipo": MUEVE_LA_LISTA,
+  "identidad.ya_hizo_en_el_equipo": MUEVE_LA_LISTA,
 };
 
 /**
@@ -246,6 +251,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02): cancela las que una copia restaurada devolvió pendientes",
   "identidad.cerrar_todas_las_sesiones":
     "llena una tabla de las cuentas (la sesión), que vive en la base pública (regla 6 de 02): cierra las que una copia restaurada devolvió abiertas",
+  // R53 de Talento (RF-TAL-60).
+  "empleo.al_sumarse_a_un_negocio":
+    "lo que Talento hace cuando una cuenta entra a trabajar en un negocio: frena o retira lo suyo de quien busca trabajo. Su disparador en identidad.membresia tampoco cuenta: lo nombra",
   "identidad.cambiar_situacion":
     "en la base pública suspende y da de baja con identidad.quitar_acceso_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
 };

@@ -285,6 +285,16 @@ async function mensajeA(db: PGlite, cuenta: string): Promise<{ id: string; texto
   return { id: r.rows[0]?.id as string, texto };
 }
 
+/** Cada dueña vio las novedades de su negocio (RF-TAL-63). Una base de antes no lo guarda. */
+async function novedadesVistas(db: PGlite, negocios: readonly Negocio[]): Promise<void> {
+  const r = await db.query<{ hay: boolean }>(
+    "select to_regclass('empleo.novedades_vistas') is not null as hay",
+  );
+  if (!r.rows[0]?.hay) return;
+  for (const g of negocios)
+    await enNegocio(db, g, () => db.query("select empleo.marcar_novedades_vistas(now())"));
+}
+
 /**
  * Cada negocio guarda su ficha, y el nombre y la frase nuevos quedan esperando al
  * equipo (R46), si la base ya los tiene. Devuelve el cambio que espera.
@@ -373,6 +383,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     );
     assert.lengthOf(primerosAvisos, 2, "falta el caso del primer aviso de A o de B");
   }
+  await novedadesVistas(db, [a, b]);
   const fichaDeA = await fichaEnEspera(db, a);
   const fichaDeB = await fichaEnEspera(db, b);
   const revisorDeB = await integrante(db, b, "encargado");
@@ -780,6 +791,8 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
     "RF-TAL-02 (R29): solo la responde el negocio que no envió ningún aviso, y los dos del recorrido ya enviaron el suyo (CV114). Su camino feliz, su rechazo por cuenta y su repetición los prueban corregir-el-ruc.test.ts y carreras/corregir-el-ruc.test.ts del servidor. No devuelve nada: escribe solo en el negocio abierto.",
   "empleo.equipo_ve":
     "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
+  "empleo.leer_aviso_de_borrado":
+    "pide la regla de una cuenta para cada lado, que nace apagada (RF-TAL-60); responde y devuelve solo la fecha de quien la llama en una-cuenta-por-lado.test.ts",
   "empleo.lo_anotado":
     "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
   "empleo.quienes_ven_el_panel":
@@ -801,6 +814,9 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
   "identidad.corregir_nombre_del_equipo": PIDE_QUIENES("equipo-administrar.test.ts"),
   "identidad.personas_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
   "identidad.invitaciones_al_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.roles_que_se_dan_al_invitar": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.numeros_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
+  "identidad.ya_hizo_en_el_equipo": PIDE_SUMAR("equipo-listas.test.ts"),
   "identidad.historial_del_equipo": PIDE_QUIENES("equipo-listas.test.ts"),
   "identidad.ver_invitacion_al_equipo": PIDE_UNA_INVITACION,
   "identidad.aceptar_invitacion_al_equipo": PIDE_UNA_INVITACION,

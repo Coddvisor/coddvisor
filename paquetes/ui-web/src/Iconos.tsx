@@ -375,6 +375,20 @@ export function IconoQuitar({ clase }: { clase?: string | undefined }) {
   return <Icono nombre="quitar" clase={clase} trazos={["M18 6 6 18", "m6 6 12 12"]} />;
 }
 
+/** Ver algo como lo ve otra persona. Lucide: eye. */
+export function IconoVer({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="ver"
+      clase={clase}
+      trazos={[
+        "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+        "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
+      ]}
+    />
+  );
+}
+
 /** Sumar algo nuevo, como publicar. Lucide: plus. */
 export function IconoMas({ clase }: { clase?: string | undefined }) {
   return <Icono nombre="mas" clase={clase} trazos={["M5 12h14", "M12 5v14"]} />;
@@ -452,6 +466,20 @@ export function IconoBasura({ clase }: { clase?: string | undefined }) {
         "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
         "M3 6h18",
         "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+      ]}
+    />
+  );
+}
+
+/** Las novedades. Lucide: bell. */
+export function IconoCampana({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="campana"
+      clase={clase}
+      trazos={[
+        "M10.268 21a2 2 0 0 0 3.464 0",
+        "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
       ]}
     />
   );

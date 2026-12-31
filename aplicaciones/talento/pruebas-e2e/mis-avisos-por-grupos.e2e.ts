@@ -1,9 +1,16 @@
 // Mis avisos como la maqueta (R43; RF-TAL-51, RF-TAL-40, RF-TAL-39): los filtros con su número, cuántas personas
 // postularon y esperan, el plazo, «Ver más avisos» y copiar el enlace. La lista va simulada por filtro y por
 // página: cómo se cuentan de verdad lo prueba aplicaciones/servidor/pruebas/mis-avisos-por-grupos.test.ts.
-import { texto } from "@coddvisor/textos/pruebas";
+import { fechaEnPalabras, texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
-import { avisoCon, DIRECCION, puesto, simular } from "./avisos-simulados.ts";
+import {
+  avisoCon,
+  DIRECCION,
+  puesto,
+  simular,
+  simularUso,
+  usoDelPlan,
+} from "./avisos-simulados.ts";
 import { ORIGEN } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
@@ -73,6 +80,8 @@ const porGrupos = (q: URLSearchParams) => {
   return { avisos: POR_GRUPO[grupo], grupo, cuentas, siguiente: null };
 };
 
+/** La fecha como la escribe la pantalla: el año depende de cuándo corre la prueba. */
+const fechaDicha = (iso: string) => fechaEnPalabras(iso, "America/Lima", new Date());
 const filtro = (page: Page, clave: string, n: number) =>
   page.getByRole("radio", { name: `${texto(`talento.avisos.${clave}`)} ${n}`, exact: true });
 const fila = (page: Page, de: string) => page.getByRole("row").filter({ hasText: de });
@@ -318,6 +327,55 @@ test("RF-TAL-39, EX-08: en el teléfono, los postulantes van debajo del puesto, 
   ).toBeVisible();
 });
 
+test("RF-TAL-51, RF-TAL-39, EX-08: la fila dice la jornada antes que el pago, cuántas opciones más hay y si nadie espera", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.goto("/avisos?grupo=todos");
+  await expect(
+    fila(page, "Ayudante de panadería").getByText(
+      "48 horas por semana, en 6 días. S/ 1,300.00 al mes, y 1 opción más",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    fila(page, "Cajera").getByText("48 horas por semana, en 6 días. S/ 1,300.00 al mes", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  // Con postulantes y nadie que espere, lo dice; sin ninguno, el cero basta.
+  const nadie = texto("talento.avisos.nadie_espera");
+  await expect(fila(page, "Hornero").getByRole("cell").getByText(nadie)).toBeVisible();
+  await expect(fila(page, "Cajera").getByText(nadie)).toHaveCount(0);
+});
+
+test("RF-TAL-51: un borrador con la primera opción vacía dice lo que ya tiene en las otras", async ({
+  page,
+}) => {
+  const vacia = { sueldo: null, unidad: null, horasPorSemana: null, diasPorSemana: null };
+  await simular(page, PUBLICA_Y_REVISA, () => ({
+    avisos: [
+      avisoCon({
+        puesto: "Mozo",
+        situacion: "borrador",
+        venceEn: null,
+        direccion: null,
+        opciones: [{ ...OPCIONES[0], ...vacia }, OPCIONES[1]],
+      }),
+    ],
+    grupo: "abiertos",
+    cuentas: { abiertos: 1, porVencer: 0, cerrados: 0, todos: 1 },
+    siguiente: null,
+  }));
+  await page.goto("/avisos");
+  await expect(
+    fila(page, "Mozo").getByText("24 horas por semana, en 3 días. S/ 60.00 por día", {
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
 test("RF-TAL-39: al volver a Mis avisos, los que esperan se leen de nuevo", async ({ page }) => {
   let esperan = 3;
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -359,7 +417,7 @@ test("RF-TAL-18, RF-TAL-39: quien solo publica no ve la columna de postulantes",
   ).toHaveCount(0);
 });
 
-test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «Publicado»", async ({
+test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «Abierto»", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -368,7 +426,9 @@ test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «P
   await expect(fila(page, "Cajera").getByText(texto("talento.avisos.vence_manana"))).toBeVisible();
   const yaVencio = fila(page, "Repartidor");
   await expect(
-    yaVencio.getByText(texto("talento.avisos.vencio_el", { fecha: "17/11/2026" })),
+    yaVencio.getByText(
+      texto("talento.avisos.vencio_el", { fecha: fechaDicha("2026-11-17T12:00:00Z") }),
+    ),
   ).toBeVisible();
   await expect(yaVencio.getByText(texto("talento.situaciones.publicado"))).toHaveCount(0);
   await expect(
@@ -497,3 +557,105 @@ for (const ancho of [360, 1280])
     expect(await caja.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
     await revisar(page, `Mis avisos con filtros a ${ancho}`);
   });
+
+const usoDelMes = (page: Page, clave: string, datos: Record<string, string>) =>
+  page.getByText(texto(clave, { plan: texto("talento.planes.gratis"), total: "3", ...datos }), {
+    exact: true,
+  });
+/** Cualquier frase del plan, diga lo que diga. */
+const fraseDelPlan = (page: Page) => page.getByRole("main").getByText(/publicaciones de este mes/);
+
+for (const ancho of [375, 1280])
+  test(`RF-TAL-51, RF-TAL-05, EX-19: usó 3 de 3 dice cuándo vuelven, a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await simular(page, PUBLICA_Y_REVISA, porGrupos);
+    await simularUso(page, usoDelPlan(3));
+    await page.goto("/avisos");
+    await expect(
+      usoDelMes(page, "talento.avisos.uso_del_plan_completo", {
+        usadas: "3",
+        fecha: fechaDicha("2027-01-01T12:00:00Z"),
+      }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      ancho,
+    );
+    await revisar(page, `Mis avisos con el plan completo a ${ancho}`);
+  });
+
+test("RF-TAL-51, RF-TAL-05: con publicaciones por usar dice cuántas usó, también al cambiar de filtro, y no cuándo vuelven", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await simularUso(page, usoDelPlan(2));
+  await page.goto("/avisos");
+  const dice = usoDelMes(page, "talento.avisos.uso_del_plan", { usadas: "2" });
+  await expect(dice).toBeVisible();
+  await filtro(page, "cerrados", 2).check();
+  await expect(page.getByRole("link", { name: "Hornero" })).toBeVisible();
+  await expect(dice).toBeVisible();
+});
+
+test("RF-TAL-51: si el uso del plan falla, la lista se ve sin la frase", async ({ page }) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.route("**/api/talento/publicaciones-del-mes", (r) =>
+    r.fulfill({ status: 503, json: { clave: "identidad.errores.intente_de_nuevo", status: 503 } }),
+  );
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  // Sin respuesta tampoco: la lista no la espera para siempre ni inventa un cero.
+  await page.route("**/api/talento/publicaciones-del-mes", (r) => r.abort());
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});
+
+test("RF-TAL-51, EX-04: si el uso del plan se queda sin responder, la lista no lo espera", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  // Nunca responde: ni falla ni termina.
+  await page.route("**/api/talento/publicaciones-del-mes", () => {});
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("RF-TAL-51: con un plan que no trae publicaciones no se dice «usó 1 de 0»", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await simularUso(page, usoDelPlan(1, 0));
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});
+
+test("RF-TAL-51, RF-TAL-18: quien solo revisa no ve el uso del plan", async ({ page }) => {
+  await simular(page, ["talento.revisar_postulantes"], porGrupos);
+  // Aunque el servidor lo mandara.
+  await simularUso(page, usoDelPlan(2));
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});
+
+test("RF-TAL-51, EX-14: sin ningún aviso, la pantalla enseña a publicar y no habla del plan", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, () => ({
+    avisos: [],
+    grupo: "todos",
+    cuentas: { abiertos: 0, porVencer: 0, cerrados: 0, todos: 0 },
+    siguiente: null,
+  }));
+  await simularUso(page, usoDelPlan(0));
+  await page.goto("/avisos");
+  await expect(page.getByText(texto("talento.avisos.vacio_titulo"))).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});

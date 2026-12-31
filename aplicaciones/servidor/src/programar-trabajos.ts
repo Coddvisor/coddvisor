@@ -5,9 +5,9 @@
 //
 // - Prende pg_cron y pg_net.
 // - Guarda en Vault la dirección de la función trabajos y su secreto.
-// - Deja cinco tareas con su hora: encolar cada trabajo que la declara
-//   (trabajosDeEmpleo().cada, con su clave, para no apilarse); despertar la
-//   función cada 5 minutos, solo si hay pendientes, con su secreto y la
+// - Deja ocho tareas con su hora: encolar cada trabajo que la declara
+//   (programadosDeTalento, con su clave, para no apilarse); despertar la
+//   función cada minuto, solo si hay pendientes, con su secreto y la
 //   región; y limpiar cada semana el registro del reloj.
 //
 // pg_net es asíncrono y puede perder su respuesta: nada depende de ella. La
@@ -15,19 +15,25 @@
 import type postgres from "postgres";
 import { z } from "zod";
 import { abrirConexion, type Entorno } from "./conexion-de-talento.ts";
-import { ENCABEZADO_DE_TRABAJOS, type Programado, programadosDeEmpleo } from "./trabajos.ts";
+import { ENCABEZADO_DE_TRABAJOS, type Programado, programadosDeTalento } from "./trabajos.ts";
 
 /** El nombre de cada tarea del reloj en pg_cron. */
 export const TAREAS_DEL_RELOJ = {
   anonimizar_vencidos: "trabajos_anonimizar_vencidos",
+  cuidar_el_equipo: "trabajos_cuidar_el_equipo",
+  enviar_correos: "trabajos_enviar_correos",
+  limpiar_codigos: "trabajos_limpiar_codigos",
   medir_respuestas: "trabajos_medir_respuestas",
   planear_revision_de_ruc: "trabajos_planear_revision_de_ruc",
   despertar: "trabajos_despertar",
   limpiar: "trabajos_limpiar_registro",
 } as const;
 
-/** Cada cuánto se despierta la función, si hay pendientes. */
-export const DESPERTAR_CADA = "*/5 * * * *";
+/**
+ * Cada cuánto se despierta la función, si hay pendientes. A cada minuto, para que el
+ * correo de una invitación salga en dos o tres (R44, T27; antes, cada cinco).
+ */
+export const DESPERTAR_CADA = "* * * * *";
 /** La limpieza del registro del reloj: los domingos, de madrugada en UTC. */
 export const LIMPIAR_CADA = "17 3 * * 0";
 /** Cuántos días se guarda el registro del reloj. */
@@ -54,14 +60,21 @@ export interface OpcionesDelReloj {
 const NOMBRE = /^[a-z_]+$/;
 const CRON = /^[0-9*/,\- ]+$/;
 const REGION = /^[a-z0-9-]+$/;
+/** Una función de la base con su esquema, sin argumentos o con una sola palabra. */
+const LLAMADA = /^[a-z_]+\.[a-z_]+\((?:'[a-z_]+')?\)$/;
 
 const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 
-/** El comando de la tarea de un trabajo: lo encola con su clave. */
+/** El comando de la tarea de un trabajo: lo encola con su clave, y solo si hay algo que hacer cuando dice cómo saberlo. */
 export function comandoDeEncolar(p: Programado): string {
   if (!NOMBRE.test(p.nombre) || !NOMBRE.test(p.clave))
     throw new Error(`Un trabajo programado lleva nombre y clave en minúsculas: ${p.nombre}`);
-  return `select cola.encolar(${literal(p.nombre)}, '{}'::jsonb, ${literal(p.clave)})`;
+  if (p.soloSi !== undefined && !LLAMADA.test(p.soloSi))
+    throw new Error(
+      `La condición de ${p.nombre} es la llamada a una función de la base, con su esquema`,
+    );
+  const encolar = `select cola.encolar(${literal(p.nombre)}, '{}'::jsonb, ${literal(p.clave)})`;
+  return p.soloSi === undefined ? encolar : `${encolar} where ${p.soloSi}`;
 }
 
 /** El comando que despierta la función, solo si hay pendientes. La dirección y el secreto salen de Vault. */
@@ -137,7 +150,7 @@ export async function correrElReloj(entorno: Entorno, certificado?: string): Pro
       funcion: r.data.TRABAJOS_FUNCION_URL,
       secreto: r.data.TRABAJOS_SECRETO,
       region: r.data.TRABAJOS_REGION,
-      programados: programadosDeEmpleo(),
+      programados: programadosDeTalento(),
     });
   } finally {
     await sql.end();

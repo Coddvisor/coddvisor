@@ -224,7 +224,7 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(de(reciente)?.situacion).not.toBe("olvidada");
     // La segunda corrida no encuentra nada.
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
-      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 0 mensajes a Coddvisor",
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 0 mensajes a Coddvisor, 0 perfiles de dueñas",
     );
   });
 });
@@ -292,7 +292,9 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
     const base: BaseDeEmpleo = {
       async enTransaccion(fn) {
         return fn({
-          consultar: async (_q, p = []) => {
+          consultar: async (q, p = []) => {
+            // Al final corre aparte el borrado del perfil de las dueñas (RF-TAL-60).
+            if (!q.includes("trabajo_anonimizar_vencidos")) return [{ n: 0 }] as never[];
             llamadas.push([...p]);
             return [{ r: respuestas[llamadas.length - 1] }] as never[];
           },
@@ -339,7 +341,7 @@ describe("RF-TAL-47: los mensajes a Coddvisor, en el trabajo de cada noche", () 
     });
     const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
     expect(await anonimizar.manejar({}, "x")).toBe(
-      "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor",
+      "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor, 0 perfiles de dueñas",
     );
   });
 });
@@ -442,5 +444,27 @@ describe("RNF-SEG-02: la función trabajos lee su entorno", () => {
     ).toThrow("TRABAJOS_NEGOCIOS_POR_REVISAR");
     expect(LOTES_DEL_TRABAJADOR.vueltasDeAnonimizar).toBe(1);
     expect(LOTES_DEL_TRABAJADOR.vueltasDeMedir).toBe(1);
+  });
+
+  it("RF-TAL-52: sin lo del correo de las invitaciones arranca igual; vacío es lo mismo que no estar", () => {
+    const minimo = { BASE_DE_DATOS_URL_TRABAJOS: url, TRABAJOS_SECRETO: secreto };
+    const vacio = leer({
+      ...minimo,
+      CORREO_DEL_EQUIPO_LLAVE: " ",
+      CORREO_DEL_EQUIPO_DIRECCION: "",
+      TALENTO_ORIGEN: "",
+      TALENTO_PAIS: "",
+    });
+    for (const e of [leer(minimo), vacio])
+      expect([
+        e.CORREO_DEL_EQUIPO_LLAVE,
+        e.CORREO_DEL_EQUIPO_DIRECCION,
+        e.TALENTO_ORIGEN,
+        e.TALENTO_PAIS,
+      ]).toEqual([undefined, undefined, undefined, undefined]);
+    // Uno mal escrito sí la detiene, y no dice su valor.
+    expect(() => leer({ ...minimo, TALENTO_ORIGEN: "http://malo.example.com" })).toThrow(
+      /^(?!.*malo).*TALENTO_ORIGEN/,
+    );
   });
 });

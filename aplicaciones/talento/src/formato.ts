@@ -8,6 +8,8 @@ import { dineroDesdeBase, monedaDesdeCatalogo } from "@coddvisor/nucleo";
 import {
   type ClavesDeFecha,
   conFecha,
+  conFechaEnPalabras as conFechaEnPalabrasDelCatalogo,
+  fechaEnPalabras as enPalabras,
   fechaCompleta,
   formatoDe,
   hoyEn,
@@ -79,6 +81,20 @@ export function frase(
 ): string {
   return conFecha(claves, iso, zona, formatoDelPais(), new Date(), datos);
 }
+
+/** «lunes 25 de enero», con el año si no es el actual: dentro de una frase, como la maqueta (EX-19). */
+export const fechaEnPalabras = (iso: string, zona = zonaDelDia()): string =>
+  enPalabras(iso, zona, new Date());
+
+/** Lo mismo sola, en una tabla o una ficha: «Hoy», «Ayer» o «Lunes 25 de enero». */
+export function diaEnPalabras(iso: string, zona = zonaDelDia()): string {
+  const dicho = conFechaEnPalabrasDelCatalogo(DIA, iso, zona, new Date());
+  return dicho.charAt(0).toLocaleUpperCase(IDIOMA) + dicho.slice(1);
+}
+
+/** Una frase con la fecha en palabras: «Venció hoy», «Venció el domingo 27 de diciembre». */
+export const fraseEnPalabras = (claves: ClavesDeFecha, iso: string, zona = zonaDelDia()): string =>
+  conFechaEnPalabrasDelCatalogo(claves, iso, zona, new Date());
 
 /** Varios nombres en una frase («Cocina, Caja y Reparto»), con la conjunción del idioma. */
 export function lista(nombres: readonly string[]): string {

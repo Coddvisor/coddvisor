@@ -112,6 +112,8 @@ const PUBLICAS: Record<string, string> = {
   "POST /api/talento/publico/avisos/:id/reportes": "reportar un aviso sin cuenta (RF-TAL-17)",
   "GET /api/talento/publico/cabeceras/:referencia":
     "la vista previa de un enlace compartido: lo que no está a la vista no dice nada del aviso (RF-TAL-31)",
+  "POST /api/equipo/invitacion/ver":
+    "cómo está una invitación al equipo, para quien tiene su enlace: sin sesión no dice nada más (RF-TAL-52)",
   "POST /api/talento/visitas": "el contador de visitas, sin identificar a nadie (RF-TAL-24)",
 };
 
@@ -129,6 +131,24 @@ const A_MANO: Record<
   "POST /api/cuenta/segundo-paso": { cuerpo: { codigo: "123456" } },
   "POST /api/invitaciones/ver": { cuerpo: { codigo: `${UN_ID}.${"A".repeat(43)}` } },
   "POST /api/invitaciones/aceptar": { cuerpo: { codigo: `${UN_ID}.${"A".repeat(43)}` } },
+  "POST /api/equipo/invitacion/ver": { cuerpo: { codigo: `${UN_ID}.${"A".repeat(43)}` } },
+  "POST /api/equipo/invitacion/aceptar": { cuerpo: { codigo: `${UN_ID}.${"A".repeat(43)}` } },
+  "POST /api/equipo/personas/invitaciones": {
+    cuerpo: {
+      opId: UN_ID,
+      correo: "alguien@example.com",
+      nombre: "Alguien",
+      rol: "revisor",
+      codigo: "123456",
+    },
+  },
+  "POST /api/equipo/personas/:lugar/rol": {
+    cuerpo: { opId: UN_ID, rol: "revisor", codigo: "123456" },
+  },
+  "POST /api/equipo/personas/:lugar/devolver": { cuerpo: { opId: UN_ID, codigo: "123456" } },
+  "POST /api/equipo/personas/invitaciones/:id/reenviar": {
+    cuerpo: { opId: UN_ID, envio: 1, codigo: "123456" },
+  },
   "POST /api/negocio/integrantes/:id/:accion": {
     ruta: { accion: "suspender" },
     cuerpo: { opId: UN_ID, version: 1 },
@@ -168,6 +188,9 @@ const A_MANO: Record<
     cuerpo: { opId: UN_ID, pais: "PE", asunto: "una_consulta", texto: "Una consulta" },
   },
   "GET /api/talento/mis-postulaciones": { consulta: "pais=PE" },
+  "POST /api/talento/mis-novedades/vistas": {
+    cuerpo: { hasta: "2026-12-01T00:00:00.000000Z" },
+  },
   "GET /api/talento/terminos": { consulta: "pais=PE" },
   "POST /api/talento/terminos/aceptar": { cuerpo: { opId: UN_ID, pais: "PE", numero: 1 } },
   "GET /api/talento/negocio/terminos": { consulta: "pais=PE" },

@@ -210,6 +210,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
   "empleo.trabajo_medir_respuestas":
     "el trabajo de cada día cuenta, negocio por negocio, qué parte de quienes postularon recibió respuesta (RF-TAL-65, R58); solo guarda sumas y devuelve cuántas y un cursor, nunca una postulación ni una cuenta",
+  "empleo.trabajo_borrar_perfiles":
+    "el trabajo que borra el perfil de la dueña de un negocio pasada su fecha (RF-TAL-60, R53); solo toca perfiles y guardados de perfil, y devuelve cuántos",
   "empleo.trabajo_negocios_por_revisar":
     "el trabajo que revisa el RUC busca, entre todos los negocios, los que tienen a alguien en Me interesa (R8 de Talento); solo devuelve ids de negocios, nunca una postulación ni una cuenta",
   "empleo.cifras_de_talento":

@@ -85,7 +85,8 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
   olvidar a una persona (la puerta, que reconoce su pedido repetido, y el núcleo
   que vacía lo suyo), volver a olvidar después de restaurar una copia y la que
-  comprueba si quedó algo, anonimizar lo vencido, el trabajo que revisa el RUC, el
+  comprueba si quedó algo, anonimizar lo vencido, borrar el
+  perfil de la dueña de un negocio pasada su fecha, el trabajo que revisa el RUC, el
   que mide cómo responde cada negocio (R58, RF-TAL-65: solo guarda sumas),
   las cifras del equipo de Coddvisor y la que reconoce un pedido ya hecho por
   su `op_id`. El trabajo del RUC busca los negocios
@@ -97,6 +98,9 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   Volver a olvidar mira si a cada persona de la lista de afuera todavía le queda
   algo y qué postulación o entrevista es cada huella, y solo devuelve cuántas
   fueron; la que comprueba, cuántas faltan (R21, RF-TAL-16).
+  La que borra el perfil de la dueña toca solo perfiles y sus guardados, y
+  devuelve cuántos (R53, RF-TAL-60).
+  (Cambio del 30-dic-2026: antes eran nueve.)
   (Cambio del 22-dic-2026: antes eran cuatro; faltaba la del RUC. Cambio del
   23-dic-2026: antes eran cinco; se suman la del `op_id` y la puerta de
   olvidar. Cambio del 28-dic-2026: antes eran siete; se suman volver a olvidar y

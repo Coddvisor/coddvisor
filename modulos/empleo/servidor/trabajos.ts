@@ -8,6 +8,10 @@
 // funciones de la base frenan con CV083 cualquier otra cosa. La consulta del
 // RUC va fuera de toda transacción: no traba la base mientras espera.
 
+import {
+  type DefinicionDeTrabajo as Definicion,
+  SEGUNDOS_POR_TRANSACCION,
+} from "@coddvisor/nucleo";
 import type {
   ColaDeTrabajos,
   ConsultasPorPais,
@@ -29,13 +33,6 @@ export interface LotesDeTrabajos {
   /** Cuántas llamadas, como mucho, en una corrida de medir_respuestas. */
   readonly vueltasDeMedir: number;
 }
-
-/**
- * Lo más que dura una transacción de un trabajo (su statement_timeout): con
- * ella se calcula cuánto puede durar una corrida dentro de la visibilidad de
- * su mensaje en la cola.
- */
-export const SEGUNDOS_POR_TRANSACCION = 60;
 
 /** La clave única de anonimizar_vencidos: el cron y sus continuaciones nunca corren a la vez. */
 export const CLAVE_DE_ANONIMIZAR = "anonimizar_vencidos";
@@ -59,26 +56,8 @@ export interface DependenciasDeTrabajos {
   readonly lotes?: LotesDeTrabajos | undefined;
 }
 
-/** Un trabajo: su nombre, cada cuánto se programa (cron) y qué hace con sus ids. */
-export interface DefinicionDeTrabajo {
-  readonly nombre: NombreDeTrabajo;
-  /** Cron en UTC. Sin él, el trabajo solo corre cuando otro lo encola. */
-  readonly cada?: string;
-  /** Cuántas veces se reintenta si falla, con espera que crece. */
-  readonly reintentos: number;
-  /** Uno por clave a la vez (la del encolado): no hay dos iguales esperando ni corriendo. */
-  readonly unoPorClave: boolean;
-  /**
-   * Una sola clave para todo el trabajo: la del cron y la de lo que el
-   * trabajo encola de sí mismo. Corre uno a la vez: lo que encola de sí mismo
-   * entra al terminar, en la misma transacción (plan de R9, decisión 5).
-   */
-  readonly claveFija?: string;
-  /** Cuántos segundos puede durar una corrida antes de que se dé por perdida y se reintente. */
-  readonly segundosMaximos?: number;
-  /** Lo que hace. id es el del trabajo: el mismo en cada reintento. */
-  manejar(datos: Readonly<Record<string, unknown>>, id: string): Promise<string>;
-}
+/** Un trabajo de empleo. */
+export type DefinicionDeTrabajo = Definicion<NombreDeTrabajo>;
 
 /** Lo que dejó una vuelta de anonimizar_vencidos. */
 export interface VueltaDeAnonimizar {
@@ -231,7 +210,15 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { desde: cursor },
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
-        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor`;
+        // El perfil de la dueña que ya leyó su aviso y a quien le llegó la fecha
+        // (RF-TAL-60): un lote por corrida, y va al final: si falla, lo
+        // demás ya quedó hecho y encolado. Lo que falte sigue en la próxima.
+        const [borrados] = await d.base.enTransaccion((tx) =>
+          tx.consultar<{ n: number }>("select empleo.trabajo_borrar_perfiles($1) as n", [
+            lotes.anonimizarPorVuelta,
+          ]),
+        );
+        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor, ${borrados?.n ?? 0} perfiles de dueñas`;
       },
     },
     {

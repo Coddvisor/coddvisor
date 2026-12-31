@@ -114,6 +114,16 @@ describe("la vigía de cada día", () => {
     ]);
   });
 
+  it("RF-TAL-55, RNF-PRI-06: también si se abandonó el de los códigos para entrar", async () => {
+    await b.dueno.unsafe(
+      "select pgmq.send('trabajos', jsonb_build_object('nombre', 'limpiar_codigos'))",
+    );
+    await b.dueno.unsafe("select pgmq.archive('trabajos', msg_id) from pgmq.q_trabajos");
+    expect(await revisar()).toEqual([
+      "Vaciados de lo vencido abandonados en los últimos 2 días: 1.",
+    ]);
+  });
+
   it("la base que pasa del tope, lo dice", async () => {
     const [aviso] = await revisar(1);
     expect(aviso).toMatch(/^La base pesa \d+ MB y el tope es 0 MB\.$/);

@@ -289,9 +289,12 @@ que son solo identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18)
 **Los trabajos, en la base (R9, 14-dic-2026).** El reloj de la base (pg_cron,
 `aplicaciones/servidor/src/programar-trabajos.ts`) encola cada hora
 `planear_revision_de_ruc` y `anonimizar_vencidos`, cada día
-`medir_respuestas`, y cada 5 minutos, solo si
+`medir_respuestas`, y cada minuto, solo si
 hay pendientes, despierta la función `trabajos` (pg_net), con su propio
-secreto. La función corre una corrida de 100 s: toma un mensaje a la vez,
+secreto. (Cambio del 30-dic-2026, R44: antes, cada 5 minutos. Encola también los
+dos de identidad, `cuidar_el_equipo` cada hora y `enviar_correos` cada minuto,
+este solo si hay un correo por mandar; y, desde R47, `limpiar_codigos` cada
+hora.) La función corre una corrida de 100 s: toma un mensaje a la vez,
 oculto 180 s, lo corre y lo termina. Lo que un trabajo encola mientras corre
 entra al terminarlo, en la misma transacción que borra su mensaje. Un trabajo
 con clave fija corre uno a la vez: mientras corre no se encola otro, y lo que
@@ -351,7 +354,8 @@ muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 borradores, y un encargado, los de su local (R6).
 
 `GET /api/talento/para-publicar` dice lo que hay que saber antes de publicar
-(R40, abajo).
+(R40, abajo). `GET /api/talento/publicaciones-del-mes` dice cuántas publicaciones
+usó el negocio este mes, cuántas trae su plan y cuándo vuelven (R43, abajo).
 
 `GET /api/talento/negocio/inicio` dice lo que le falta hacer al negocio (R51,
 abajo): sus números, su próxima entrevista y «Por resolver», según los locales
@@ -1173,8 +1177,8 @@ textos del abogado.
 
 ## Mis avisos por grupos y por páginas (R43, 23-dic-2026)
 
-Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. Falta su segunda
-solicitud: la frase y la barra de las publicaciones del mes.
+Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. La frase y la
+barra de las publicaciones del mes están abajo, en «El uso del plan».
 
 - **El grupo de cada aviso se decide una vez, en la consulta de la ruta.** De
   ella salen la página y los cuatro números, en la misma sentencia, para que
@@ -1199,6 +1203,31 @@ solicitud: la frase y la barra de las publicaciones del mes.
   pantalla y no suma una visita.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
+
+### El uso del plan (R43, segunda solicitud, 30-dic-2026)
+
+- **Una sola cuenta.** `empleo.publicaciones_del_mes(día)` da lo usado y lo que
+  trae el plan. Con ella decide `empleo.publicar_aviso`, y la leen Mis avisos y
+  `para-publicar` (R40). Así la pantalla y el límite no se contradicen. No es una
+  puerta ni revisa permisos: eso lo hace cada ruta.
+- **Con locales en meses distintos, cuenta el mes del que menos le queda.** Pasa
+  unas horas al cambiar de mes, si están en dos zonas. Si empatan, el del que va más
+  atrás. La decisión 5 del plan decía siempre el que va más atrás, para no prometer
+  de más, pero el adelantado podía tener ya gastado su mes: lo halló la revisión
+  adversaria. Quien no publica en ningún local recibe un 403, y la pantalla no le
+  dice nada.
+- **La lista no espera a la frase.** Va en su propia ruta, y la web le da 2
+  segundos: si falla o se queda callada, Mis avisos se ve sin ella. Nunca se
+  inventa un cero.
+- **La fila dice la jornada en horas y días.** La maqueta escribe «Tiempo
+  completo», pero ese nombre no lo guarda ningún aviso: ponerlo sería decidir por
+  el negocio.
+- **«Abierto» y no «Publicado»,** en la lista y en la página del aviso: se llama
+  como su filtro. Uno vencido dice «Venció el…» en los dos lugares.
+- **Queda para R8.** Dos personas que renuevan a la vez el mismo aviso abierto
+  gastan dos publicaciones: la situación no cambia al renovar y no frena a la
+  segunda. Es de antes de R43 y hoy la web no lo ofrece. Se cierra antes de poner
+  el botón de renovar.
 
 ## El perfil a toques
 
@@ -1302,6 +1331,12 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
   varios cada aviso dice el suyo. En el aviso el distrito sale también bajo la
   portada: se repite a propósito, para que la ficha diga lo mismo que la vista
   previa, letra por letra.
+- **«Uno de sus avisos, en la lista»** (FA, 30-dic-2026): al final de lo que va al
+  lado, el último aviso a la vista, con la tarjeta de la lista pública. Sale de
+  `GET /api/talento/avisos`, así que cada quien ve lo de sus locales y el vendedor
+  no ve el bloque. Es una muestra sin enlace, para no perder lo escrito sin
+  guardar, y ninguna muestra dice ya «Ver el aviso», tampoco la de publicar:
+  parecía un enlace.
 
 ## El Inicio del negocio (R51, 28-dic-2026)
 
@@ -1381,6 +1416,64 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
 - **El panel va después de la cabecera, no dentro,** para tomar los colores de la
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
+
+## Una cuenta para cada lado (R53, 30-dic-2026)
+
+La cuenta de quien trabaja en un negocio, también suspendida, no busca trabajo
+(RF-TAL-60). **La regla está apagada** (`talento.una_cuenta_por_lado` en 0): la
+enciende su propia solicitud, con las pantallas publicadas y Talento abierto.
+
+- **Hacia buscar trabajo** la miran `empleo.postular` y `empleo.guardar_perfil`
+  (CV480). **Hacia el negocio**, el disparador `el_lado_de_la_cuenta` de
+  `identidad.membresia` (`empleo.al_sumarse_a_un_negocio`): registrar con un perfil
+  o una postulación da CV481; aceptar una invitación retira lo que tenía en otros
+  negocios. Los dos corren con el candado de la persona tomado. El disparador va
+  después de `copia_en_el_indice` por su nombre: no lo cambie.
+- **Nada se retira sin haberlo leído.** `empleo.al_aceptar` dice cuántas
+  postulaciones y entrevistas se van y da una huella; la ruta de aceptar la deja en
+  `coddvisor.enterado` y el disparador la compara (CV482). Solo responde con una
+  invitación vigente a ese correo: si no, diría de qué negocio es un aviso.
+- **El perfil de la dueña principal** se borra en la fecha que leyó
+  (`perfil_postulante.se_borra_en`, `empleo.leer_aviso_de_borrado`; CV484 si no le
+  toca). Lo hace `empleo.trabajo_borrar_perfiles`, al final de
+  `anonimizar_vencidos`. Si algo volvió a estar en curso o guardó su perfil, el
+  plazo empieza otra vez. Una columna nueva del perfil se vacía en
+  `empleo.vaciar_perfil_de`, que usan olvidar y este trabajo.
+- **Las rutas:** `GET /api/talento/mi-lado`, `GET /api/talento/al-aceptar/{negocioId}`
+  y `POST /api/talento/perfil/aviso-de-borrado`, que siempre pide decir de qué
+  cuenta es la pestaña. `GET /api/cuenta` suma `trabajaEnUnNegocio` y
+  `unaCuentaPorLado`. `identidad` no conoce la regla: la aplicación le pasa el lado,
+  lo leído y el texto de sus errores.
+
+## Lo que se decidió en R56 (la campana y Novedades, 30-dic-2026)
+
+La cumple RF-TAL-63. El plan: `../talento/rondas/r56-novedades/`. Por ahora es solo
+de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
+
+- **Nada se guarda como aviso.** Lo que cambió sale de lo que ya está guardado, al
+  leer (`empleo.mis_noticias`), y lo que falta hacer también (`empleo.mis_pendientes`).
+  Un aviso que se vuelve a publicar deja de decir que terminó.
+- **Una fila por postulación:** la última respuesta. «Le interesa» se calla si después
+  le propusieron una entrevista, y la que cancela una respuesta no sale aparte.
+- **Se guarda hasta qué novedad vio** (`empleo.novedades_vistas`), no a qué hora entró:
+  una fila por cuenta como persona y una por negocio. Es de la persona, y olvidarla la
+  vacía. La fecha viaja con sus microsegundos: cortada, la última saldría siempre «sin
+  leer».
+- **Los lados se separan por cómo se abre.** Con un negocio abierto, las puertas de la
+  persona responden CV058.
+- **La página no espera el número** (`numero-de-novedades.ts`). Se pide al saber quién
+  mira, al volver y al guardar algo que lo cambia, y se cuenta hasta 10. Con 300
+  postulaciones de una persona, un millón de pasos y 200 000 mensajes tarda unos 20 ms
+  en PGlite; antes de preguntar las reglas solo por lo que se muestra, 220.
+- **Un negocio bloqueado no dice nada,** tampoco lo que ya le había respondido. Y la
+  entrevista que el negocio cancela después de su hora, para proponer otra, no es noticia.
+- **Los pedidos dicen de qué cuenta son:** si en otra pestaña entró otra, el servidor
+  responde que no coincide y la campana no muestra el número de ella.
+- **Un límite a sabiendas:** con una sola fecha de lo visto, un mensaje de una
+  conversación silenciada puede salir ya leído si después la persona deja de silenciarla.
+- **Dos reglas en un solo lugar:** cuándo se puede responder una entrevista
+  (`empleo.entrevista_se_puede_responder`) y cuándo se avisa de un mensaje
+  (`empleo.la_persona_conversa`). Las usan Mis postulaciones y Novedades.
 
 ## Lo que se decidió en R58 (cómo responde el negocio, 30-dic-2026)
 

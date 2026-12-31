@@ -83,7 +83,8 @@ buscadores.
   imprime o se envía, el campo de una fecha y una frase con fecha llevan
   siempre día, mes y año. Una frase con fecha tiene una clave para hoy y otra
   para los demás días («Se anuló hoy», «Se anuló el {fecha}»). Nunca «mar
-  8-dic», «8 de diciembre» ni «08/12/26».
+  8-dic», «8 de diciembre» ni «08/12/26». En las pantallas de Talento sí va en
+  palabras, con `fechaEnPalabras`: «Lunes 25 de enero» (EX-19, 30-dic-2026).
 
 ## Términos del negocio
 
