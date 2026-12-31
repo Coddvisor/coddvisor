@@ -286,6 +286,42 @@
       "al_olvidar": "Se vacía (empleo.olvidar_persona_de); el reporte queda en su caso sin la cuenta."
     },
     {
+      "columna": "control.respuesta_del_negocio.dias",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: sale de fechas de sus postulaciones. Con un RUC de persona natural es un dato de su dueño. De quienes postularon no dice nada.",
+      "para": "Que quien busca trabajo sepa si ese negocio contesta, y que el negocio lo sepa también (RF-TAL-65). Con un RUC de persona natural no sale al público (RF-TAL-04).",
+      "plazo": {
+        "regla": "El trabajo medir_respuestas la reemplaza cada día con lo de la ventana reciente o la larga (talento.respuesta_dias_recientes y talento.respuesta_dias_largos). Si ya no llega al mínimo de personas, la vacía."
+      },
+      "al_olvidar": "Se vacía cuando la única persona del negocio borra la dirección de sus locales (empleo.olvidar_la_respuesta), y lo postulado hasta entonces no vuelve a contar."
+    },
+    {
+      "columna": "control.respuesta_del_negocio.es_rapida",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: sale de fechas de sus postulaciones. Con un RUC de persona natural es un dato de su dueño. De quienes postularon no dice nada.",
+      "para": "Que quien busca trabajo lea «Responde rápido» si el negocio la gana (RF-TAL-65). Es lo único que sale al público con un RUC de persona natural (RF-TAL-04).",
+      "plazo": {
+        "regla": "El trabajo medir_respuestas la reemplaza cada día con lo de la ventana reciente o la larga (talento.respuesta_dias_recientes y talento.respuesta_dias_largos). Si ya no llega al mínimo de personas, la vacía."
+      },
+      "al_olvidar": "Se vacía cuando la única persona del negocio borra la dirección de sus locales (empleo.olvidar_la_respuesta), y lo postulado hasta entonces no vuelve a contar."
+    },
+    {
+      "columna": "control.respuesta_del_negocio.porcentaje",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: sale de fechas de sus postulaciones. Con un RUC de persona natural es un dato de su dueño. De quienes postularon no dice nada.",
+      "para": "Que quien busca trabajo sepa si ese negocio contesta, y que el negocio lo sepa también (RF-TAL-65). Con un RUC de persona natural no sale al público (RF-TAL-04).",
+      "plazo": {
+        "regla": "El trabajo medir_respuestas la reemplaza cada día con lo de la ventana reciente o la larga (talento.respuesta_dias_recientes y talento.respuesta_dias_largos). Si ya no llega al mínimo de personas, la vacía."
+      },
+      "al_olvidar": "Se vacía cuando la única persona del negocio borra la dirección de sus locales (empleo.olvidar_la_respuesta), y lo postulado hasta entonces no vuelve a contar."
+    },
+    {
       "columna": "control.segundo_paso.secreto_cifrado",
       "bases": [
         "coddvisor-talento-comunidad",

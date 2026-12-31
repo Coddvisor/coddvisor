@@ -38,9 +38,9 @@ la 806 y a la 810; el encendido, a que Talento esté abierto.
 - [x] T9 Dos a la vez, y restaurar una copia. Necesita: T5, T7. Cumple: RF-TAL-60, RF-TAL-16.
   Hecho cuando: pasan las carreras de postular y aceptar, guardar el perfil y registrar, suspender y
   aceptar, borrar el perfil y guardarlo, y «al restaurar, ninguna cuenta queda con las dos cosas». (hecha por FA, 2026-12-30)
-- [ ] T10 La maqueta de lo nuevo: «use otro correo», lo que se retira al aceptar, y Mi cuenta con la
+- [x] T10 La maqueta de lo nuevo: «use otro correo», lo que se retira al aceptar, y Mi cuenta con la
   fecha del borrado y «Dejar este negocio». Cumple: RF-TAL-60, EX-22.
-  Hecho cuando: FA la vio y la aprobó, antes de cualquier pantalla.
+  Hecho cuando: FA la vio y la aprobó, antes de cualquier pantalla. (hecha por FA, 2026-12-30)
 - [ ] T11 La base para dejar un negocio. Necesita: T1. Cumple: RF-TAL-60, RF-TAL-18.
   Hecho cuando: pasan «queda de baja, activo o suspendido», «la dueña principal no puede»,
   «repetirlo da lo mismo», «un pedido atrasado no saca a quien volvió», «de baja del único negocio

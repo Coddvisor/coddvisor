@@ -3,7 +3,7 @@
 // solo lee. Si algo está mal, la corrida falla y GitHub avisa por correo.
 //
 // Revisa: que haya un padrón vigente, que la cola no tenga trabajos atascados,
-// que ningún vaciado de lo vencido se haya abandonado, que los códigos para entrar
+// que ningún vaciado de lo vencido ni medida de cómo responden los negocios se haya abandonado, que los códigos para entrar
 // estén saliendo y que la base no pase del tope. No puede comprobar que el vaciado corrió: nada guarda cuándo terminó.
 //
 // El registro de la corrida es público: solo palabras y cuentas.
@@ -16,7 +16,7 @@ import { baseDeTrabajos } from "./trabajos.ts";
 export const TAMANO_MAXIMO_DE_LA_BASE = 6 * 1024 ** 3;
 /** Los trabajos se toman cada pocos minutos: dos horas listos es que nadie los toma. */
 const HORAS_DE_UN_TRABAJO_ATASCADO = 2;
-/** Los vaciados corren cada hora: se miran los abandonados de estos días. */
+/** Los vaciados corren cada hora, y la medida de cómo responden, cada día: se miran los abandonados de estos días. */
 const DIAS_DE_VACIADOS_ABANDONADOS = 2;
 
 /** La vigía corre una vez al día: cuenta los códigos desde la vuelta anterior. */
@@ -32,13 +32,22 @@ export async function revisarConLaVigia(
   const mal: string[] = [];
   const donde = PADRON.donde(PADRON.conocidos[0] ?? "");
   const [fila] = await base.enTransaccion((tx) =>
-    tx.consultar<{ padron: number | null; atascados: number; abandonados: number; bytes: string }>(
+    tx.consultar<{
+      padron: number | null;
+      atascados: number;
+      abandonados: number;
+      sin_medir: number;
+      bytes: string;
+    }>(
       `select nucleo.situacion_en_padron($1, $2, $3) as padron,
               (select count(*)::int from pgmq.q_trabajos
                 where vt < now() - make_interval(hours => $4)) as atascados,
               (select count(*)::int from pgmq.a_trabajos
                 where message ->> 'nombre' in ('anonimizar_vencidos', 'limpiar_codigos')
                   and archived_at > now() - make_interval(days => $5)) as abandonados,
+              (select count(*)::int from pgmq.a_trabajos
+                where message ->> 'nombre' = 'medir_respuestas'
+                  and archived_at > now() - make_interval(days => $5)) as sin_medir,
               pg_database_size(current_database())::text as bytes`,
       [
         PADRON.pais,
@@ -59,6 +68,10 @@ export async function revisarConLaVigia(
   if (fila.abandonados > 0)
     mal.push(
       `Vaciados de lo vencido abandonados en los últimos ${DIAS_DE_VACIADOS_ABANDONADOS} días: ${fila.abandonados}.`,
+    );
+  if (fila.sin_medir > 0)
+    mal.push(
+      `Medidas de cómo responden los negocios abandonadas en los últimos ${DIAS_DE_VACIADOS_ABANDONADOS} días: ${fila.sin_medir}.`,
     );
   if (Number(fila.bytes) > tamanoMaximo)
     mal.push(

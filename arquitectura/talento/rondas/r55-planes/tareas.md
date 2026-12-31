@@ -50,8 +50,8 @@ usaron.
   capturas de la maqueta y la pantalla, lado a lado, a 1440 y a 375 px. Necesita: T8,
   T9. Cumple: RF-TAL-62, EX-08.
   Hecho cuando: `peso.e2e.ts` pasa sin subir el techo y FA dio su visto bueno.
-- [x] T11 Las revisiones de la solicitud 2. Necesita: T10. Cumple: RF-TAL-62, EX-18.
-  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa. (hecha por FA, 2026-12-31)
+- [ ] T11 Las revisiones de la solicitud 2. Necesita: T10. Cumple: RF-TAL-62, EX-18.
+  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
 
 ## Solicitud 3: «Ver planes»
 

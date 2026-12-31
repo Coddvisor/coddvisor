@@ -7,14 +7,11 @@
 // se escribe. De cada documento van la versión que rige al compilar y las que
 // vienen. Asume que los documentos ya pasaron por leerDocumentos.
 import { fechaCompleta, formatoDe, IDIOMA, texto } from "@coddvisor/textos";
-import {
-  convertirDocumento,
-  type Documento,
-  type DocumentoLegal,
-} from "@coddvisor/textos/documentos";
+import { convertirDocumento, type DocumentoLegal } from "@coddvisor/textos/documentos";
 import { Apartado, MarcoDeEntrada, Parrafo, TextoLegal, Titulo } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { aLaVista } from "./a-la-vista.ts";
 
 export interface LoQueLlevanLasPaginas {
   readonly documentos: readonly DocumentoLegal[];
@@ -30,19 +27,6 @@ export interface LoQueLlevanLasPaginas {
 export interface Pagina {
   readonly archivo: string;
   readonly html: string;
-}
-
-/** La versión que rige y las que vienen; si ninguna rige todavía, todas. */
-function aLaVista(
-  documentos: readonly DocumentoLegal[],
-  documento: Documento,
-  ahora: Date,
-): readonly DocumentoLegal[] {
-  // El país es el del catálogo que se sirve: un documento de otro país no se mezcla.
-  const pais = new Intl.Locale(IDIOMA).maximize().region;
-  const serie = documentos.filter((d) => d.documento === documento && d.pais === pais);
-  const rige = serie.findLastIndex((d) => Date.parse(d.rigeDesde) <= ahora.getTime());
-  return serie.slice(Math.max(rige, 0));
 }
 
 function versiones(serie: readonly DocumentoLegal[], nivel: 2 | 3): ReactNode {

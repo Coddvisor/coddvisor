@@ -22,9 +22,7 @@ import {
   IconoBandeja,
   IconoBuscar,
   IconoCasa,
-  IconoEntrar,
   IconoEnviar,
-  IconoLibro,
   IconoLista,
   IconoMaletin,
   IconoMas,
@@ -59,6 +57,7 @@ import {
 import { NOVEDADES } from "../mis-novedades.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES, veSuEquipo } from "../negocio.ts";
 import { loQueDiceLaCampana, useNumeroDeNovedades } from "../numero-de-novedades.ts";
+import { enlacesDelPie, FraseDelPie, HUECOS, type TextosDelPie } from "../pie.tsx";
 
 const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   avisos: <IconoBuscar />,
@@ -74,8 +73,22 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
 
 const ICONOS_DE_ACCION: Readonly<Record<AccionDelMenu["icono"], ReactNode>> = {
   mas: <IconoMas />,
-  entrar: <IconoEntrar />,
+  entrar: <IconoUsuario />,
 };
+
+const DEL_PIE: TextosDelPie = {
+  frase: texto("talento.marco.frase", HUECOS),
+  producto: texto("talento.marco.producto"),
+  empresa: texto("talento.marco.empresa"),
+  direccionDeLaEmpresa: texto("talento.marco.empresa_direccion"),
+  paraNegocios: texto("talento.menu.para_negocios"),
+  privacidad: texto("talento.marco.privacidad"),
+  libro: texto("talento.marco.libro"),
+  direccionDelLibro: texto("talento.marco.libro_direccion"),
+};
+
+/** Quien no tiene negocio ni es del equipo: a los demás el pie no les ofrece «Para negocios». */
+const esDeQuienBuscaTrabajo = (q: Quien) => !q.tieneNegocio && !q.revisaAvisos && !q.veCifras;
 
 const ICONOS_DE_LA_CUENTA: Readonly<Record<FilaDeLaCuenta["icono"], ReactNode>> = {
   usuario: <IconoUsuario />,
@@ -211,13 +224,10 @@ function Disposicion() {
       logotipo={logotipo}
       medidasDelLogotipo={{ width: 445, height: 67 }}
       hrefInicio={menu.inicio}
-      enlacesDelPie={[
-        {
-          texto: texto("talento.marco.libro"),
-          href: texto("talento.marco.libro_direccion"),
-          icono: <IconoLibro />,
-        },
-      ]}
+      fraseDelPie={<FraseDelPie t={DEL_PIE} />}
+      enlacesDelPie={enlacesDelPie(DEL_PIE, {
+        conParaNegocios: marco !== null && esDeQuienBuscaTrabajo(marco.quien),
+      })}
       nombreDelMenu={texto("talento.menu.nombre")}
       pestanas={menu.pestanas.map((p) => ({
         texto: texto(p.texto),

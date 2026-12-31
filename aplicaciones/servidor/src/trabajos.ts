@@ -117,12 +117,13 @@ export function leerEntornoDeTrabajosEnElMotor(
 export const INTENTOS_POR_MENSAJE = 3;
 
 /**
- * Los lotes del trabajador: anonimizar hace una vuelta por mensaje y sigue
+ * Los lotes del trabajador: anonimizar y medir hacen una vuelta por mensaje y siguen
  * desde su cursor en el siguiente, para caber en la visibilidad.
  */
 export const LOTES_DEL_TRABAJADOR: LotesDeTrabajos = {
   ...LOTES_POR_DEFECTO,
   vueltasDeAnonimizar: 1,
+  vueltasDeMedir: 1,
 };
 
 /** Lo que dejó una corrida. */

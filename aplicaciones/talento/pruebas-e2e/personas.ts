@@ -588,6 +588,8 @@ export const PERSONAS = {
   perfilDeAntes: { correo: "persona-con-perfil-de-antes@example.com", nombre: "Persona de Antes" },
   perfilSinListas: { correo: "persona-sin-las-listas@example.com", nombre: "Persona de Prueba" },
   perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
+  // R59, T7: el pie cambia de página sin recargar la web.
+  perfilDelPie: { correo: "perfil-del-pie@example.com", nombre: "Persona de Prueba" },
   perfilConDistritos: { correo: "persona-con-distritos@example.com", nombre: "Persona de Prueba" },
   perfilSinDistritos: { correo: "persona-sin-distritos@example.com", nombre: "Persona de Prueba" },
   perfilConListaLenta: {

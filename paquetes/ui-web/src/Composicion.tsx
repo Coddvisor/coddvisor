@@ -70,7 +70,7 @@ export function Tarjeta({
       className={
         icono !== undefined || enRotulo
           ? rotulo()
-          : titulo({ nivel: iconoDelTitulo === undefined ? 2 : 3, enfocable })
+          : titulo({ nivel: iconoDelTitulo === undefined ? "tarjeta" : 3, enfocable })
       }
     >
       {tituloVisible}

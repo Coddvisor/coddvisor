@@ -330,6 +330,18 @@ AS $function$
   $function$
 ;
 
+-- El código del plan que tiene un negocio sin otro: al que se vuelve solo, sin pedirlo (RF-TAL-62, RF-PLA-02). Vacío si no hay uno activo. Otro módulo lo pide aquí, sin leer la tabla.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION configuracion.plan_de_fabrica()
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select p.codigo from configuracion.plan p where p.es_de_fabrica and p.estado = 'activo'
+$function$
+;
+
 -- El plan que tiene el negocio abierto en una fecha (sin fecha, hoy), desde cuándo, y cuál es el de fábrica. Sin plan propio, el de fábrica, desde que terminó el último propio o con la fecha vacía si nunca tuvo. Sin un negocio abierto, CV090.
 -- dueño: coddvisor_puertas_configuracion; la ejecutan: coddvisor_app, coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION configuracion.plan_vigente(p_en timestamp with time zone DEFAULT NULL::timestamp with time zone)
