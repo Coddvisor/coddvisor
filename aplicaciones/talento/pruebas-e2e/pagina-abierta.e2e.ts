@@ -2,7 +2,7 @@
 // WCAG 2.4.2 y 2.4.3): la pestaña dice dónde está la persona y el lector de
 // pantalla lo oye al navegar. También si la página cae en error: lo que tenía
 // el foco se va con ella, y seguir desde el principio la deja perdida.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";

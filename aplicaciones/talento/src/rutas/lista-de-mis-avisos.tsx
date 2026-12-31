@@ -1,19 +1,22 @@
 // Lo que se ve en Mis avisos: los avisos del negocio activo, con su estado y, si el equipo no lo publicó o el RUC lo
-// pausó, qué hacer. Publicar se ofrece si su rol lo deja. Se filtra por abiertos, por vencer, cerrados o todos
-// (RF-TAL-51), por páginas (RF-TAL-40), y cada aviso dice cuántas personas postularon, cuántas esperan y cuántas
-// escribieron (RF-TAL-39). Baja aparte: la ruta y lo que carga están en avisos.tsx (RF-TAL-27).
+// pausó, qué hacer. Publicar se ofrece si su rol lo deja, y a quien publica se le dice cuántas publicaciones del mes
+// usó (RF-TAL-05). Se filtra por abiertos, por vencer, cerrados o todos (RF-TAL-51), por páginas (RF-TAL-40), y cada
+// aviso dice cuántas personas postularon, cuántas esperan y cuántas escribieron (RF-TAL-39). Baja aparte: la ruta y
+// lo que carga están en avisos.tsx (RF-TAL-27).
 import type {
   Aviso,
   AvisoEnMisAvisos,
   CuentasDeAvisos,
   GrupoDeAvisos,
   MisAvisos,
+  PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MisPermisos } from "@coddvisor/identidad/contratos";
-import { type ClavesDeFecha, texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,
+  BarraDeAvance,
   Boton,
   CeldaConDetalle,
   CopiarEnlace,
@@ -21,10 +24,14 @@ import {
   Dialogo,
   Eleccion,
   Encabezado,
+  IconoBandeja,
+  IconoCopiar,
   IconoCorrecto,
   IconoMaletin,
   IconoMas,
   IconoOpciones,
+  IconoReloj,
+  IconoVer,
   Menu,
   Parrafo,
   Pastilla,
@@ -35,20 +42,18 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { quienMira } from "../al-volver.ts";
-import {
-  CON_POSTULACIONES,
-  dejarLeido,
-  type LoCargado,
-  localDelAviso,
-  notaDelAviso,
-  rutaDeMisAvisos,
-  SITUACIONES,
-} from "../avisos-del-negocio.ts";
+import { dejarLeido, type LoCargado, rutaDeMisAvisos } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { dia, frase, numero } from "../formato.ts";
+import { diaEnPalabras, fechaEnPalabras, numero } from "../formato.ts";
+import {
+  CON_POSTULACIONES,
+  estadoDelAviso,
+  localDelAviso,
+  notaDelAviso,
+} from "../lo-que-dice-un-aviso.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
-import { resumenDeOpcion } from "../opciones.ts";
+import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
 import { vioElGrupo } from "../vuelta-a-mis-avisos.ts";
 
@@ -62,20 +67,18 @@ const TONOS = {
   cerrado: "cerrado",
 } as const satisfies Record<Aviso["situacion"], string>;
 
-const VENCIO: ClavesDeFecha = {
-  hoy: "talento.avisos.vencio_hoy",
-  ayer: "talento.avisos.vencio_ayer",
-  otro: "talento.avisos.vencio_el",
-};
-
-/** El estado que se lee: el plazo, si vence pronto o ya venció; si no, su situación. */
+/** El estado que se lee: el plazo, si vence pronto o ya venció; si no, su situación. Va en texto: la fila ya es una caja. */
 function Estado({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   if (a.vencido && a.venceEn)
-    return <Pastilla tono="cerrado">{frase(VENCIO, a.venceEn, {}, a.zonaHoraria)}</Pastilla>;
+    return (
+      <Pastilla forma="texto" tono="cerrado" icono={<IconoReloj />}>
+        {estadoDelAviso(a, true, a.zonaHoraria)}
+      </Pastilla>
+    );
   if (a.porVencer && a.diasParaVencer !== null) {
     const n = a.diasParaVencer;
     return (
-      <Pastilla tono="aviso">
+      <Pastilla forma="texto" tono="aviso" icono={<IconoReloj />}>
         {n === 0
           ? texto("talento.avisos.vence_hoy")
           : n === 1
@@ -84,7 +87,11 @@ function Estado({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
       </Pastilla>
     );
   }
-  return <Pastilla tono={TONOS[a.situacion]}>{texto(SITUACIONES[a.situacion])}</Pastilla>;
+  return (
+    <Pastilla forma="texto" tono={TONOS[a.situacion]}>
+      {estadoDelAviso(a, false)}
+    </Pastilla>
+  );
 }
 
 const enPlural = (n: number, una: string, varias: string): string =>
@@ -93,13 +100,16 @@ const enPlural = (n: number, una: string, varias: string): string =>
 const cuantosPostularon = (n: number): string =>
   enPlural(n, "talento.avisos.postulo_una", "talento.avisos.postularon");
 
-/** Lo que espera al negocio en un aviso, en frases (RF-TAL-39). Vacío si nadie espera. */
+/** Lo que espera al negocio en un aviso, en frases (RF-TAL-39). Con postulantes y nadie que espere, también lo dice. */
 const loQueEspera = (a: AvisoEnMisAvisos): string[] => [
   ...(a.esperanRespuesta
     ? [enPlural(a.esperanRespuesta, "talento.avisos.espera_una", "talento.avisos.esperan")]
     : []),
   ...(a.leEscribieron
     ? [enPlural(a.leEscribieron, "talento.avisos.escribio_una", "talento.avisos.escribieron")]
+    : []),
+  ...(a.postularon && a.esperanRespuesta === 0 && !a.leEscribieron
+    ? [texto("talento.avisos.nadie_espera")]
     : []),
 ];
 
@@ -134,24 +144,38 @@ function Postulantes({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
 /** Lo mismo en el teléfono, donde la columna no cabe: debajo del puesto y con su palabra. */
 function PostulantesEnElTelefono({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   if (!diceCuantos(a)) return null;
-  if (a.postularon === 0) return <span>{cuantosPostularon(0)}</span>;
   return (
-    <>
-      <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: a.id }}>
-        {cuantosPostularon(a.postularon)}
-      </EnlaceALaPagina>
-      {loQueEspera(a).map((t) => (
-        <span key={t}>{t}</span>
-      ))}
-    </>
+    <CeldaConDetalle detalles={loQueEspera(a)}>
+      {a.postularon === 0 ? (
+        cuantosPostularon(0)
+      ) : (
+        <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: a.id }}>
+          {cuantosPostularon(a.postularon)}
+        </EnlaceALaPagina>
+      )}
+    </CeldaConDetalle>
   );
 }
 
-/** La jornada y lo que paga su primera opción, y si hay más. Vacío si el borrador todavía no lo dice. */
+/**
+ * La jornada y lo que paga su primera opción con algo escrito, y cuántas más hay. Vacío si el borrador todavía no lo dice. La jornada
+ * va en horas y días, que es lo que Talento guarda: no se le pone un nombre («Tiempo completo») que nadie eligió.
+ */
 function loQuePaga(a: Aviso): string {
-  const [primera] = a.opciones;
-  const suyo = primera ? resumenDeOpcion({ ...primera, personas: null }) : "";
-  return a.opciones.length > 1 && suyo ? texto("talento.enlace.hay_mas", { opciones: suyo }) : suyo;
+  const [opcion, ...otras] = a.opciones.flatMap((o) => {
+    const jornada = detalleDeOpcion({ ...o, personas: null });
+    const sueldo = sueldoDeOpcion(o);
+    if (jornada && sueldo) return [texto("talento.avisos.jornada_y_sueldo", { jornada, sueldo })];
+    return sueldo ?? jornada ?? [];
+  });
+  if (!opcion || otras.length === 0) return opcion ?? "";
+  return texto(
+    claveSegunCantidad(otras.length, {
+      una: "talento.avisos.una_opcion_mas",
+      varias: "talento.avisos.opciones_mas",
+    }),
+    { opcion, n: numero(otras.length) },
+  );
 }
 
 /** El enlace público de un aviso a la vista, o null: los demás no tienen página. */
@@ -161,18 +185,44 @@ const enlacePublico = (a: AvisoEnMisAvisos): string | null =>
 function opciones(a: AvisoEnMisAvisos, permisos: MisPermisos, alCopiar: () => void) {
   const publico = enlacePublico(a);
   return [
-    { texto: texto("talento.avisos.abrir"), href: `/avisos/${a.id}` },
+    {
+      texto: texto("talento.avisos.abrir"),
+      href: `/avisos/${a.id}`,
+      icono: <IconoMaletin />,
+    },
     ...(CON_POSTULACIONES.has(a.situacion) &&
     puede(permisos, REVISAR_POSTULANTES, a.establecimientoId)
-      ? [{ texto: texto("talento.postulantes.ver"), href: `/avisos/${a.id}/postulaciones` }]
+      ? [
+          {
+            texto: texto("talento.postulantes.ver"),
+            href: `/avisos/${a.id}/postulaciones`,
+            icono: <IconoBandeja />,
+          },
+        ]
       : []),
     ...(publico
       ? [
-          { texto: texto("talento.avisos.como_lo_ven"), href: publico },
-          { texto: texto("talento.avisos.copiar"), alElegir: alCopiar },
+          { texto: texto("talento.avisos.como_lo_ven"), href: publico, icono: <IconoVer /> },
+          { texto: texto("talento.avisos.copiar"), alElegir: alCopiar, icono: <IconoCopiar /> },
         ]
       : []),
   ];
+}
+
+/** Cuántas publicaciones usó y cuántas trae su plan; si no le queda ninguna, el día en que vuelven (RF-TAL-51). */
+function usoDelPlan(uso: PublicacionesDelMes): string {
+  const datos = {
+    plan: texto(uso.plan),
+    usadas: numero(uso.usadas),
+    total: numero(uso.delMes),
+  };
+  return uso.usadas >= uso.delMes
+    ? texto("talento.avisos.uso_del_plan_completo", {
+        ...datos,
+        // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
+        fecha: fechaEnPalabras(`${uso.vuelven}T12:00:00Z`, "UTC"),
+      })
+    : texto("talento.avisos.uso_del_plan", datos);
 }
 
 const GRUPOS = [
@@ -200,6 +250,7 @@ export function ListaDeMisAvisos({
   lista,
   permisos,
   locales,
+  uso,
   pedido,
 }: LoCargado & {
   /** El filtro que trae la dirección. */
@@ -256,6 +307,10 @@ export function ListaDeMisAvisos({
   // Quien no revisa postulantes en ningún local de la lista no ve la columna: es un dato que no le toca (RF-TAL-18).
   const revisa = puede(permisos, REVISAR_POSTULANTES);
 
+  // Sin avisos, la pantalla enseña a publicar y no habla del plan (EX-14).
+  // Con un plan que no trae ninguna tampoco: «usó 1 de 0» no se entiende.
+  const dicho = publica && uso && uso.delMes > 0 && !sinNinguno ? usoDelPlan(uso) : undefined;
+
   /**
    * Otro filtro: se lee sin salir de la pantalla, que sigue a la vista y dice que está trabajando. La dirección
    * cambia después, en el mismo lugar del historial: tocar filtros no suma páginas para volver ni visitas (RF-TAL-24).
@@ -275,7 +330,8 @@ export function ListaDeMisAvisos({
       setTocado(null);
       return setError(texto(r.clave));
     }
-    dejarLeido(grupo, { lista: r.datos, permisos, locales });
+    // Sin saber quién mira no se sabe si el plan y los permisos leídos son suyos: la ruta lee todo de nuevo.
+    if (quien !== null) dejarLeido(grupo, { lista: r.datos, permisos, locales, uso });
     await router.navigate({ to: "/avisos", search: { grupo }, replace: true, resetScroll: false });
   }
 
@@ -307,6 +363,7 @@ export function ListaDeMisAvisos({
     <>
       <Encabezado
         titulo={texto("talento.avisos.titulo")}
+        bajada={dicho}
         acciones={
           // Sin avisos, «Publicar» es el primer paso de la pantalla vacía: una sola acción principal (EX-10, EX-14).
           publica && !sinNinguno ? (
@@ -343,8 +400,9 @@ export function ListaDeMisAvisos({
         </Vacio>
       ) : (
         <>
+          {dicho && uso ? <BarraDeAvance valor={uso.usadas} maximo={uso.delMes} /> : null}
           <Eleccion
-            forma="pildoras"
+            forma="filtro"
             leyenda={texto("talento.avisos.mostrar")}
             name="grupo"
             elegida={tocado ?? lista.grupo}
@@ -404,11 +462,15 @@ export function ListaDeMisAvisos({
                     postulantes: <Postulantes aviso={a} />,
                     vence:
                       a.venceEn && (a.situacion === "publicado" || a.situacion === "pausado") ? (
-                        dia(a.venceEn, a.zonaHoraria)
+                        <CeldaConDetalle>{diaEnPalabras(a.venceEn, a.zonaHoraria)}</CeldaConDetalle>
                       ) : (
                         <Parrafo tono="suave">{texto("talento.avisos.sin_fecha")}</Parrafo>
                       ),
-                    estado: <Estado aviso={a} />,
+                    estado: (
+                      <CeldaConDetalle>
+                        <Estado aviso={a} />
+                      </CeldaConDetalle>
+                    ),
                     opciones: (
                       <Menu
                         etiqueta={texto("talento.avisos.opciones", { puesto: a.puesto })}

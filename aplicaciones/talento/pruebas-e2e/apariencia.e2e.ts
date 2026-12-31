@@ -1,6 +1,6 @@
 // R35: elegir cómo se ve Talento en «Mi cuenta» (RF-TAL-43). De fábrica se ve claro; lo elegido cambia al tocarlo, vale
 // en todas las páginas, se guarda solo en el dispositivo y se pone antes de pintar.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { APARIENCIAS, type Apariencia, CLAVE } from "../src/apariencia.ts";
 import { entrarComo, perfilDe } from "./escenario.ts";

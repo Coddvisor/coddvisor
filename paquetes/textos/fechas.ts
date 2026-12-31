@@ -128,6 +128,71 @@ export interface ClavesDeFecha {
 /** La frase de una clave con sus datos puestos: el `texto` del catálogo de quien llama. */
 export type Texto = (clave: string, datos?: Readonly<Record<string, string>>) => string;
 
+/** La clave del caso que toca: hoy, ayer u otro día. */
+function claveDelDia(
+  claves: ClavesDeFecha,
+  instante: Instante,
+  zona: string,
+  ahora: Instante,
+): string {
+  const dia = cualDia(instante, zona, ahora);
+  if (dia === "hoy") return claves.hoy;
+  return dia === "ayer" && claves.ayer !== undefined ? claves.ayer : claves.otro;
+}
+
+/** Los que dicen el nombre del día y el del mes en un idioma. Guardados, como los de arriba (EX-20). */
+const nombresGuardados = new Map<string, Intl.DateTimeFormat>();
+/** «lunes» y «enero», como van dentro de una fecha: el mes pedido solo sale con mayúscula. */
+function nombresEn(idioma: string, instante: Instante, zona: string) {
+  const llave = `${idioma}|${zona}`;
+  let f = nombresGuardados.get(llave);
+  if (f === undefined) {
+    f = new Intl.DateTimeFormat(idioma, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: zona,
+    });
+    nombresGuardados.set(llave, f);
+  }
+  const partes = f.formatToParts(aFecha(instante));
+  const nombre = (tipo: Intl.DateTimeFormatPartTypes) =>
+    partes.find((p) => p.type === tipo)?.value ?? "";
+  return { semana: nombre("weekday"), mes: nombre("month") };
+}
+
+/**
+ * «lunes 25 de enero», y «viernes 1 de enero de 2027» si no es de este año, en la zona del local (EX-19, en
+ * Talento). El orden y las palabras de enlace son del catálogo; Intl solo dice el nombre del día y el del mes.
+ */
+export function fechaEnPalabras(
+  texto: Texto,
+  idioma: string,
+  instante: Instante,
+  zona: string,
+  ahora: Instante,
+): string {
+  const { anio, dia } = partesEn(instante, zona);
+  const datos = { ...nombresEn(idioma, instante, zona), dia: String(Number(dia)) };
+  return anio === partesEn(ahora, zona).anio
+    ? texto("formato.fecha.en_palabras", datos)
+    : texto("formato.fecha.en_palabras_con_anio", { ...datos, anio });
+}
+
+/** Como conFecha, con {fecha} en palabras: «Venció el domingo 27 de diciembre». */
+export function conFechaEnPalabras(
+  texto: Texto,
+  idioma: string,
+  claves: ClavesDeFecha,
+  instante: Instante,
+  zona: string,
+  ahora: Instante,
+): string {
+  return texto(claveDelDia(claves, instante, zona, ahora), {
+    fecha: fechaEnPalabras(texto, idioma, instante, zona, ahora),
+  });
+}
+
 /**
  * La frase entera del caso que toca, con {fecha} y {hora} puestas en la zona
  * del local, además de los otros datos de la frase.
@@ -141,14 +206,7 @@ export function conFecha(
   ahora: Instante,
   datos: Readonly<Record<string, string>> = {},
 ): string {
-  const dia = cualDia(instante, zona, ahora);
-  const clave =
-    dia === "hoy"
-      ? claves.hoy
-      : dia === "ayer" && claves.ayer !== undefined
-        ? claves.ayer
-        : claves.otro;
-  return texto(clave, {
+  return texto(claveDelDia(claves, instante, zona, ahora), {
     ...datos,
     fecha: fechaCompleta(instante, zona, formato),
     hora: hora(instante, zona),

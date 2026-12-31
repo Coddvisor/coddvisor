@@ -70,11 +70,12 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre diez puertas: la web, los correos, el CV, publicar un aviso, Mi negocio, Mi perfil, la app, la web del sistema, las pruebas y los documentos legales", () => {
+  it("FR-01: el paquete abre once puertas: la web, los correos, la cuenta, el CV, publicar un aviso, Mi negocio, Mi perfil, la app, la web del sistema, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       // Los escribe el servidor: la web no los baja (RF-TAL-55).
       "./correo": "./correo.ts",
+      "./cuenta": "./cuenta.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
       "./negocio": "./negocio.ts",

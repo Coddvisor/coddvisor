@@ -1,8 +1,9 @@
 // EX-08: el escenario con el que se mira la web con datos de verdad. Esta prueba lo siembra por las rutas de
 // siempre y comprueba que quedó todo: el aviso de 120 caracteres con varias opciones, una postulación en cada
 // situación, una entrevista aceptada y una conversación.
-import { texto } from "@coddvisor/textos";
+
 import { texto as delNegocio } from "@coddvisor/textos/negocio";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, PUESTO_LARGO, sembrarEscenario, toca } from "./escenario.ts";
 

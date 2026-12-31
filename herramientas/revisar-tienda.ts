@@ -70,8 +70,11 @@ export function loQueNoVaEnLaTienda({
 }: {
   readonly muestra: readonly string[];
 }): LoQueNoVa[] {
-  const talento = Object.keys(
-    leerJson("paquetes/textos/catalogo/es-PE/talento.json") as Record<string, string>,
+  // Los de toda la web y los que bajan con las pantallas de la cuenta y del negocio (RF-TAL-27).
+  const talento = ["talento", "talento-cuenta", "talento-negocio"].flatMap((espacio) =>
+    Object.keys(
+      leerJson(`paquetes/textos/catalogo/es-PE/${espacio}.json`) as Record<string, string>,
+    ),
   );
   const prohibido = [
     { que: "la pantalla de muestra", marcas: muestra },

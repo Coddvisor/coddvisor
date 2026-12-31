@@ -134,7 +134,7 @@ export function Encabezado({
   ) : null;
   const lasAcciones = acciones ? <div className={s.acciones()}>{acciones}</div> : null;
 
-  // Sin portada, la bajada va pegada al título. En un paso, la bajada es de la pregunta y va tras ella.
+  // Sin portada, la bajada va pegada al título y las acciones quedan a la derecha de los dos. En un paso, la bajada es de la pregunta y va tras ella.
   const bajadaJunta = !portada && !pregunta;
 
   const cuerpo =

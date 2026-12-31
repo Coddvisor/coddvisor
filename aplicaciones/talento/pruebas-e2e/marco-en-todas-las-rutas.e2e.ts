@@ -22,7 +22,7 @@
 // siembra para todas las pruebas del archivo (van en serie, en una base común).
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil } from "./escenario.ts";
 import { yaCargo } from "./mientras-carga.ts";
