@@ -232,6 +232,9 @@ describe("RF-TAL-58 y EX-15: «Por resolver», en orden", () => {
       e.dueno(`update empleo.aviso set ${sql} where id = $1`, [id]);
     await cambiar(vence, "vence_en = now() + interval '1 day'");
     await cambiar(rechazado, "situacion = 'rechazado', motivo_del_equipo = 'datos_que_no_cuadran'");
+    // Los dos van primero, y entre ellos el que cambió antes. La base puede anotarles la misma hora si caen en el mismo
+    // milisegundo, y entonces decide el id, que es al azar.
+    await e.dueno("select pg_sleep(0.01)");
     await cambiar(pausado, "situacion = 'pausado'");
     const { porResolver } = await inicio(g);
     expect(porResolver.total).toBe(5);

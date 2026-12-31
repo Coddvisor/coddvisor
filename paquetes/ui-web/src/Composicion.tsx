@@ -125,19 +125,22 @@ export function Apartado({
   titulo: tituloVisible,
   nivel = 2,
   conLinea,
+  enRotulo = false,
   children,
 }: {
   readonly titulo: ReactNode;
   readonly nivel?: 2 | 3;
   /** Sin la línea de arriba, para bloques que ya traen su propia caja. De fábrica la lleva. */
   readonly conLinea?: boolean;
+  /** El título en la letra de máquina, chico, como el de la tarjeta: nombra lo que va debajo sin competir con ello. */
+  readonly enRotulo?: boolean;
   readonly children: ReactNode;
 }) {
   const id = useId();
   const Nivel = `h${nivel}` as const;
   return (
     <section aria-labelledby={id} className={apartado({ conLinea })}>
-      <Nivel id={id} className={titulo({ nivel })}>
+      <Nivel id={id} className={enRotulo ? rotulo() : titulo({ nivel })}>
         {tituloVisible}
       </Nivel>
       {children}

@@ -1,5 +1,5 @@
 // La pantalla de Mi negocio (RF-TAL-54, R46), como la maqueta: la ficha que se llena y, al lado, «Así ven su negocio
-// quienes postulan», que es la misma pieza del aviso y cambia al escribir, y qué ve cada persona. Bajo la ficha, sus
+// quienes postulan», que es la misma pieza del aviso y cambia al escribir, qué ve cada persona y uno de sus avisos. Bajo la ficha, sus
 // locales y su RUC, y al final «Guardar cambios». Cada tarjeta es de un solo tema (EX-21).
 //
 // - Lo que se elige de una lista y el año se ven enseguida. El nombre y la frase nuevos los lee antes el equipo de
@@ -8,7 +8,7 @@
 // - Si otra persona guardó mientras tanto, lo escrito se queda y se muestra lo guardado hoy, para decidir.
 // - Con RUC de una persona no se pide la frase, porque el aviso no la muestra (RF-TAL-04).
 // - Quien no administra el negocio lo ve sin cómo cambiarlo (RF-TAL-18).
-import type { Catalogos, FichaDelNegocio } from "@coddvisor/empleo/contratos";
+import type { AvisoEnMisAvisos, Catalogos, FichaDelNegocio } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import {
   CLAVE_DE_OTRA_PERSONA,
@@ -17,6 +17,7 @@ import {
 import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
+  Apartado,
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
@@ -53,6 +54,7 @@ import { nombre as nombreDe } from "../catalogos.ts";
 import { olvidarOperacion, operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { QuienEsElNegocio } from "../piezas/quien-es-el-negocio.tsx";
+import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { claveSegunCantidad } from "../plural.ts";
 
 const RUTA = "/api/talento/negocio/ficha";
@@ -124,10 +126,12 @@ interface Datos {
   readonly negocio: MiNegocio;
   readonly ficha: FichaDelNegocio;
   readonly cat: Catalogos;
+  /** Su último aviso a la vista, si tiene alguno. */
+  readonly aviso: AvisoEnMisAvisos | null;
   readonly sePuedeCorregir: boolean;
 }
 
-export function LaFicha({ cuenta, negocio, ficha: leida, cat, sePuedeCorregir }: Datos) {
+export function LaFicha({ cuenta, negocio, ficha: leida, cat, aviso, sePuedeCorregir }: Datos) {
   const [ficha, setFicha] = useState(leida);
   const [escrito, setEscrito] = useState(() =>
     paraEscribir(leida.puedeCambiar ? leida : { ...leida, enEspera: null }),
@@ -169,6 +173,7 @@ export function LaFicha({ cuenta, negocio, ficha: leida, cat, sePuedeCorregir }:
             <Parrafo tono="suave">{texto("talento.negocio.vista_por_llenar")}</Parrafo>
           ) : null}
           <QueVeCadaQuien esDePersona={ficha.ruc.esDePersona} />
+          {aviso ? <UnoDeSusAvisos aviso={aviso} locales={negocio.locales} cat={cat} /> : null}
         </>
       }
     >
@@ -196,6 +201,37 @@ export function LaFicha({ cuenta, negocio, ficha: leida, cat, sePuedeCorregir }:
         </>
       )}
     </DosColumnas>
+  );
+}
+
+/**
+ * Su último aviso, como sale en la lista: la misma tarjeta, sin el nombre del negocio (RF-TAL-07) y sin otra caja
+ * alrededor, que con la letra al doble partía el sueldo. Es una muestra sin enlace: salir de la página borraría lo
+ * escrito sin guardar.
+ */
+function UnoDeSusAvisos({
+  aviso: a,
+  locales,
+  cat,
+}: {
+  readonly aviso: AvisoEnMisAvisos;
+  readonly locales: MiNegocio["locales"];
+  readonly cat: Catalogos;
+}) {
+  return (
+    <Apartado enRotulo conLinea={false} titulo={texto("talento.negocio.uno_de_sus_avisos")}>
+      <TarjetaDeAviso
+        muestra
+        cat={cat}
+        aviso={{
+          puesto: a.puesto,
+          oficio: a.oficio,
+          distrito: locales.find((l) => l.id === a.establecimientoId)?.distrito ?? "",
+          publicadoEn: a.publicadoEn ?? undefined,
+          opciones: a.opciones,
+        }}
+      />
+    </Apartado>
   );
 }
 

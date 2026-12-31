@@ -15,11 +15,10 @@
 // Nacieron como falla esperada (`test.fail`, T22): el marco de hoy no tenía menú. T29 les quitó la marca a
 // las de una sola pestaña, y T30 a la de la cuenta con los dos lados, que R52 reescribió. Las pestañas son los
 // enlaces del menú y el botón de la cuenta del celular; lo que abre el menú de la cuenta se mira aparte.
-import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { api, entrarComo, otraPagina, type Perfil, perfilDe } from "./escenario.ts";
+import { api, entrarComo, otraPagina, type Perfil, perfilDe, segundoPaso } from "./escenario.ts";
 import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisarMarco, revisarReglasVisuales } from "./revisar.ts";
@@ -143,17 +142,6 @@ async function llenarElRegistro(page: Page, razonSocial: string) {
   await expect(
     page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
   ).toBeVisible();
-}
-
-/** Da el segundo paso con la app de códigos, por la ruta de su prefijo. */
-async function segundoPaso(page: Page, prefijo: "/api/cuenta" | "/api/equipo") {
-  const app = await api<{ direccion: string }>(page, `${prefijo}/segundo-paso/app`, "POST");
-  expect(app.estado).toBe(201);
-  const secreto = deBase32(new URL(app.datos.direccion).searchParams.get("secret") ?? "");
-  const paso = await api(page, `${prefijo}/segundo-paso`, "POST", {
-    codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
-  });
-  expect(paso.estado).toBe(204);
 }
 
 test("RF-TAL-19, EX-26: la visita ve el menú de la visita, con una sola pestaña marcada", async ({

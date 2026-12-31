@@ -1,8 +1,8 @@
 // El reloj de los trabajos (R9, T16; plan de R9, decisiones 4 y 12), en la
 // imagen de Supabase: el guion de plataforma prende pg_cron y pg_net, guarda
-// en Vault la dirección y el secreto de la función trabajos y deja cuatro
-// tareas con su hora: encolar los dos trabajos que la declaran
-// (trabajosDeEmpleo().cada), despertar la función cada 5 minutos solo si hay
+// en Vault la dirección y el secreto de la función trabajos y deja siete
+// tareas con su hora: encolar los cinco trabajos que la declaran
+// (trabajosDeTalento), despertar la función cada minuto solo si hay
 // pendientes, y limpiar cada semana el registro del reloj. Corre con el
 // «postgres» de Supabase, que no es superusuario. Repetido, no duplica nada.
 //
@@ -15,7 +15,7 @@ import type postgres from "postgres";
 import { Network, type StartedNetwork, TestContainers } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { programarTrabajos, TAREAS_DEL_RELOJ } from "../../src/programar-trabajos.ts";
-import { ENCABEZADO_DE_TRABAJOS, programadosDeEmpleo } from "../../src/trabajos.ts";
+import { ENCABEZADO_DE_TRABAJOS, programadosDeTalento } from "../../src/trabajos.ts";
 import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase, conectar } from "./supabase.ts";
 
@@ -57,7 +57,7 @@ const programar = (secreto = SECRETO) =>
     funcion: funcionUrl,
     secreto,
     region: REGION,
-    programados: programadosDeEmpleo(),
+    programados: programadosDeTalento(),
   });
 
 const tareas = () =>
@@ -91,13 +91,16 @@ async function esperarPedidos(cuantos: number, ms = 10_000) {
 }
 
 describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
-  it("RF-TAL-04, RF-TAL-20: deja cuatro tareas con su hora, y repetido no duplica nada", async () => {
+  it("RF-TAL-04, RF-TAL-20, RF-TAL-52, RF-TAL-55: deja siete tareas con su hora, y repetido no duplica nada", async () => {
     await programar();
     await programar(`${SECRETO}-otro`);
     await programar();
     expect(await tareas()).toEqual([
       { jobname: TAREAS_DEL_RELOJ.anonimizar_vencidos, schedule: "30 * * * *" },
-      { jobname: TAREAS_DEL_RELOJ.despertar, schedule: "*/5 * * * *" },
+      { jobname: TAREAS_DEL_RELOJ.cuidar_el_equipo, schedule: "45 * * * *" },
+      { jobname: TAREAS_DEL_RELOJ.despertar, schedule: "* * * * *" },
+      { jobname: TAREAS_DEL_RELOJ.enviar_correos, schedule: "* * * * *" },
+      { jobname: TAREAS_DEL_RELOJ.limpiar_codigos, schedule: "15 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.limpiar, schedule: expect.stringMatching(/^\d+ \d+ \* \* \d$/) },
       { jobname: TAREAS_DEL_RELOJ.planear_revision_de_ruc, schedule: "0 * * * *" },
     ]);
@@ -120,6 +123,30 @@ describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
     );
     expect(m?.clave).toBe(CLAVE_DE_ANONIMIZAR);
     await b.dueno.unsafe("select pgmq.purge_queue('trabajos')");
+  });
+
+  it("RF-TAL-52: los correos se encolan solo si hay alguno por mandar, y dos minutos seguidos dejan uno", async () => {
+    await correrTarea(TAREAS_DEL_RELOJ.enviar_correos);
+    expect(await enLaCola("enviar_correos")).toBe(0);
+    // Una invitación que espera, con su correo en la bandeja.
+    const [invitacion, cuenta] = [crypto.randomUUID(), crypto.randomUUID()];
+    const [correo, quien] = [`${invitacion}@example.com`, `${cuenta}@example.com`];
+    await b.dueno.begin(async (t) => {
+      await t`insert into control.alta_permitida (id, correo, vigente_desde) values (gen_random_uuid(), ${quien}, now() - interval '1 minute')`;
+      await t`insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (${cuenta}, 'Quien invita', ${quien}, true)`;
+      await t`insert into control.invitacion_al_equipo (id, sistema, correo, nombre, rol_del_equipo, huella_del_enlace, vence_en, invitada_por)
+        values (${invitacion}, 'talento', ${correo}, 'Lucía', 'revisor', repeat('a', 64), now() + interval '7 days', ${cuenta})`;
+      await t`insert into control.envio_de_correo (id, motivo, invitacion_id, numero_de_envio)
+        values (gen_random_uuid(), 'invitacion_al_equipo', ${invitacion}, 1)`;
+    });
+    await correrTarea(TAREAS_DEL_RELOJ.enviar_correos);
+    await correrTarea(TAREAS_DEL_RELOJ.enviar_correos);
+    expect(await enLaCola("enviar_correos")).toBe(1);
+    await b.dueno.unsafe("select pgmq.purge_queue('trabajos')");
+    // Ya mandado, o esperando su próximo intento, no despierta a nadie.
+    await b.dueno`update control.envio_de_correo set proximo_intento_en = now() + interval '1 hour' where invitacion_id = ${invitacion}`;
+    await correrTarea(TAREAS_DEL_RELOJ.enviar_correos);
+    expect(await enLaCola("enviar_correos")).toBe(0);
   });
 
   it("RF-TAL-04, RF-TAL-20: sin pendientes no despierta la función", async () => {
