@@ -59,14 +59,15 @@ export function CeldaConDetalle({
   detalles = [],
   enElTelefono,
 }: {
-  readonly children: ReactNode;
+  /** Sin dato, solo lo que lo explica: lo suave que en el teléfono baja de una columna secundaria. */
+  readonly children?: ReactNode;
   readonly detalles?: readonly ReactNode[];
   readonly enElTelefono?: ReactNode;
 }) {
   const s = celdaConDetalle();
   return (
     <div className={s.raiz()}>
-      <div className={s.dato()}>{children}</div>
+      {children === undefined ? null : <div className={s.dato()}>{children}</div>}
       {detalles.map((d, i) => (
         // La llave es su lugar: los renglones no se mueven.
         <span key={i} className={s.detalle()}>

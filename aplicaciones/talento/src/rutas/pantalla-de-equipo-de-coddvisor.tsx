@@ -344,7 +344,7 @@ function LasListas({
               id: c.id,
               celdas: {
                 que: (
-                  <CeldaConDetalle enElTelefono={quienLoHizo(c)}>
+                  <CeldaConDetalle enElTelefono={<CeldaConDetalle detalles={[quienLoHizo(c)]} />}>
                     {quePaso(c, roles)}
                   </CeldaConDetalle>
                 ),
@@ -416,12 +416,15 @@ function Personas({
               <CeldaConDetalle
                 detalles={[<Correo key="correo">{p.correo}</Correo>]}
                 enElTelefono={
-                  <>
+                  <CeldaConDetalle
+                    detalles={[
+                      p.ultimaVez
+                        ? texto("talento.equipo_de_coddvisor.entro", { cuando: ultimaVez(p) })
+                        : ultimaVez(p),
+                    ]}
+                  >
                     <SuAcceso p={p} />
-                    {p.ultimaVez
-                      ? texto("talento.equipo_de_coddvisor.entro", { cuando: ultimaVez(p) })
-                      : ultimaVez(p)}
-                  </>
+                  </CeldaConDetalle>
                 }
               >
                 <Boton intent="enlace" onClick={() => alAbrir(p)}>
