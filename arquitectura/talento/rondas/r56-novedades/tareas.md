@@ -63,9 +63,9 @@ espera la base de Inicio (solicitud #814, de R51).
 - [x] T17 La campana y la página del lado del negocio, con sus textos. Necesita: T8, T9,
   T15. Cumple: RF-TAL-63, RF-TAL-59, EX-15. Hecho cuando: cada fila lleva a donde se
   resuelve, y pasar de un lado al otro cambia la campana. (hecha por FA, 2026-12-30)
-- [ ] T18 El recorrido de Rosa y del encargado, y las capturas junto a la maqueta, a 375 y
+- [x] T18 El recorrido de Rosa y del encargado, y las capturas junto a la maqueta, a 375 y
   a 1440 px. Necesita: T17. Cumple: RF-TAL-63, RF-TAL-18, EX-18. Hecho cuando: pasa en el
-  navegador y FA dio su visto bueno.
+  navegador y FA dio su visto bueno. (hecha por FA, 2026-12-31)
 - [ ] T19 Las revisiones de S2, `empleo.md` y el inventario al día. Necesita: T16, T18.
   Cumple: RF-TAL-63, RF-TAL-10. Hecho cuando: cada hallazgo está corregido o anotado con su
   motivo, y `pnpm verificar` pasa.
