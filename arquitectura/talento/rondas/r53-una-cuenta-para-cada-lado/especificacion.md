@@ -69,7 +69,8 @@ baja: mientras tanto no busca trabajo con esa cuenta.
 6. **La fila provisional de R52 se quita,** en los dos sentidos.
 
 La maqueta ya es así: cada cuenta tiene un solo lado. No tiene las pantallas que explican
-los puntos 1, 2 y 3; se dibujan en `prototipos/talento-rediseno/` antes del código.
+los puntos 1, 2 y 3; se dibujan en `prototipos/talento/` antes del código. (Cambio del
+30-dic-2026: decía `prototipos/talento-rediseno/`, que ya no manda desde el 29-dic-2026.)
 
 ### Lo que puede salir mal
 

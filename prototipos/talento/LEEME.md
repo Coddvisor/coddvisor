@@ -80,6 +80,13 @@ Arriba de todo está la franja «Prototipo con datos de ejemplo»:
   Panadería Trigo Dorado (busca personal). Desde el 10-dic-2026 también el
   equipo de Coddvisor: Lucía (administradora), Diego (revisor) y Marta (solo
   cifras), con su panel en `#/equipo`.
+- **Una cuenta por lado** (R53, RF-TAL-60): nueve casos, cada uno con sus datos y
+  su pantalla. La dueña que quiere postular o abre Mi perfil lee que use otro
+  correo; también quien busca trabajo y quiere registrar su negocio. La
+  invitación a un equipo dice qué se retira antes de aceptar. Mi cuenta muestra
+  dónde trabaja, «Dejar este negocio», las postulaciones en curso y qué día se
+  borra el perfil. Cada caso empieza de cero con los datos de ejemplo. La
+  maqueta no separa lo que ve cada rol: quien acepta ve el negocio entero.
 - **+1 día, +5 días**: adelanta el reloj para ver los plazos: el aviso que
   vence y la postulación que se cierra sola si la empresa no responde.
 - **Empezar de cero**: vuelve a los datos de ejemplo.
