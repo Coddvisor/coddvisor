@@ -3,9 +3,16 @@
 // las pruebas son tres entradas con distintos espacios y países; nada más cambia.
 import type { Dinero, Moneda } from "@coddvisor/nucleo";
 import { crearCatalogo } from "./armar-catalogo.ts";
-import { type ClavesDeFecha, conFecha, type Instante } from "./fechas.ts";
+import {
+  type ClavesDeFecha,
+  conFecha,
+  conFechaEnPalabras,
+  fechaEnPalabras,
+  type Instante,
+} from "./fechas.ts";
 import { formatearImporte, formatearNumero } from "./formato.ts";
 import type { FormatoDePais } from "./formato-de-pais.ts";
+import { IDIOMA } from "./idioma.ts";
 
 /** La clave de lo que se ve cuando un dato falta: «—» (EX-19), en el espacio «formato». */
 const CLAVE_DE_LO_QUE_FALTA = "formato.dato.falta";
@@ -48,6 +55,19 @@ export function crearEntrada(
       datos: Readonly<Record<string, string>> = {},
     ): string {
       return conFecha(catalogo.texto, claves, instante, zona, formato, ahora, datos);
+    },
+    /** «lunes 25 de enero», con el año si no es el de «ahora», dentro de una frase (EX-19, en Talento). */
+    fechaEnPalabras(instante: Instante, zona: string, ahora: Instante): string {
+      return fechaEnPalabras(catalogo.texto, IDIOMA, instante, zona, ahora);
+    },
+    /** Como conFecha, con la fecha en palabras. */
+    conFechaEnPalabras(
+      claves: ClavesDeFecha,
+      instante: Instante,
+      zona: string,
+      ahora: Instante,
+    ): string {
+      return conFechaEnPalabras(catalogo.texto, IDIOMA, claves, instante, zona, ahora);
     },
     /** Un entero con el formato del país; si falta, la raya del catálogo. */
     numero(valor: number | bigint | null | undefined, formato: FormatoDePais): string {

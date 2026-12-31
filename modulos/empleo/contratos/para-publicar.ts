@@ -47,3 +47,20 @@ export const ParaPublicar = z
   })
   .openapi("ParaPublicar");
 export type ParaPublicar = z.infer<typeof ParaPublicar>;
+
+/**
+ * Lo que dice Mis avisos del plan (RF-TAL-51): cuántas publicaciones usó el negocio este mes y cuántas trae. Si
+ * sus locales están en meses distintos, el mes es el del que menos le queda: nunca promete una que no va a poder usar.
+ */
+export const PublicacionesDelMes = z
+  .object({
+    /** La clave del nombre del plan en el catálogo de textos. */
+    plan: z.string(),
+    /** Puede pasar de las que trae, si el plan bajó a mitad de mes. */
+    usadas: z.number().int().min(0),
+    delMes: z.number().int().min(0),
+    /** El primer día del mes que sigue, AAAA-MM-DD: vuelve a tener las de su plan. */
+    vuelven: z.string(),
+  })
+  .openapi("PublicacionesDelMes");
+export type PublicacionesDelMes = z.infer<typeof PublicacionesDelMes>;

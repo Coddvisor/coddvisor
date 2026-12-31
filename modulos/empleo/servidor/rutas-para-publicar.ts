@@ -1,9 +1,10 @@
 // Lo que se dice antes de publicar (R40): las publicaciones que quedan, los días que se
-// ve un aviso y los parámetros del mínimo (RF-TAL-03, RF-TAL-05). Solo lee, y solo de
-// los locales donde la persona publica (RF-TAL-18). Quien decide es
-// empleo.publicar_aviso: esto cuenta y lee lo mismo que ella.
+// ve un aviso y los parámetros del mínimo (RF-TAL-03, RF-TAL-05). Y lo que Mis avisos
+// dice del plan (R43, RF-TAL-51). Solo lee, y solo de los locales donde la persona
+// publica (RF-TAL-18). Quien decide es empleo.publicar_aviso: las publicaciones salen de
+// empleo.publicaciones_del_mes, la cuenta con que ella decide.
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { ParaPublicar } from "../contratos/para-publicar.ts";
+import { ParaPublicar, PublicacionesDelMes } from "../contratos/para-publicar.ts";
 import { crearContextos, json, problema } from "./comun.ts";
 import { respuesta } from "./problema.ts";
 import type { Transaccion } from "./puertas.ts";
@@ -13,6 +14,16 @@ const rutaParaPublicar = createRoute({
   path: "/api/talento/para-publicar",
   responses: {
     200: json(ParaPublicar, "Lo que hay que saber antes de publicar, por país y fecha del local"),
+    403: problema("Sin sesión, o sin un local donde publicar"),
+    404: problema("Sin negocio activo"),
+  },
+});
+
+const rutaPublicacionesDelMes = createRoute({
+  method: "get",
+  path: "/api/talento/publicaciones-del-mes",
+  responses: {
+    200: json(PublicacionesDelMes, "Cuántas publicaciones usó este mes y cuántas trae su plan"),
     403: problema("Sin sesión, o sin un local donde publicar"),
     404: problema("Sin negocio activo"),
   },
@@ -117,10 +128,7 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
         dias: number;
       }>(
         `select g.pais, g.fecha::text as fecha, g.locales,
-                configuracion.derecho_del_negocio('talento.publicaciones_al_mes') as del_mes,
-                (select count(*)::int from empleo.publicacion_usada u
-                  where u.tenant_id = nucleo.tenant_actual()
-                    and u.fecha_del_mes = date_trunc('month', g.fecha)::date) as usadas,
+                c.del_mes, c.usadas,
                 configuracion.derecho_del_negocio('talento.dias_publicado') as dias
            from (select e.pais_codigo as pais, (now() at time zone l.zona_horaria)::date as fecha,
                         json_agg(l.id order by l.id) as locales
@@ -129,6 +137,7 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
                   where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
                     and l.id in (select identidad.locales_con_permiso('talento.publicar_avisos'))
                   group by 1, 2) g
+          cross join lateral empleo.publicaciones_del_mes(g.fecha) c
           order by g.pais, g.fecha`,
       );
       const salida: ParaPublicar["grupos"] = [];
@@ -152,6 +161,34 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
     if (r.ok.length === 0)
       return respuesta({ status: 403, clave: "talento.errores.sin_permiso" }) as never;
     return c.json({ grupos: r.ok }, 200, { "cache-control": "private, no-store" });
+  });
+
+  app.openapi(rutaPublicacionesDelMes, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      // En las horas en que sus locales están en meses distintos, dice el del que menos le queda; si empatan, el del
+      // que va más atrás. Sin un local donde publicar no hay ningún día, y no sale ninguna fila.
+      tx.consultar<{ plan: string; usadas: number; del_mes: number; vuelven: string }>(
+        `select p.clave_de_texto as plan, c.usadas, c.del_mes,
+                (date_trunc('month', d.dia) + interval '1 month')::date::text as vuelven
+           from (select distinct (now() at time zone l.zona_horaria)::date as dia
+                   from nucleo.establecimiento l
+                  where l.tenant_id = nucleo.tenant_actual()
+                    and l.id in (select identidad.locales_con_permiso('talento.publicar_avisos'))) d
+          cross join lateral empleo.publicaciones_del_mes(d.dia) c
+          cross join lateral configuracion.plan_vigente() v
+           join configuracion.plan p on p.codigo = v.codigo
+          order by greatest(c.del_mes - c.usadas, 0), d.dia
+          limit 1`,
+      ),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    const [uso] = r.ok;
+    if (!uso) return respuesta({ status: 403, clave: "talento.errores.sin_permiso" }) as never;
+    return c.json(
+      { plan: uso.plan, usadas: uso.usadas, delMes: uso.del_mes, vuelven: uso.vuelven },
+      200,
+      { "cache-control": "private, no-store" },
+    );
   });
 
   return app;
