@@ -316,7 +316,11 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     await d.alEntrarAlNegocio?.(tx);
     return true;
   };
-  const anotarNegocioActivo = async (headers: Headers, token: string, negocioActivo: string) => {
+  const anotarNegocioActivo = async (
+    headers: Headers,
+    token: string,
+    negocioActivo: string | null,
+  ) => {
     const contexto = await d.auth.$context;
     try {
       await contexto.internalAdapter.updateSession(token, { negocioActivo });

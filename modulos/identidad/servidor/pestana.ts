@@ -52,18 +52,24 @@ export const LIBRES_DE_IDENTIDAD: readonly Ruta[] = [
   { camino: /^\/api\/invitaciones\/(ver|aceptar)$/ },
 ];
 
-/** Las rutas de identidad que son de la persona y no de un negocio: avisar que usó su sesión. */
+/**
+ * Las rutas de identidad que son de la persona y no de un negocio: avisar que usó
+ * su sesión, y ver dónde trabaja y dejarlo (RF-TAL-60).
+ */
 export const DE_LA_PERSONA_EN_IDENTIDAD: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/sesion\/uso$/ },
+  { camino: /^\/api\/cuenta\/negocios(\/|$)/ },
 ];
 
 /**
  * Las rutas de identidad que no se deshacen: borrar la dirección de los locales
  * (RF-TAL-16). Quien tiene dos negocios y repite el pedido después de cambiar de
- * negocio en otra pestaña borraría los del otro.
+ * negocio en otra pestaña borraría los del otro. Y dejar un negocio (RF-TAL-60).
  */
 export const SIN_VUELTA_ATRAS_EN_IDENTIDAD: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/negocio\/locales\/olvidar$/ },
+  // Para volver hace falta otra invitación: la pestaña de otra persona no lo deja por ella.
+  { metodo: "POST", camino: /^\/api\/cuenta\/negocios\/[^/]+\/dejar$/ },
 ];
 
 const coincide = (rutas: readonly Ruta[], metodo: string, camino: string) =>

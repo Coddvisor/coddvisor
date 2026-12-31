@@ -110,6 +110,26 @@ export const AceptarInvitacion = CodigoDeInvitacion.extend({
   enterado: z.string().max(200).optional(),
 }).openapi("AceptarInvitacion");
 
+/** Dónde trabaja la persona, también suspendida, para dejar un negocio (RF-TAL-60). Solo lo suyo. */
+export const MisNegocios = z
+  .object({
+    negocios: z.array(
+      z.object({
+        id: z.uuid(),
+        nombre: z.string(),
+        situacion: z.enum(["activa", "suspendida"]),
+        /** La dueña principal no lo deja: su negocio no puede quedar sin nadie. */
+        principal: z.boolean(),
+        /** La que se manda al dejarlo: un pedido atrasado no saca a quien volvió. */
+        version: z.number().int(),
+        /** Las claves de texto de sus roles. */
+        roles: z.array(z.string()),
+      }),
+    ),
+  })
+  .openapi("MisNegociosDondeTrabajo");
+export type MisNegocios = z.infer<typeof MisNegocios>;
+
 export const InvitacionVista = z
   .object({
     negocio: z.string(),

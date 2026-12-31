@@ -2,6 +2,7 @@
 // vez, sobre la imagen de Supabase. Cada carrera toma antes el candado de la
 // persona, deja que los dos pedidos lleguen y lo suelta. Gane quien gane, nunca
 // quedan las dos cosas: un negocio donde trabaja y algo que otro negocio le lee.
+import { ENCABEZADO_DE_LA_CUENTA } from "@coddvisor/identidad/contratos/pestana";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -223,6 +224,72 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
     const bien = await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado });
     expect(bien.status, await bien.clone().text()).toBe(200);
     expect(await comoQuedo(p.cuenta)).toMatchObject({ trabaja: true, vivas: 0 });
+  });
+
+  const lugarDe = async (p: Persona, id: string) => {
+    const { negocios } = (await (await p.n.pedir("/api/cuenta/negocios")).json()) as {
+      negocios: { id: string; version: number }[];
+    };
+    return negocios.find((x) => x.id === id);
+  };
+  const dejar = (p: Persona, id: string, version: number) =>
+    p.n.pedir(`/api/cuenta/negocios/${id}/dejar`, {
+      method: "POST",
+      headers: { [ENCABEZADO_DE_LA_CUENTA]: p.cuenta },
+      body: JSON.stringify({ opId: crypto.randomUUID(), version }),
+    });
+
+  it("RF-TAL-60, RF-TAL-18: deja un negocio mientras acepta la invitación de otro: nunca queda trabajando con una postulación viva afuera", async () => {
+    const otro = await negocio(t);
+    await conPlan(t, otro);
+    await regla(false);
+    const p = await invitada(t, otro, "encargado", otro.localId);
+    expect((await guardarPerfil(p)).status).toBe(200);
+    expect((await postular(t, p, aviso)).status).toBe(201);
+    await regla(true);
+    const codigo = await invitarA(p);
+    const version = (await lugarDe(p, otro.negocioId))?.version ?? 0;
+    // Con la persona ocupada, ninguno de los dos la espera: se repiten.
+    await conLaPersonaTomada(p.cuenta, async () => {
+      expect((await dejar(p, otro.negocioId, version)).status).toBe(503);
+      expect((await mandar(p, "/api/invitaciones/aceptar", { codigo })).status).toBe(503);
+    });
+    const [salida, entrada] = await Promise.all([
+      dejar(p, otro.negocioId, version),
+      mandar(p, "/api/invitaciones/aceptar", { codigo }),
+    ]);
+    // Cada uno pasó, pidió repetir, o aceptar ya encontró a quien no trabaja en nada y pide leer.
+    expect([200, 503]).toContain(salida.status);
+    expect([200, 503, 409]).toContain(entrada.status);
+    if (salida.status === 503) expect((await dejar(p, otro.negocioId, version)).status).toBe(200);
+    if (entrada.status !== 200) {
+      const { enterado } = (await (
+        await p.n.pedir(`/api/talento/al-aceptar/${g.negocioId}`)
+      ).json()) as { enterado: string };
+      const r = await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado });
+      expect(r.status, await r.clone().text()).toBe(200);
+      expect(await comoQuedo(p.cuenta)).toMatchObject({ trabaja: true, vivas: 0 });
+    } else {
+      // Aceptó mientras todavía trabajaba en el otro: no cruzó de lado y conserva lo que tenía en curso.
+      expect(await comoQuedo(p.cuenta)).toMatchObject({ trabaja: true, vivas: 1 });
+    }
+    expect(await lugarDe(p, otro.negocioId)).toBeUndefined();
+  });
+
+  it("RF-TAL-60, RF-TAL-18: la dueña le da de baja mientras deja el negocio: queda de baja y no se traban", async () => {
+    for (let i = 0; i < 5; i++) {
+      const p = await invitada(t, g, "vendedor", g.localId);
+      const version = (await lugarDe(p, g.negocioId))?.version ?? 0;
+      const [salida, baja] = await Promise.all([
+        dejar(p, g.negocioId, version),
+        cambiarSituacion(g, p.membresiaId, "dar-de-baja"),
+      ]);
+      expect(salida.status, await salida.clone().text()).toBe(200);
+      // Si ella salió primero, la dueña lee que ya está de baja.
+      expect([200, 409]).toContain(baja.status);
+      expect(await lugarDe(p, g.negocioId)).toBeUndefined();
+      expect(await comoQuedo(p.cuenta)).toMatchObject({ trabaja: false });
+    }
   });
 
   it("RF-TAL-60, RF-TAL-20: el trabajo que borra el perfil salta a quien está haciendo algo, y lo borra en la vuelta siguiente", async () => {
