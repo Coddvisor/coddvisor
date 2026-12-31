@@ -6,6 +6,7 @@ import {
   CambioDeFicha,
   CambioDeFichaResuelto,
   CancelarCambioDeFicha,
+  type ComoResponde,
   FichaDelNegocio,
   GuardarFicha,
   ResolverCambioDeFicha,
@@ -93,7 +94,7 @@ const rutaResolver = createRoute({
 });
 
 /** La ficha como la da empleo.mi_ficha: siempre con el identificador, que aquí se filtra. */
-interface FichaDeLaBase extends Omit<FichaDelNegocio, "ruc"> {
+interface FichaDeLaBase extends Omit<FichaDelNegocio, "ruc" | "comoResponde" | "medicion"> {
   identificadorTributario: string;
   paisCodigo: string;
   razonSocial: string | null;
@@ -101,6 +102,16 @@ interface FichaDeLaBase extends Omit<FichaDelNegocio, "ruc"> {
   /** null si el RUC todavía no se consultó. */
   esDePersona: boolean | null;
 }
+
+/** Lo que da empleo.mi_respuesta. La cifra completa es para Inicio (RF-TAL-58): aquí no se entrega. */
+interface RespuestaDeLaBase {
+  publica: ComoResponde | null;
+  minimoDePersonas: number;
+  diasParaResponder: number;
+}
+/** De un negocio de una persona, solo «Responde rápido»; si no la gana, nada (RF-TAL-04). */
+const soloLaEtiqueta = (r: ComoResponde | null): ComoResponde | null =>
+  r?.rapido ? { porcentaje: null, dias: null, rapido: true } : null;
 
 export function rutasDeLaFicha(
   d: Parameters<typeof crearContextos>[0] & { readonly esDePersonaNatural?: EsDePersonaNatural },
@@ -117,6 +128,11 @@ export function rutasDeLaFicha(
   const leer = async (tx: Transaccion): Promise<FichaDelNegocio> => {
     const [f] = await tx.consultar<{ ficha: FichaDeLaBase }>("select empleo.mi_ficha() as ficha");
     if (!f?.ficha) throw new Error("empleo.mi_ficha no devolvió la ficha");
+    const [r] = await tx.consultar<{ respuesta: RespuestaDeLaBase }>(
+      "select empleo.mi_respuesta() as respuesta",
+    );
+    if (!r?.respuesta) throw new Error("empleo.mi_respuesta no devolvió con qué se mide");
+    const { publica, minimoDePersonas, diasParaResponder } = r.respuesta;
     const {
       identificadorTributario,
       paisCodigo,
@@ -148,6 +164,9 @@ export function rutasDeLaFicha(
         situacion: situacionDelRuc,
         esDePersona,
       },
+      // Lo mismo que lee el público, letra por letra: es lo que muestra la vista previa. Con la regla del país, como la frase.
+      comoResponde: esDePersona ? soloLaEtiqueta(publica) : publica,
+      medicion: { minimoDePersonas, diasParaResponder },
     };
   };
 

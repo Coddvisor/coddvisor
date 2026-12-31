@@ -225,6 +225,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la puerta de borrar la dirección, que llena las invitaciones y las operaciones de las cuentas; el ERP no la ofrece hasta el paso 12, y entonces la suma con su propia migración",
   "empleo.al_olvidar_un_local":
     "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
+  // R58 de Talento (RF-TAL-65 y RF-TAL-16).
+  "empleo.olvidar_la_respuesta":
+    "vacía en control.respuesta_del_negocio, que es de Talento, cómo responde un negocio cuando su local se olvida. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
   // R21 de Talento, solicitud 4 (RF-TAL-16).
   "control.anotar_acceso_retirado":
     "anota en control.acceso_retirado, que es de Talento y solo existe en la base pública",

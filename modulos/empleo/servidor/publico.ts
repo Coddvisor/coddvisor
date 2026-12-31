@@ -19,6 +19,7 @@ export type {
 } from "./trabajos.ts";
 export {
   CLAVE_DE_ANONIMIZAR,
+  CLAVE_DE_MEDIR,
   LOTES_POR_DEFECTO,
   trabajosDeEmpleo,
 } from "./trabajos.ts";
