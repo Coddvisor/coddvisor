@@ -11,6 +11,7 @@ import {
   sembrarEscenario,
 } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { prefiereLaLista } from "./postulantes-simulados.ts";
 
 const ELENCO_DE_ATRAS: ElencoDelEscenario = {
   duena: PERSONAS.duenaAtras,
@@ -49,14 +50,15 @@ test("RF-TAL-10: tras entrar otra cuenta en otra pestaña, «Atrás» no muestra
     viewport: { width: 1280, height: 800 },
   });
   const a = await contexto.newPage();
+  await prefiereLaLista(a);
   await entrarComo(a, e.duena);
   const { id, persona } = e.postulaciones.enviada;
 
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
-  await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).click();
+  await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).first().click();
   // Su nombre está en la ficha y, desde que se abrió, también en la lista (R41).
   await expect(a.getByRole("heading", { name: persona.name })).toBeVisible();
-  await expect(a.getByRole("link", { name: persona.name })).toBeVisible();
+  await expect(a.getByRole("link", { name: persona.name, exact: true })).toBeVisible();
   // La ficha queda en el historial: de ella se va a otra página por el menú, sin recargar.
   await a
     .getByRole("navigation")
@@ -94,14 +96,15 @@ test("RF-TAL-10: tras «Salir» desde Mi cuenta, «Atrás» no muestra la ficha 
     viewport: { width: 1280, height: 800 },
   });
   const a = await contexto.newPage();
+  await prefiereLaLista(a);
   await entrarComo(a, e.duena);
   const { id, persona } = e.postulaciones.enviada;
 
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
-  await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).click();
+  await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).first().click();
   // Su nombre está en la ficha y, desde que se abrió, también en la lista (R41).
   await expect(a.getByRole("heading", { name: persona.name })).toBeVisible();
-  await expect(a.getByRole("link", { name: persona.name })).toBeVisible();
+  await expect(a.getByRole("link", { name: persona.name, exact: true })).toBeVisible();
   // Sin recargar la web: por el menú de la cuenta hasta Mi cuenta, y allí «Salir».
   await a.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
   await a.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
@@ -131,6 +134,7 @@ test("RF-TAL-10, RF-TAL-49: con la lista abierta, al entrar otra cuenta en otra 
     viewport: { width: 1280, height: 800 },
   });
   const a = await contexto.newPage();
+  await prefiereLaLista(a);
   await entrarComo(a, e.duena);
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
   // A estas tres ya se les respondió: la lista dice sus nombres sin abrir a nadie.

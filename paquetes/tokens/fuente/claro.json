@@ -155,6 +155,26 @@
       },
       "$description": "La luz de 1 px arriba de la tarjeta: en claro no se ve."
     },
+    "avatar-1": {
+      "$value": "{palette.royal-blue}",
+      "$description": "El fondo de las iniciales de una persona, tono 1 de 4: cuál le toca sale de su nombre. Igual en los dos modos."
+    },
+    "avatar-2": {
+      "$value": "{palette.amber-toasted}",
+      "$description": "El fondo de las iniciales de una persona, tono 2 de 4."
+    },
+    "avatar-3": {
+      "$value": "{palette.green-800}",
+      "$description": "El fondo de las iniciales de una persona, tono 3 de 4."
+    },
+    "avatar-4": {
+      "$value": "{palette.slate-600}",
+      "$description": "El fondo de las iniciales de una persona, tono 4 de 4."
+    },
+    "avatar-foreground": {
+      "$value": "{palette.white}",
+      "$description": "Las iniciales sobre cualquiera de sus cuatro tonos."
+    },
     "brand-stripe-1": {
       "$value": "{palette.cobalt}",
       "$description": "La franja de la marca, tono 1 de 7 de izquierda a derecha. Sin texto encima."

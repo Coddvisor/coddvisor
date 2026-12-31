@@ -472,19 +472,17 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   // 1. Desde su aviso, a quienes postulan: sin nombre, y avisa que abrir gasta una lectura.
   await page.goto(`/avisos/${aviso}`);
   await page.getByRole("link", { name: texto("talento.postulantes.ver") }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    texto("talento.postulantes.titulo"),
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cocinera de turno noche");
   await expect(page.getByText(texto("talento.postulantes.gasta"))).toBeVisible();
   await expect(page.getByText(PERFIL.nombre)).toHaveCount(0);
-  await expect(
-    page.getByText(texto("talento.situacion_negocio.enviada"), { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(texto("talento.postulantes.espera_hoy"))).toBeVisible();
   await revisar(page, "quienes-postulan");
 
   // 2. La abre: ve lo que envió la persona, nunca su celular ni su fecha de nacimiento.
-  // La fila se toca entera: su enlace lleva cuándo llegó.
-  await page.getByRole("link", { name: texto("talento.postulantes.tarjeta_hoy") }).click();
+  // Su título, que dice cuándo llegó, la abre igual que su botón «Abrir».
+  await page
+    .getByRole("link", { name: texto("talento.postulantes.tarjeta_hoy"), exact: true })
+    .click();
   await expect(page).toHaveURL(/\/postulaciones\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: PERFIL.nombre })).toBeVisible();
   await expect(page.getByText(PERFIL.celular)).toHaveCount(0);
@@ -498,12 +496,16 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await revisar(page, "postulacion-del-negocio");
 
   // 3. «Esta vez no» pide un motivo de la lista, y se puede cerrar sin responder.
-  await page.getByRole("button", { name: texto("talento.postulante.esta_vez_no") }).click();
+  await page
+    .getByRole("button", { name: texto("talento.postulante.esta_vez_no"), exact: true })
+    .click();
   await page.getByRole("button", { name: texto("talento.postulante.cancelar") }).click();
   await expect(
     page.getByRole("button", { name: texto("talento.postulante.enviar_no") }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: texto("talento.postulante.esta_vez_no") }).click();
+  await page
+    .getByRole("button", { name: texto("talento.postulante.esta_vez_no"), exact: true })
+    .click();
   await page.getByRole("button", { name: texto("talento.postulante.enviar_no") }).click();
   await expect(page.getByText(texto("talento.postulante.elija_motivo"))).toBeVisible();
   await expect(page.getByRole("radio").first()).toBeFocused();
@@ -525,17 +527,19 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   enQueVa.soltar();
   await expect(page.getByText(texto("talento.postulante.respondida"))).toBeVisible();
   await expect(
-    page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
+    page
+      .getByRole("dialog", { name: texto("talento.postulantes.ficha") })
+      .getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: texto("talento.postulante.me_interesa") }),
+    page.getByRole("button", { name: texto("talento.postulante.me_interesa"), exact: true }),
   ).toHaveCount(0);
 
   // 4. Volver a la lista: ya respondida, y abierta antes (releer hoy no gasta otra).
   await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
-  await expect(
-    page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("tabpanel")).toContainText(texto("talento.postulantes.sin_nuevos"));
+  await page.getByRole("tab", { name: texto("talento.postulantes.etapa.esta_vez_no") }).click();
+  await expect(page.getByRole("tabpanel").getByRole("link").first()).toHaveText(PERFIL.nombre);
   await expect(page.getByText(texto("talento.postulantes.gasta"))).toHaveCount(0);
 });
 

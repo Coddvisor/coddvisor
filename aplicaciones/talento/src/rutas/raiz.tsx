@@ -104,6 +104,8 @@ export interface DelMarco {
   readonly quien: Quien;
   /** Quién es y con qué negocio, para saber al volver si cambió (al-volver.ts); null si no respondió. */
   readonly huella: string | null;
+  /** Lo que su papel le deja en ese negocio, y en qué locales; null si no tiene o no se supo. */
+  readonly permisos?: MisPermisos | null;
   /** Hacían falta los permisos del negocio y no llegaron: al volver se preguntan otra vez (al-volver.ts). */
   readonly faltanPermisos?: boolean;
 }
@@ -130,6 +132,7 @@ async function leerQuienMira(): Promise<DelMarco> {
     return {
       nombre: c.datos.nombre,
       huella: huellaDe(c),
+      permisos: permisosLeidos,
       faltanPermisos: permisos !== null && permisosLeidos === null && !sinLado,
       quien: {
         entro: true,

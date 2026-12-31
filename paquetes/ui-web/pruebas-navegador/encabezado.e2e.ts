@@ -54,8 +54,8 @@ test("EX-08: en el teléfono las acciones van a todo el ancho; en la computadora
   const titulo = page.getByRole("heading", { level: 1 });
   const accion = page.getByRole("button", { name: "Invitar a alguien" });
   const enTelefono = await accion.boundingBox();
-  const fila = await titulo.evaluate((h) => h.parentElement?.getBoundingClientRect().width ?? 0);
-  expect(enTelefono?.width).toBe(fila);
+  const delTitulo = await titulo.boundingBox();
+  expect(enTelefono?.width).toBe(delTitulo?.width);
   await page.setViewportSize({ width: 1280, height: 800 });
   const t = await titulo.boundingBox();
   const a = await accion.boundingBox();

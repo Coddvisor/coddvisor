@@ -4,6 +4,7 @@
 import type { EntrevistaDelNegocio, Mensaje, Seguimiento } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, type Route, test } from "@playwright/test";
+import { prefiereLaLista } from "./postulantes-simulados.ts";
 
 const id = () => crypto.randomUUID();
 const HOY = new Date().toISOString();
@@ -226,7 +227,7 @@ const verCelular = async (page: Page) => {
   await boton(page, "talento.celular.ver").click();
   await expect(page.getByText(CELULAR)).toBeVisible();
 };
-const enLaLista = (page: Page, u: Una) => page.locator(`a[href$="${u.id}"]`);
+const enLaLista = (page: Page, u: Una) => page.locator(`a[href$="${u.id}"]`).first();
 const elNombre = (page: Page, u: Una) =>
   page.getByRole("heading", { level: 2, name: u.nombre }).first();
 const suMensaje = (page: Page) => page.getByLabel(t("talento.conversacion.su_mensaje"));
@@ -362,6 +363,7 @@ for (const que of ["invitar", "cancelar"] as const)
     const a = una({ entrevista: que === "cancelar" ? entrevista("aceptada") : null });
     const b = una({ nombre: "Lucía Ramos" });
     const { espera, soltar } = retener();
+    await prefiereLaLista(page);
     const s = await servir(page, [a, b], {
       proponer: async (r, u) => {
         await espera;
@@ -870,6 +872,7 @@ test("RF-TAL-13, EX-12: el mensaje a medio escribir sigue al pasar a otra ficha 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const [a, b] = [una(), una({ nombre: "Lucía Ramos" })];
+  await prefiereLaLista(page);
   const s = await servir(page, [a, b], {});
   await page.goto(`${s.lista}/${a.id}`);
   await suMensaje(page).fill("¿Podría venir el jueves?");
@@ -973,6 +976,7 @@ for (const ancho of [375, 1280])
     page,
   }) => {
     await page.setViewportSize({ width: ancho, height: 812 });
+    await prefiereLaLista(page);
     await abrir(
       page,
       una({ situacion: "enviada", pasos: [{ toque: "me_interesa", requiereMotivo: false }] }),
@@ -1002,6 +1006,7 @@ test("RF-TAL-14, EX-18: un apellido muy largo se parte y no saca «Volver» del 
 for (const ancho of [375, 1280])
   test(`RF-TAL-10, EX-31: a ${ancho} px, el puesto se ve una vez`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 812 });
+    await prefiereLaLista(page);
     await abrir(page, una());
     const puesto = page.getByText("Ayudante de cocina", { exact: true });
     // En el teléfono, la ficha va en un panel que tapa la página: ahí lo dice ella.
@@ -1010,6 +1015,7 @@ for (const ancho of [375, 1280])
 
 /** Dos fichas en la computadora: `a` abierta, con `b` al lado para pasar a ella. */
 async function conOtraAlLado(page: Page, a: Una, m: Manejos) {
+  await prefiereLaLista(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   const b = una({ nombre: "Lucía Ramos" });
   const s = await servir(page, [a, b], m);

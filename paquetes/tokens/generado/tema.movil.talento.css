@@ -342,6 +342,11 @@
     /* Lo que cambia con el modo, con los nombres de Uniwind. Los dos traen las
        mismas variables: primero las claves de Tailwind y después las de la web. */
     @variant light {
+      --color-avatar-1: #1554e0;
+      --color-avatar-2: #b05008;
+      --color-avatar-3: #0b6b41;
+      --color-avatar-4: #5b6785;
+      --color-avatar-foreground: #fff;
       --color-background: #f7f9fc;
       --color-border: #d9dfec;
       --color-border-control: #798096;
@@ -399,6 +404,11 @@
       --color-warning-surface: #fff1c2;
       --shadow-card-hover: 0px 1px 2px #0b18410f, 0px 14px 32px -18px #0b184133;
       --shadow-menu: 0px 1px 2px #0b18410f, 0px 16px 32px -16px #0b18413d;
+      --avatar-1: #1554e0;
+      --avatar-2: #b05008;
+      --avatar-3: #0b6b41;
+      --avatar-4: #5b6785;
+      --avatar-foreground: #fff;
       --background: #f7f9fc;
       --border: #d9dfec;
       --border-control: #798096;
@@ -456,6 +466,11 @@
       --warning-surface: #fff1c2;
     }
     @variant dark {
+      --color-avatar-1: #1554e0;
+      --color-avatar-2: #b05008;
+      --color-avatar-3: #0b6b41;
+      --color-avatar-4: #5b6785;
+      --color-avatar-foreground: #fff;
       --color-background: #080f2e;
       --color-border: #1c2a66;
       --color-border-control: #8890aa;
@@ -513,6 +528,11 @@
       --color-warning-surface: #2a2410;
       --shadow-card-hover: 0px 1px 2px #00000030, 0px 14px 32px -18px #000000a1;
       --shadow-menu: 0px 1px 2px #00000030, 0px 16px 32px -16px #000000a1;
+      --avatar-1: #1554e0;
+      --avatar-2: #b05008;
+      --avatar-3: #0b6b41;
+      --avatar-4: #5b6785;
+      --avatar-foreground: #fff;
       --background: #080f2e;
       --border: #1c2a66;
       --border-control: #8890aa;

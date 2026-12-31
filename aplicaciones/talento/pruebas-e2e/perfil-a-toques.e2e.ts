@@ -142,6 +142,27 @@ test("RF-TAL-53, RF-TAL-10: Carlos arma su perfil a toques y postula; Rosa lee l
   await expect(abierta).toContainText("Mañanas, madrugadas");
   expect(await ficha(abierta)).toBe(loQueVio);
   await carlos.context().close();
+
+  // Otro día, su tarjeta dice el distrito y los años que eligió (RF-TAL-10), también al pasar de etapa. Quien los
+  // escribió a mano no los lleva: ahí cabe un celular, y se leen en su ficha.
+  const tarjeta = (nombre: string) =>
+    rosa
+      .getByRole("tabpanel")
+      .getByRole("listitem")
+      .filter({ has: rosa.getByRole("link", { name: nombre, exact: true }) });
+  const etapa = (clave: string) =>
+    rosa.getByRole("tab", { name: texto(`talento.postulantes.etapa.${clave}`) });
+  const SUS_DATOS = "San Juan de Lurigancho, Lima, de 1 a 3 años";
+  await rosa.goto(`/avisos/${e.aviso}/postulaciones`);
+  await expect(tarjeta("Carlos Mendoza")).toContainText(SUS_DATOS);
+  await tarjeta("Carlos Mendoza")
+    .getByRole("button", { name: texto("talento.postulante.para_la_proxima") })
+    .click();
+  await etapa("para_la_proxima").click();
+  await expect(tarjeta("Carlos Mendoza")).toContainText(SUS_DATOS);
+  const aMano = tarjeta(e.postulaciones.paraLaProxima.persona.name);
+  await expect(aMano).toBeVisible();
+  await expect(aMano).not.toContainText("San Juan de Lurigancho");
 });
 
 test("RF-TAL-53, RF-TAL-08: quien tenía un perfil de antes no pierde lo escrito, y una web de antes no borra lo nuevo", async ({

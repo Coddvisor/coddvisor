@@ -2,6 +2,11 @@
 
 :root {
   color-scheme: light;
+  --avatar-1: var(--palette-royal-blue);
+  --avatar-2: var(--palette-amber-toasted);
+  --avatar-3: var(--palette-green-800);
+  --avatar-4: var(--palette-slate-600);
+  --avatar-foreground: var(--palette-white);
   --background: var(--palette-slate-50);
   --border: var(--palette-slate-200);
   --border-control: var(--palette-steel-500);
@@ -277,6 +282,11 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
+    --avatar-1: var(--palette-royal-blue);
+    --avatar-2: var(--palette-amber-toasted);
+    --avatar-3: var(--palette-green-800);
+    --avatar-4: var(--palette-slate-600);
+    --avatar-foreground: var(--palette-white);
     --background: var(--palette-night-900);
     --border: var(--palette-night-750);
     --border-control: var(--palette-steel-400);
@@ -339,6 +349,11 @@
 
 [data-tema="oscuro"] {
   color-scheme: dark;
+  --avatar-1: var(--palette-royal-blue);
+  --avatar-2: var(--palette-amber-toasted);
+  --avatar-3: var(--palette-green-800);
+  --avatar-4: var(--palette-slate-600);
+  --avatar-foreground: var(--palette-white);
   --background: var(--palette-night-900);
   --border: var(--palette-night-750);
   --border-control: var(--palette-steel-400);

@@ -23,11 +23,13 @@ export interface FilaDeLista {
   readonly id: string;
   /** Su nombre: un texto, o el botón o el enlace que la abre. */
   readonly titulo: ReactNode;
+  /** Lo que va antes del título, como las iniciales de la persona. Es un adorno: no se anuncia. */
+  readonly antes?: ReactNode;
   /** Sus datos, uno por línea, en el texto apagado. */
   readonly detalles?: readonly ReactNode[];
   /** Su situación, en una pastilla. */
   readonly estado?: ReactNode;
-  /** Lo que se hace con ella: dos botones como máximo. */
+  /** Lo que se hace con ella: dos botones como máximo; en una tarjeta de un Tablero, uno por respuesta (R41). */
   readonly accion?: ReactNode;
   /** A dónde lleva la fila, si se toca entera: su título se vuelve el enlace. */
   readonly href?: string | undefined;
@@ -71,6 +73,7 @@ export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
             {f.icono ? <span className={s.icono()}>{f.icono}</span> : null}
             <div className={s.cuerpo()}>
               <span className={s.titulo()}>
+                {f.antes}
                 {f.href ? (
                   <EnlaceDeLaPagina
                     href={f.href}

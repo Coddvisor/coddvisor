@@ -66,7 +66,11 @@ export function seguirLaPagina(
   });
 
   function alMostrarse(pathname: string, cambio: boolean) {
-    const nombre = document.getElementById("contenido")?.querySelector("h1")?.textContent?.trim();
+    const contenido = document.getElementById("contenido");
+    // Una página cuyo título es otra cosa (el puesto de un aviso) dice aparte cómo se llama en el menú (EX-22).
+    const nombre =
+      contenido?.querySelector<HTMLElement>("[data-pagina]")?.dataset.pagina ??
+      contenido?.querySelector("h1")?.textContent?.trim();
     if (deLaPuerta !== null && pathname === primera) document.title = deLaPuerta;
     else if (pathname === "/" || !nombre) document.title = marca;
     // «Entre a Coddvisor Talento» ya la dice.

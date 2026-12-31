@@ -54,6 +54,15 @@ export const PortadaDeUnaPersona: Historia = {
   },
   parameters: { layout: "fullscreen" },
 };
+/** La página de una sola cosa (R41): la firma de la marca, el sueldo a la vista y lo que se puede hacer con ella. */
+export const DeUnAviso: Historia = {
+  args: {
+    firmado: true,
+    titulo: "Ayudante de panadería",
+    dato: "S/ 1,250.00 al mes",
+    bajada: "y 1 opción más",
+  },
+};
 /** La página de un negocio (R46): sus iniciales en un cuadro y la firma de la marca sobre el título. */
 export const DeUnNegocio: Historia = {
   args: {

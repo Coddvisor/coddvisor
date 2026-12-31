@@ -65,27 +65,27 @@ la pantalla como el modelo (T20 a T25).
   Necesita: T14, T15, T16. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: el
   recorrido pasa, la web no supera su techo, y cada hallazgo está corregido o
   anotado con su motivo. (hecha por FA, 2026-12-28)
-- [ ] T18 La lista dice los toques posibles y, de lo ya abierto, el distrito y la
+- [x] T18 La lista dice los toques posibles y, de lo ya abierto, el distrito y la
   experiencia. Necesita: T3. Cumple: RF-TAL-10, RF-TAL-12, RF-TAL-49. Hecho
   cuando: los toques son los de la ficha en cada situación, y sin abrir, retirada,
-  bloqueada u olvidada no trae ningún dato de la persona.
-- [ ] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
+  bloqueada u olvidada no trae ningún dato de la persona. (hecha por FA, 2026-12-30)
+- [x] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
   Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: la web publicada sigue igual con el
-  servidor nuevo, y cada hallazgo está corregido o anotado.
+  servidor nuevo, y cada hallazgo está corregido o anotado. (hecha por FA, 2026-12-30)
 - [ ] T20 La maqueta del rediseño muestra Postulantes como el modelo. Cumple:
   RF-TAL-49. Hecho cuando: su prueba en `sistema/` pasa.
-- [ ] T21 `Tablero` con el color de cada columna, en claro y en oscuro. Cumple:
+- [x] T21 `Tablero` con el color de cada columna, en claro y en oscuro. Cumple:
   EX-08, EX-18. Hecho cuando: sus historias pasan axe a 375 y a 1280 px, y el color
-  nunca es lo único que distingue una etapa.
-- [ ] T22 El encabezado del aviso, con su sueldo, compartir y cerrar. Cumple:
+  nunca es lo único que distingue una etapa. (hecha por FA, 2026-12-30)
+- [x] T22 El encabezado del aviso, con su sueldo, compartir y cerrar. Cumple:
   RF-TAL-49, EX-22, EX-04. Hecho cuando: pasan los casos publicado, cerrado y sin
-  permiso, y la pestaña del navegador dice «Postulantes».
-- [ ] T23 Las tarjetas con iniciales, datos y un botón por respuesta, y abrir en
+  permiso, y la pestaña del navegador dice «Postulantes». (hecha por FA, 2026-12-30)
+- [x] T23 Las tarjetas con iniciales, datos y un botón por respuesta, y abrir en
   columnas. Necesita: T19, T21. Cumple: RF-TAL-12, RF-TAL-49, EX-04. Hecho cuando:
-  cada botón mueve la tarjeta y sus cantidades, y una sin abrir lleva solo «Abrir».
-- [ ] T24 El celular: las etapas arriba, las mismas tarjetas, y abre en Nuevos.
+  cada botón mueve la tarjeta y sus cantidades, y una sin abrir lleva solo «Abrir». (hecha por FA, 2026-12-30)
+- [x] T24 El celular: las etapas arriba, las mismas tarjetas, y abre en Nuevos.
   Necesita: T23. Cumple: RF-TAL-49, EX-18. Hecho cuando: el recorrido pasa a 375 px
-  y con la letra agrandada.
-- [ ] T25 Modelo y pantalla lado a lado, el peso y la revisión de pantallas.
+  y con la letra agrandada. (hecha por FA, 2026-12-30)
+- [x] T25 Modelo y pantalla lado a lado, el peso y la revisión de pantallas.
   Necesita: T20, T22, T24. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: FA dio su
-  visto bueno a las capturas, y la web no supera su techo.
+  visto bueno a las capturas, y la web no supera su techo. (hecha por FA, 2026-12-30)

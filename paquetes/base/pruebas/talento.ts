@@ -705,3 +705,27 @@ export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
       union all select 'XA', 'XA-01', 'Distrito', 'Distrito, XA', '{}'::text[], 'Lista de prueba', '2026-01-01'::date;
   `);
 }
+
+/**
+ * Quienes ya postularon a un aviso eligieron su distrito y sus años de experiencia de las listas, en vez de
+ * escribirlos: la copia que envían lleva el nombre de cada uno, y ese distrito está en la lista de su país. Entra
+ * como uno que ya no se ofrece: con uno activo, el país pasaría a pedir su lista en los locales de las otras pruebas.
+ */
+export async function eligieronDeLasListas(
+  db: Pick<PGlite, "query">,
+  aviso: string,
+): Promise<{ distrito: string; experiencia: string }> {
+  const elegido = { distrito: "Comas de Prueba, Lima", experiencia: "De 1 a 3 años" };
+  await db.query(
+    `insert into nucleo.division_territorial (pais_codigo, codigo, nombre, nombre_a_la_vista, fuente, fecha_de_la_fuente, estado)
+     select pais_codigo, 'prueba-comas', 'Comas de Prueba', $2, 'prueba', '2026-01-01', 'inactivo' from empleo.aviso_publicado where id = $1
+     on conflict do nothing`,
+    [aviso, elegido.distrito],
+  );
+  await db.query(
+    `update empleo.postulacion set copia = copia || jsonb_build_object('distrito', $2::text, 'aniosDeExperiencia', $3::text)
+      where aviso_publicado_id = $1`,
+    [aviso, elegido.distrito, elegido.experiencia],
+  );
+  return elegido;
+}

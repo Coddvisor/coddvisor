@@ -13,8 +13,7 @@
 // Aquí van las rutas y lo que cargan. Lo que se ve está en pantalla-de-postulantes.tsx, que baja aparte: lo pide solo un negocio, y
 // así quien busca trabajo no lo descarga (RF-TAL-27).
 import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
-import { Encabezado, hayLadoALado } from "@coddvisor/ui-web";
+import { hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
@@ -24,7 +23,6 @@ import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postul
 import { misPermisos } from "../negocio.ts";
 import {
   avisosDelSelector,
-  type DeLaPortada,
   dejarLeidos,
   type FichaAbierta,
   type LoLeido,
@@ -35,17 +33,6 @@ import {
 } from "../postulantes-del-aviso.ts";
 import { seVenTodas } from "../vista-de-postulantes.ts";
 import { raiz } from "./raiz.tsx";
-
-function PortadaDePostulantes({ puesto, volver }: DeLaPortada) {
-  return (
-    <Encabezado
-      portada="baja"
-      titulo={texto("talento.postulantes.titulo")}
-      bajada={puesto}
-      volver={volver}
-    />
-  );
-}
 
 /** La lista y la ficha, que bajan juntas y a la vez que sus datos: al abrir ya están. */
 const pantallas = siYaNoEsta(() => import("./pantalla-de-postulantes.tsx"));
@@ -93,7 +80,7 @@ export const postulantes = createRoute({
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "postulantes", ancho: "ancha", portada: true },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "ancha" },
   // Al salir no queda en la memoria: trae los nombres de quienes el negocio ya abrió (RF-TAL-10).
   gcTime: 0,
   loader: async ({
@@ -131,7 +118,7 @@ export const postulacionesDelAviso = createRoute({
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
   shouldReload: ({ cause }) => cause === "enter",
   component: conSuPantalla(Postulantes, function PostulantesDelAviso() {
-    return <Postulantes portada={(datos) => <PortadaDePostulantes {...datos} />} />;
+    return <Postulantes />;
   }),
 });
 
@@ -151,7 +138,6 @@ export const postulacion = createRoute({
     lado: "negocio",
     pestana: "postulantes",
     ancho: "ancha",
-    portada: true,
     siCambiaQuienMira: "/avisos/$id/postulaciones",
   },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).

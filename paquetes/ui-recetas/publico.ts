@@ -127,6 +127,7 @@ export {
   separador,
   soloEnElTelefono,
   sugerencias,
+  type TonoDeColumna,
   tabla,
   tablero,
   tarjeta,

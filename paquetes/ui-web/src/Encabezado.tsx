@@ -28,6 +28,8 @@ interface LoDeTodoEncabezado {
 }
 
 interface EnPortada {
+  readonly firmado?: undefined;
+  readonly dato?: undefined;
   /** La línea bajo el título: dice de qué trata la página. Una portada no va sin ella (R36). */
   readonly bajada: NonNullable<ReactNode>;
 }
@@ -64,6 +66,10 @@ export type PropsDelEncabezado = LoDeTodoEncabezado &
           readonly bajada?: ReactNode;
           readonly lado?: undefined;
           readonly negocio?: undefined;
+          /** La página de una sola cosa, como un aviso (R41): lleva la firma de la marca y la luz de arriba. */
+          readonly firmado?: boolean;
+          /** Lo primero que se busca de ella, grande y antes de la bajada: el sueldo de un aviso. */
+          readonly dato?: string | undefined;
         })
     | (SinPasos & {
         /** El nombre del negocio de quien es la página: va con sus iniciales, la firma de la marca y la luz de arriba. */
@@ -73,6 +79,8 @@ export type PropsDelEncabezado = LoDeTodoEncabezado &
         readonly antetitulo?: undefined;
         readonly persona?: undefined;
         readonly lado?: undefined;
+        readonly firmado?: undefined;
+        readonly dato?: undefined;
       })
     | (ConRotulo &
         SinPasos &
@@ -114,6 +122,8 @@ export function Encabezado({
   persona,
   negocio,
   lado,
+  firmado,
+  dato,
 }: PropsDelEncabezado) {
   const s = encabezado({ portada, dePersona: persona !== undefined });
   const idDeLosPasos = useId();
@@ -126,12 +136,20 @@ export function Encabezado({
       {volver.texto}
     </EnlaceDeLaPagina>
   ) : null;
-  const laBajada = bajada ? (
-    <p className={s.bajada()}>
-      {bajada}
-      {bajadaAparte ? <span className={s.bajadaAparte()}>{bajadaAparte}</span> : null}
-    </p>
-  ) : null;
+  const laBajada =
+    bajada || dato ? (
+      <p className={s.bajada()}>
+        {dato ? <strong className={s.dato()}>{dato}</strong> : null}
+        {dato && bajada ? " " : null}
+        {bajada}
+        {bajadaAparte ? <span className={s.bajadaAparte()}>{bajadaAparte}</span> : null}
+      </p>
+    ) : null;
+  const laFirma = (
+    <div aria-hidden="true" className={s.firma()}>
+      <Papeles />
+    </div>
+  );
   const lasAcciones = acciones ? <div className={s.acciones()}>{acciones}</div> : null;
 
   // Sin portada, la bajada va pegada al título y las acciones quedan a la derecha de los dos. En un paso, la bajada es de la pregunta y va tras ella.
@@ -145,9 +163,7 @@ export function Encabezado({
           <div className={s.conNegocio()}>
             <Iniciales nombre={negocio} forma="cuadro" tamano="grande" />
             <div className={s.delNegocio()}>
-              <div aria-hidden="true" className={s.firma()}>
-                <Papeles />
-              </div>
+              {laFirma}
               <h1 className={s.titulo()}>{titulo}</h1>
               {laBajada}
             </div>
@@ -159,6 +175,7 @@ export function Encabezado({
       <>
         {elVolver}
         {pasos ? <div id={idDeLosPasos}>{pasos}</div> : null}
+        {firmado ? laFirma : null}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
           {bajadaJunta ? (
@@ -206,7 +223,7 @@ export function Encabezado({
 
   if (!portada)
     return (
-      <div className={s.raiz()} data-con-luz={negocio === undefined ? undefined : ""}>
+      <div className={s.raiz()} data-con-luz={negocio === undefined && !firmado ? undefined : ""}>
         {cuerpo}
       </div>
     );

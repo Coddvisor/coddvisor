@@ -556,6 +556,9 @@ interface FilaDelAviso {
   etapa: EtapaDePostulacion;
   nombre: string | null;
   se_puede_responder: boolean;
+  pasos: PasoDelNegocio[];
+  distrito: string | null;
+  experiencia: string | null;
 }
 interface FilaDelMenu {
   id: string;
@@ -654,6 +657,9 @@ const enLaLista = (f: FilaDelAviso): PostulacionEnLista => ({
   etapa: f.etapa,
   nombre: f.nombre,
   sePuedeResponder: f.se_puede_responder,
+  pasos: f.pasos,
+  distrito: f.distrito,
+  experiencia: f.experiencia,
 });
 
 /** Las filas de empleo.postulantes_por_etapa, repartidas en todas las etapas (RF-TAL-49). */

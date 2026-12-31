@@ -39,6 +39,7 @@ interface Fila {
   etapa: string;
   nombre: string | null;
   se_puede_responder: boolean;
+  pasos: { toque: string; requiereMotivo: boolean }[];
   entrevista_situacion: string | null;
   cuantas?: number;
 }
@@ -144,12 +145,14 @@ async function invariantes(g: Negocio, aviso: string) {
     let codigo: string | null = null;
     await enNegocio(db, g, async () => {
       // Con lo que trae el seguimiento, como la pantalla: la versión y la entrevista que se vio (RF-TAL-14).
-      const { v, e } = (
-        await db.query<{ v: number; e: { id: string; version: number } | null }>(
-          "select (s ->> 'version')::int as v, s -> 'entrevista' as e from empleo.seguimiento_de_postulacion($1) s",
+      const { v, e, pasos } = (
+        await db.query<{ v: number; e: { id: string; version: number } | null; pasos: unknown }>(
+          "select (s ->> 'version')::int as v, s -> 'entrevista' as e, s -> 'pasos' as pasos from empleo.seguimiento_de_postulacion($1) s",
           [f.id],
         )
-      ).rows[0] as { v: number; e: { id: string; version: number } | null };
+      ).rows[0] as { v: number; e: { id: string; version: number } | null; pasos: unknown };
+      // Los botones de la tarjeta son los de la ficha, ni uno más ni uno menos (RF-TAL-12).
+      assert.deepEqual(f.pasos, pasos, `${f.etapa}: los toques de la fila y los del seguimiento`);
       await db.exec("savepoint x");
       codigo = await codigoDeError(
         db,

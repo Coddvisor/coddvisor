@@ -573,6 +573,7 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);
+  await page.getByRole("tab", { name: texto("talento.postulantes.etapa.entrevista") }).click();
   await expect(
     page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: escrito(enDias(2)) })),
   ).toBeVisible();

@@ -25,6 +25,11 @@
    --radius-card. Con «inline reference» la clase no copia el valor y Tailwind no
    vuelve a declarar la variable: el tema del negocio la cambia una sola vez. */
 @theme inline reference {
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-foreground: var(--avatar-foreground);
   --color-background: var(--background);
   --color-border: var(--border);
   --color-border-control: var(--border-control);

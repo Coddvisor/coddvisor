@@ -61,6 +61,8 @@ export interface PropsDeLasRespuestas {
   readonly alNoEstar: () => void;
   /** Alguien respondió antes: se lee lo último. */
   readonly releer: () => Promise<unknown>;
+  /** Se llegó con la respuesta ya elegida: arrepentirse cierra todo, en vez de mostrar las otras. */
+  readonly alDejar?: (() => void) | undefined;
 }
 
 export function useRespuestas(de: PropsDeLasRespuestas) {
@@ -196,19 +198,21 @@ export function useRespuestas(de: PropsDeLasRespuestas) {
             >
               {texto("talento.postulante.enviar_no")}
             </Boton>
-            <Boton
-              intent="enlace"
-              disabled={ocupado !== null}
-              onClick={() => {
-                flushSync(() => {
-                  setPidiendoMotivo(null);
-                  setFaltaMotivo(false);
-                });
-                botonDelMotivo.current?.focus();
-              }}
-            >
-              {texto("talento.postulante.cancelar")}
-            </Boton>
+            {de.alDejar ? null : (
+              <Boton
+                intent="enlace"
+                disabled={ocupado !== null}
+                onClick={() => {
+                  flushSync(() => {
+                    setPidiendoMotivo(null);
+                    setFaltaMotivo(false);
+                  });
+                  botonDelMotivo.current?.focus();
+                }}
+              >
+                {texto("talento.postulante.cancelar")}
+              </Boton>
+            )}
           </Formulario>
         </>
       ) : (
@@ -248,6 +252,7 @@ export function useRespuestas(de: PropsDeLasRespuestas) {
       alVolver={() => {
         setConfirmando(null);
         setError(null);
+        de.alDejar?.();
       }}
       cargando={ocupado !== null}
       error={confirmando ? (error ?? undefined) : undefined}
@@ -259,8 +264,18 @@ export function useRespuestas(de: PropsDeLasRespuestas) {
     </Confirmacion>
   );
 
+  /** Da una respuesta sin mostrar las demás: la envía o, si pide motivo, lo pregunta. */
+  function tocar(toque: Toque) {
+    const paso = pasos.find((x) => x.toque === toque);
+    if (paso?.requiereMotivo) setPidiendoMotivo(toque);
+    else if (paso) void responder(toque, null);
+  }
+
   return {
     pasos,
+    tocar,
+    /** Se está preguntando si se cancela la entrevista. */
+    preguntando: confirmando !== null,
     respuestas,
     confirmacion,
     error,

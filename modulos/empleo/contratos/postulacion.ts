@@ -322,9 +322,16 @@ export type Olvidada = z.infer<typeof Olvidada>;
 export const EtapaDePostulacion = z.enum(ETAPAS_DE_POSTULACION);
 export type EtapaDePostulacion = z.infer<typeof EtapaDePostulacion>;
 
+/** Un toque que el negocio puede dar desde la situación de hoy, del catálogo de pasos. */
+export const PasoDelNegocio = z
+  .object({ toque: Codigo, requiereMotivo: z.boolean() })
+  .openapi("PasoDelNegocio");
+export type PasoDelNegocio = z.infer<typeof PasoDelNegocio>;
+
 /**
- * Una postulación en la lista de un aviso: de la persona, solo el nombre, y solo
- * si el negocio ya la abrió (RF-TAL-10). Verla no gasta lecturas.
+ * Una postulación en la lista de un aviso: de la persona, solo el nombre, el
+ * distrito y los años de experiencia, y solo si el negocio ya la abrió
+ * (RF-TAL-10). Verla no gasta lecturas.
  */
 export const PostulacionEnLista = z
   .object({
@@ -352,6 +359,15 @@ export const PostulacionEnLista = z
     nombre: z.string().nullable().optional(),
     /** Si se puede responder desde la lista: ya se abrió, no es de quien mira y le queda un toque. */
     sePuedeResponder: z.boolean().optional(),
+    /**
+     * Desde el 30-dic-2026, los toques que le quedan, un botón cada uno: los mismos de su seguimiento. Un servidor
+     * de antes no los manda, ni los dos que siguen.
+     */
+    pasos: z.array(PasoDelNegocio).optional(),
+    /** El distrito que eligió de la lista de su país, con la regla de `nombre`. Uno escrito a mano va en la ficha. */
+    distrito: z.string().nullable().optional(),
+    /** Los años de experiencia que eligió de la lista, con la regla de `nombre`. Lo que escribió a mano va en la ficha. */
+    experiencia: z.string().nullable().optional(),
   })
   .openapi("PostulacionEnLista");
 export type PostulacionEnLista = z.infer<typeof PostulacionEnLista>;
@@ -410,12 +426,6 @@ export const AvisosConPostulantes = z
   })
   .openapi("AvisosConPostulantes");
 export type AvisosConPostulantes = z.infer<typeof AvisosConPostulantes>;
-
-/** Un toque que el negocio puede dar desde la situación de hoy, del catálogo de pasos. */
-export const PasoDelNegocio = z
-  .object({ toque: Codigo, requiereMotivo: z.boolean() })
-  .openapi("PasoDelNegocio");
-export type PasoDelNegocio = z.infer<typeof PasoDelNegocio>;
 
 /** Un motivo de Esta vez no que respalda la versión del aviso que aceptó la persona, con la clave de su texto. */
 export const MotivoDeRespuesta = z

@@ -3,13 +3,15 @@
 // simulado (postulantes-simulados.ts) lo que cuesta armar; el recorrido con el de verdad está en postulantes-recorrido.e2e.ts.
 import AxeBuilder from "@axe-core/playwright";
 import { texto as t } from "@coddvisor/textos/pruebas";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
+  DISTRITO,
   haceDias,
   otraPersonaRespondio,
   type Postulante,
   PUESTO,
   postulante,
+  prefiereLaLista,
   responderle,
   type Servidor,
   servirPostulantes,
@@ -21,11 +23,16 @@ const pestana = (page: Page, clave: string) =>
 const tabla = (page: Page) =>
   page.getByRole("table", { name: t("talento.postulantes.titulo"), exact: true });
 const filas = (page: Page) => tabla(page).getByRole("rowheader");
+/** Las tarjetas de una etapa, en su columna o en su pestaña. */
+const tarjetas = (donde: Page | Locator, clave: string) =>
+  donde.getByRole("list", { name: etapa(clave), exact: true }).locator(":scope > li");
+/** Lo que dice una tarjeta arriba, y lo que la abre. */
+const suTitulo = (tarjeta: Locator) => tarjeta.getByRole("link").first();
 const cerrarLaFicha = (page: Page) =>
   page.getByRole("button", { name: t("talento.postulantes.cerrar_ficha"), exact: true }).click();
 const abrir = async (page: Page, s: Servidor) => {
   await page.goto(`/avisos/${s.aviso}/postulaciones`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("talento.postulantes.titulo"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO);
 };
 const sinFaltasDeAxe = async (page: Page, donde: string) => {
   const { violations } = await new AxeBuilder({ page })
@@ -53,6 +60,8 @@ test("RF-TAL-49, RF-TAL-10, EX-18: en el celular, cada pestaña dice cuántas ti
 }) => {
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
+  // Abre en Nuevos, que es a quienes falta responder.
+  await expect(pestana(page, "nuevos")).toHaveAttribute("aria-selected", "true");
   for (const [clave, n] of [
     ["todas", 7],
     ["nuevos", 4],
@@ -64,19 +73,24 @@ test("RF-TAL-49, RF-TAL-10, EX-18: en el celular, cada pestaña dice cuántas ti
     await expect(pestana(page, clave), clave).toHaveText(`${etapa(clave)}${n}`);
   // Cerradas solo aparece si hay alguien.
   await expect(page.getByRole("tab")).toHaveCount(6);
-  await pestana(page, "nuevos").click();
-  await expect(filas(page)).toHaveCount(4);
+  const nuevas = tarjetas(page, "nuevos");
+  await expect(nuevas).toHaveCount(4);
   for (const p of s.personas.filter((x) => !x.abierta))
     await expect(page.getByRole("main")).not.toContainText(p.nombre);
   // Cuándo postuló, hace cuánto espera y a qué opción; de la más reciente a la más antigua.
-  await expect(filas(page).nth(0)).toContainText(t("talento.postulantes.tarjeta_hoy"));
-  await expect(filas(page).nth(0)).toContainText(t("talento.postulantes.espera_hoy"));
-  await expect(filas(page).nth(1)).toContainText(t("talento.postulantes.espera_ayer"));
-  await expect(filas(page).nth(2)).toContainText(t("talento.postulantes.espera", { n: "3" }));
-  await expect(filas(page).nth(2)).toContainText("1,250.00");
+  await expect(nuevas.nth(0)).toContainText(t("talento.postulantes.tarjeta_hoy"));
+  await expect(nuevas.nth(0)).toContainText(t("talento.postulantes.espera_hoy"));
+  await expect(nuevas.nth(1)).toContainText(t("talento.postulantes.espera_ayer"));
+  await expect(nuevas.nth(2)).toContainText(t("talento.postulantes.espera", { n: "3" }));
+  await expect(nuevas.nth(2)).toContainText("1,250.00");
   // La suya, de antes de sumarse al equipo: se ve, y no se abre.
-  await expect(filas(page).nth(3).getByRole("link")).toHaveCount(0);
-  await expect(tabla(page)).toContainText(t("talento.postulantes.es_suya_texto"));
+  await expect(nuevas.nth(3).getByRole("link")).toHaveCount(0);
+  await expect(nuevas.nth(3)).toContainText(t("talento.postulantes.es_suya_texto"));
+  // Sin abrir, solo se puede abrir: responder viene después de conocerla (RF-TAL-10).
+  await expect(nuevas.nth(0).getByRole("button")).toHaveCount(0);
+  await expect(
+    nuevas.nth(0).getByRole("link", { name: t("talento.postulantes.abrir"), exact: false }),
+  ).toHaveText(t("talento.postulantes.abrir"));
   // Una etapa sin nadie lo dice.
   await pestana(page, "esta_vez_no").click();
   await expect(page.getByRole("tabpanel")).toContainText(
@@ -94,16 +108,18 @@ test("RF-TAL-10, RF-TAL-49: abierta, su tarjeta dice su nombre, sigue en su etap
 }) => {
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
-  await pestana(page, "nuevos").click();
-  await filas(page).nth(1).getByRole("link").click();
+  const ana = tarjetas(page, "nuevos").nth(1);
+  await suTitulo(ana).click();
   await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toBeVisible();
   await cerrarLaFicha(page);
-  await expect(filas(page).nth(1)).toContainText("Ana Torres");
+  // Con el nombre llegan sus datos y un botón por cada respuesta.
+  await expect(ana).toContainText("Ana Torres");
+  await expect(ana).toContainText(DISTRITO);
+  await expect(toqueA(page, "Ana Torres", "me_interesa")).toBeVisible();
   await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}4`);
   // Al volver a entrar, otro día o en otro equipo, su nombre viene con la lista.
   await page.reload();
-  await pestana(page, "nuevos").click();
-  await expect(filas(page).nth(1)).toContainText("Ana Torres");
+  await expect(ana).toContainText("Ana Torres");
   await expect(page.getByRole("main")).not.toContainText("Carlos Mendoza");
   expect(s.personas.map((p) => p.lecturas)).toEqual([0, 1, 0, 0, 0, 0, 0]);
 });
@@ -118,18 +134,17 @@ test("RF-TAL-49, RF-TAL-21: cada etapa sigue por páginas, y su cantidad las cue
     porPagina: 2,
   });
   await abrir(page, s);
-  await pestana(page, "nuevos").click();
   await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}5`);
   const mas = page.getByRole("button", { name: t("talento.postulantes.mas") });
   for (const n of [2, 4]) {
-    await expect(filas(page)).toHaveCount(n);
+    await expect(tarjetas(page, "nuevos")).toHaveCount(n);
     await mas.click();
   }
-  await expect(filas(page)).toHaveCount(5);
+  await expect(tarjetas(page, "nuevos")).toHaveCount(5);
   await expect(mas).toHaveCount(0);
-  const adonde = await filas(page)
-    .getByRole("link")
-    .evaluateAll((ls) => ls.map((l) => l.getAttribute("href")?.split("/").at(-1)));
+  const adonde = await tarjetas(page, "nuevos").evaluateAll((ls) =>
+    ls.map((l) => l.querySelector("a")?.getAttribute("href")?.split("/").at(-1)),
+  );
   expect(adonde).toEqual(nuevas.map((p) => p.id));
 });
 
@@ -138,7 +153,7 @@ test("RF-TAL-49: con un servidor de antes, que no sabe las etapas, se ve la list
 }) => {
   const s = await servirPostulantes(page, deRosa(), { deAntes: true });
   await abrir(page, s);
-  await expect(filas(page)).toHaveCount(7);
+  await expect(tarjetas(page, "todas")).toHaveCount(7);
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
 
@@ -165,7 +180,7 @@ test("EX-04, RF-TAL-49: sin internet, la pantalla dice que no pudo leer y ofrece
   await pestana(page, "me_interesan").click();
   lucia.situacion = "para_la_proxima";
   lucia.etapa = "para_la_proxima";
-  await filas(page).first().getByRole("link").click();
+  await suTitulo(tarjetas(page, "me_interesan").first()).click();
   await expect(page.getByRole("heading", { level: 2, name: lucia.nombre })).toBeVisible();
   await cerrarLaFicha(page);
   const otraVez = page.getByRole("button", { name: t("talento.error.reintentar") });
@@ -193,22 +208,22 @@ test("RF-TAL-49, EX-08: en la computadora se elige entre lista y columnas, y vol
   await page.setViewportSize(COMPUTADORA);
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
-  await expect(comoVer(page, "lista")).toBeChecked();
-  await expect(tabla(page)).toBeVisible();
-  // Con el teclado: las píldoras se recorren con las flechas (EX-18).
-  await comoVer(page, "lista").focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  await expect(comoVer(page, "columnas")).toBeChecked();
+  await expect(tarjetas(columna(page, "nuevos"), "nuevos")).toHaveCount(4);
   await expect(tabla(page)).toHaveCount(0);
-  s.pedidos.length = 0;
-  await page.reload();
-  await expect(columna(page, "me_interesan").getByRole("listitem")).toHaveCount(1);
   // En las columnas no se pide además la lista entera.
   expect(s.pedidos).toEqual(["?por=etapa"]);
-  // Al volver a la lista, sí: están todas.
-  await comoVer(page, "lista").check({ force: true });
+  // Con el teclado: las píldoras se recorren con las flechas (EX-18). En la lista, sí: están todas.
+  await comoVer(page, "columnas").focus();
+  await page.keyboard.press("ArrowRight");
   await expect(filas(page)).toHaveCount(7);
   expect(s.pedidos).toEqual(["?por=etapa", "?por=etapa", ""]);
+  await page.reload();
+  await expect(comoVer(page, "lista")).toBeChecked();
+  await expect(filas(page)).toHaveCount(7);
+  await verEnColumnas(page);
+  await page.reload();
+  await expect(tarjetas(columna(page, "me_interesan"), "me_interesan")).toHaveCount(1);
 });
 
 test("RF-TAL-49, RF-TAL-10, EX-18: cada columna dice su etapa, cuántas tiene y sus tarjetas; una vacía lo dice", async ({
@@ -220,7 +235,6 @@ test("RF-TAL-49, RF-TAL-10, EX-18: cada columna dice su etapa, cuántas tiene y 
     postulante("Pedro Díaz", "cerradas", { enviadaEn: haceDias(9), abierta: false }),
   ]);
   await abrir(page, s);
-  await verEnColumnas(page);
   for (const [clave, n] of [
     ["nuevos", 4],
     ["me_interesan", 1],
@@ -232,7 +246,7 @@ test("RF-TAL-49, RF-TAL-10, EX-18: cada columna dice su etapa, cuántas tiene y 
     await expect(columna(page, clave).getByRole("heading"), clave).toHaveText(
       `${etapa(clave)} ${n}`,
     );
-    await expect(columna(page, clave).getByRole("listitem"), clave).toHaveCount(n);
+    await expect(tarjetas(columna(page, clave), clave), clave).toHaveCount(n);
   }
   await expect(columna(page, "esta_vez_no")).toContainText(
     t("talento.postulantes.nadie_en_la_etapa"),
@@ -257,7 +271,6 @@ test("RF-TAL-49, EX-08: en las columnas la ficha se abre en un panel, y las colu
     await page.setViewportSize({ width, height: 900 });
     const s = await servirPostulantes(page, deRosa());
     await abrir(page, s);
-    if (!(await comoVer(page, "columnas").isChecked())) await verEnColumnas(page);
     const primera = columna(page, "nuevos").getByRole("link").first();
     await primera.focus();
     await page.keyboard.press("Enter");
@@ -279,17 +292,18 @@ test("RF-TAL-49, EX-08: en la lista la ficha se abre al lado; al pasar a columna
   await page.setViewportSize(COMPUTADORA);
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
+  await comoVer(page, "lista").check({ force: true });
   await filas(page).nth(4).getByRole("link").click();
   await expect(page.getByRole("heading", { level: 2, name: "Lucía Paredes" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(filas(page)).toHaveCount(7);
   await verEnColumnas(page);
   await expect(page).toHaveURL(new RegExp(`/avisos/${s.aviso}/postulaciones$`));
-  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
-  // Con las columnas elegidas, una ventana angosta muestra la lista, y no ofrece cambiar.
+  await expect(tarjetas(columna(page, "nuevos"), "nuevos")).toHaveCount(4);
+  // Con las columnas elegidas, una ventana angosta muestra las pestañas, y no ofrece cambiar.
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(pestana(page, "nuevos")).toBeVisible();
-  await expect(filas(page)).toHaveCount(7);
+  await pestana(page, "nuevos").click();
+  await expect(tarjetas(page, "nuevos")).toHaveCount(4);
   await expect(comoVer(page, "columnas")).toHaveCount(0);
 });
 
@@ -297,6 +311,12 @@ test("RF-TAL-49, EX-08: en la lista la ficha se abre al lado; al pasar a columna
 
 const responderA = (page: Page, nombre: string) =>
   page.getByRole("button", { name: t("talento.postulantes.responder_a", { nombre }) });
+/** El botón de una respuesta en la tarjeta de una persona. */
+const toqueA = (page: Page, nombre: string, toque: string) =>
+  page.getByRole("button", {
+    name: t("talento.postulantes.toque_a", { toque: t(`talento.postulante.${toque}`), nombre }),
+    exact: true,
+  });
 const elDialogo = (page: Page, nombre: string) =>
   page.getByRole("dialog", { name: t("talento.postulantes.responder_a", { nombre }) });
 const respuesta = (page: Page, toque: string) =>
@@ -314,18 +334,22 @@ test("RF-TAL-49, RF-TAL-12: una abierta otro día se responde desde su tarjeta s
   await page.setViewportSize(COMPUTADORA);
   const s = await servirPostulantes(page, conDosAbiertas());
   await abrir(page, s);
-  await verEnColumnas(page);
-  // Solo donde queda una respuesta: ni en la que nadie abrió, ni en la suya, ni en la ya respondida.
-  await expect(page.getByRole("button", { name: /^Responder/ })).toHaveCount(4);
-  await expect(responderA(page, "Sara Quispe")).toHaveCount(0);
-  await responderA(page, "Ana Torres").focus();
+  // Solo las que quedan: ni en la que nadie abrió, ni en la suya, ni en la ya respondida.
+  for (const [nombre, toques] of [
+    ["Ana Torres", ["me_interesa", "para_la_proxima", "esta_vez_no"]],
+    ["Lucía Paredes", ["para_la_proxima", "esta_vez_no"]],
+    ["Marco Huamán", ["para_la_proxima", "esta_vez_no"]],
+    ["Sara Quispe", []],
+  ] as const) {
+    const suya = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("link", { name: nombre, exact: true }) });
+    await expect(suya.getByRole("button"), nombre).toHaveCount(toques.length);
+    for (const toque of toques) await expect(toqueA(page, nombre, toque)).toBeVisible();
+  }
+  // Un solo toque: no pregunta nada (RF-TAL-12).
+  await toqueA(page, "Ana Torres", "me_interesa").focus();
   await page.keyboard.press("Enter");
-  await expect(elDialogo(page, "Ana Torres")).toBeVisible();
-  for (const toque of ["me_interesa", "para_la_proxima", "esta_vez_no"])
-    await expect(respuesta(page, toque)).toBeVisible();
-  await sinFaltasDeAxe(page, "el diálogo de responder");
-  await respuesta(page, "me_interesa").click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(columna(page, "me_interesan")).toContainText("Ana Torres");
   await expect(columna(page, "nuevos")).not.toContainText("Ana Torres");
   await expect(columna(page, "nuevos").getByRole("heading")).toHaveText(`${etapa("nuevos")} 3`);
@@ -335,10 +359,8 @@ test("RF-TAL-49, RF-TAL-12: una abierta otro día se responde desde su tarjeta s
   await expect(
     page.getByText(t("talento.postulantes.respuesta_enviada", { nombre: "Ana Torres" })),
   ).toBeVisible();
-  // El foco sigue a la tarjeta a su columna nueva.
-  await expect(
-    columna(page, "me_interesan").getByRole("link", { name: "Ana Torres" }),
-  ).toBeFocused();
+  // El foco queda en quien ocupó su lugar, para seguir con la siguiente persona.
+  await expect(suTitulo(tarjetas(columna(page, "nuevos"), "nuevos").nth(1))).toBeFocused();
   expect(s.toques).toMatchObject([{ toque: "me_interesa", motivo: null, version: 1 }]);
   expect(s.personas.reduce((n, p) => n + p.lecturas, 0)).toBe(0);
 });
@@ -348,11 +370,11 @@ test("RF-TAL-49, RF-TAL-12, EX-18: en el celular, «Esta vez no» pide su motivo
 }) => {
   const s = await servirPostulantes(page, conDosAbiertas());
   await abrir(page, s);
-  await pestana(page, "nuevos").click();
-  const boton = responderA(page, "Carlos Mendoza");
+  const boton = toqueA(page, "Carlos Mendoza", "esta_vez_no");
   expect((await boton.boundingBox())?.height).toBeGreaterThanOrEqual(48);
   await boton.click();
-  await respuesta(page, "esta_vez_no").click();
+  await expect(elDialogo(page, "Carlos Mendoza")).toBeVisible();
+  await sinFaltasDeAxe(page, "el diálogo del motivo");
   const enviar = page.getByRole("button", { name: t("talento.postulante.enviar_no") });
   await enviar.click();
   await expect(page.getByText(t("talento.postulante.elija_motivo"))).toBeVisible();
@@ -360,12 +382,12 @@ test("RF-TAL-49, RF-TAL-12, EX-18: en el celular, «Esta vez no» pide su motivo
   await page.getByRole("radio", { name: t("talento.motivos.otra_persona") }).check();
   await enviar.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(filas(page)).toHaveCount(3);
-  await expect(tabla(page)).not.toContainText("Carlos Mendoza");
+  await expect(tarjetas(page, "nuevos")).toHaveCount(3);
+  await expect(page.getByRole("tabpanel")).not.toContainText("Carlos Mendoza");
   await expect(pestana(page, "esta_vez_no")).toHaveText(`${etapa("esta_vez_no")}1`);
   await expect(pestana(page, "todas")).toHaveText(`${etapa("todas")}7`);
-  // La tarjeta ya no está en esta pestaña: el foco vuelve a ella.
-  await expect(pestana(page, "nuevos")).toBeFocused();
+  // La tarjeta ya no está en esta pestaña: el foco va a la que ocupó su lugar.
+  await expect(suTitulo(tarjetas(page, "nuevos").first())).toBeFocused();
   expect(s.toques).toMatchObject([{ toque: "esta_vez_no", motivo: "otra_persona" }]);
 });
 
@@ -374,8 +396,7 @@ test("RF-TAL-49, EX-04: una respuesta que no salió no mueve la tarjeta, lo dice
 }) => {
   const s = await servirPostulantes(page, conDosAbiertas(), { alResponder: (r) => r.abort() });
   await abrir(page, s);
-  await responderA(page, "Ana Torres").click();
-  await respuesta(page, "para_la_proxima").click();
+  await toqueA(page, "Ana Torres", "para_la_proxima").click();
   const dialogo = elDialogo(page, "Ana Torres");
   await expect(dialogo.getByRole("alert")).toContainText(t("identidad.errores.sin_red"));
   await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}4`);
@@ -396,8 +417,7 @@ test("RF-TAL-49, RF-TAL-12: si otra persona del equipo respondió antes, se dice
     alResponder: otraPersonaRespondio("para_la_proxima"),
   });
   await abrir(page, s);
-  await responderA(page, "Ana Torres").click();
-  await respuesta(page, "me_interesa").click();
+  await toqueA(page, "Ana Torres", "me_interesa").click();
   const dialogo = elDialogo(page, "Ana Torres");
   await expect(dialogo.getByRole("alert")).toContainText(t("talento.postulantes.ya_respondida"));
   await expect(dialogo).toContainText(
@@ -407,11 +427,11 @@ test("RF-TAL-49, RF-TAL-12: si otra persona del equipo respondió antes, se dice
   await page.keyboard.press("Escape");
   await expect(pestana(page, "para_la_proxima")).toHaveText(`${etapa("para_la_proxima")}2`);
   await expect(pestana(page, "me_interesan")).toHaveText(`${etapa("me_interesan")}1`);
-  await expect(responderA(page, "Ana Torres")).toHaveCount(0);
+  await expect(toqueA(page, "Ana Torres", "me_interesa")).toHaveCount(0);
 
-  // Y si respondió antes de tocar el botón, se sabe al abrirlo.
+  // Y si respondió antes de tocar el botón, se sabe al tocarlo, y no sale nada.
   responderle(s.personas[0] as Postulante, "esta_vez_no");
-  await responderA(page, "Carlos Mendoza").click();
+  await toqueA(page, "Carlos Mendoza", "me_interesa").click();
   await expect(elDialogo(page, "Carlos Mendoza").getByRole("alert")).toContainText(
     t("talento.postulantes.ya_respondida"),
   );
@@ -420,7 +440,7 @@ test("RF-TAL-49, RF-TAL-12: si otra persona del equipo respondió antes, se dice
     t("talento.postulantes.ahora_esta_en", { etapa: etapa("esta_vez_no") }),
   );
   await page.keyboard.press("Escape");
-  await expect(responderA(page, "Carlos Mendoza")).toHaveCount(0);
+  await expect(toqueA(page, "Carlos Mendoza", "me_interesa")).toHaveCount(0);
   await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}2`);
   expect(s.toques).toHaveLength(1);
 });
@@ -430,9 +450,9 @@ test("RF-TAL-14, RF-TAL-49: responder a quien tiene entrevista pregunta antes, p
 }) => {
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
-  await responderA(page, "Marco Huamán").click();
-  await expect(respuesta(page, "me_interesa")).toHaveCount(0);
-  await respuesta(page, "para_la_proxima").click();
+  await pestana(page, "entrevista").click();
+  await expect(toqueA(page, "Marco Huamán", "me_interesa")).toHaveCount(0);
+  await toqueA(page, "Marco Huamán", "para_la_proxima").click();
   const pregunta = page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog", { name: t("talento.postulante.cancela_entrevista_titulo") }));
@@ -450,7 +470,6 @@ test("RF-TAL-49: responder desde la ficha también la pasa de columna y cambia l
   await page.setViewportSize(COMPUTADORA);
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
-  await verEnColumnas(page);
   await columna(page, "nuevos").getByRole("link").first().click();
   await respuesta(page, "me_interesa").click();
   await expect(page.getByText(t("talento.postulante.respondida"))).toBeVisible();
@@ -473,7 +492,7 @@ const enElMenu = (page: Page) =>
   page.getByRole("navigation").getByRole("link", { name: t("talento.postulantes.titulo") });
 const selector = (page: Page) => page.getByLabel(t("talento.postulantes.aviso"), { exact: true });
 
-test("RF-TAL-49, EX-22, EX-26: «Postulantes» del menú abre el aviso que dice el servidor, y el título, la pestaña y el menú dicen lo mismo", async ({
+test("RF-TAL-49, EX-22, EX-26: «Postulantes» del menú abre el aviso que dice el servidor, y el menú y la pestaña del navegador dicen lo mismo", async ({
   page,
 }) => {
   const s = await servirPostulantes(page, deRosa(), { otros: [otroAviso("Cajera", 1)] });
@@ -483,12 +502,11 @@ test("RF-TAL-49, EX-22, EX-26: «Postulantes» del menú abre el aviso que dice 
     await page.goto(`/avisos/${s.otros[0]?.id}/postulaciones`);
     await enElMenu(page).click();
     await expect(page).toHaveURL(new RegExp(`/avisos/${s.aviso}/postulaciones$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      t("talento.postulantes.titulo"),
-    );
+    // El título es el puesto, como en la maqueta; el menú y la pestaña del navegador dicen «Postulantes».
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO);
     await expect(enElMenu(page)).toHaveAttribute("aria-current", "page");
     await expect(page).toHaveTitle(new RegExp(t("talento.postulantes.titulo")));
-    await expect(filas(page)).toHaveCount(7);
+    await expect(tarjetas(page, "nuevos")).toHaveCount(4);
     // «Atrás» vuelve a donde estaba, no a la dirección de paso del menú.
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/avisos/${s.otros[0]?.id}/postulaciones$`));
@@ -544,13 +562,13 @@ test("RF-TAL-49, EX-18: se cambia a otro aviso desde aquí, y el foco sigue en e
   await expect(page.getByRole("main")).toContainText(t("talento.postulantes.vacio"));
   await expect(selector(page)).toBeFocused();
   await page.goBack();
-  await expect(filas(page)).toHaveCount(7);
+  await expect(tarjetas(page, "nuevos")).toHaveCount(4);
 });
 
 test("RF-TAL-49: con un solo aviso no hay a cuál cambiar", async ({ page }) => {
   const s = await servirPostulantes(page, deRosa());
   await abrir(page, s);
-  await expect(filas(page)).toHaveCount(7);
+  await expect(tarjetas(page, "nuevos")).toHaveCount(4);
   await expect(selector(page)).toHaveCount(0);
 });
 
@@ -560,6 +578,7 @@ test("RF-TAL-49, RF-TAL-12: con su ficha al lado, responder desde la fila cambia
   page,
 }) => {
   await page.setViewportSize(COMPUTADORA);
+  await prefiereLaLista(page);
   const s = await servirPostulantes(page, conDosAbiertas());
   await abrir(page, s);
   await filas(page).nth(1).getByRole("link").click();
@@ -593,10 +612,10 @@ test("EX-04, EX-20, RF-TAL-49: al cambiar de aviso con la red lenta, se dice que
   await selector(page).selectOption(otro);
   await expect(page.getByRole("main")).toContainText(t("talento.cargando"));
   await expect(selector(page)).toHaveValue(otro);
-  await expect(filas(page)).toHaveCount(0);
+  await expect(tarjetas(page, "nuevos")).toHaveCount(0);
   // Si se arrepiente, vuelve a los de antes.
   await page.goBack();
-  await expect(filas(page)).toHaveCount(7);
+  await expect(tarjetas(page, "nuevos")).toHaveCount(4);
   await selector(page).selectOption(otro);
   soltar();
   await expect(page.getByRole("main")).toContainText(t("talento.postulantes.vacio"));
@@ -626,6 +645,7 @@ for (const donde of [
     page,
   }) => {
     await page.setViewportSize(COMPUTADORA);
+    await prefiereLaLista(page);
     const s = await servirPostulantes(page, conDosAbiertas());
     await abrir(page, s);
     if (donde === "al enviar la respuesta") {
@@ -669,8 +689,7 @@ test("RF-TAL-10: el nombre de a quién se respondió no se le dice a la cuenta q
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   };
   // Uno que ya está a la vista, con el puntero encima para que no se vaya solo.
-  await responderA(page, "Ana Torres").click();
-  await respuesta(page, "para_la_proxima").click();
+  await toqueA(page, "Ana Torres", "para_la_proxima").click();
   const dicho = page.getByText(
     t("talento.postulantes.respuesta_enviada", { nombre: "Ana Torres" }),
   );
@@ -684,8 +703,7 @@ test("RF-TAL-10: el nombre de a quién se respondió no se le dice a la cuenta q
     await espera;
     await r.fallback();
   });
-  await responderA(page, "Carlos Mendoza").click();
-  await respuesta(page, "para_la_proxima").click();
+  await toqueA(page, "Carlos Mendoza", "para_la_proxima").click();
   await expect.poll(() => s.toques.length).toBe(2);
   await entraOtra();
   await expect(dicho).toHaveCount(0);
@@ -701,10 +719,7 @@ test("RF-TAL-49: una lectura de la lista que salió antes y llega después no de
   await page.setViewportSize(COMPUTADORA);
   const s = await servirPostulantes(page, conDosAbiertas());
   await abrir(page, s);
-  await verEnColumnas(page);
-  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
-  await page.reload();
-  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  await expect(tarjetas(columna(page, "nuevos"), "nuevos")).toHaveCount(4);
   // Pasar a la lista la pide otra vez: esa respuesta, con lo de ahora, tarda.
   let soltar = () => {};
   const espera = new Promise<void>((r) => {
@@ -722,8 +737,7 @@ test("RF-TAL-49: una lectura de la lista que salió antes y llega después no de
   });
   await comoVer(page, "lista").check({ force: true });
   await verEnColumnas(page);
-  await responderA(page, "Ana Torres").click();
-  await respuesta(page, "me_interesa").click();
+  await toqueA(page, "Ana Torres", "me_interesa").click();
   await expect(columna(page, "me_interesan")).toContainText("Ana Torres");
   soltar();
   await page.waitForTimeout(600);
@@ -737,12 +751,13 @@ test("RF-TAL-10, RF-TAL-49: pasar a columnas después de abrir a dos personas no
   await page.setViewportSize(COMPUTADORA);
   const s = await servirPostulantes(page, conDosAbiertas());
   await abrir(page, s);
+  await comoVer(page, "lista").check({ force: true });
   for (const nombre of ["Carlos Mendoza", "Ana Torres"]) {
     await page.getByRole("link", { name: nombre }).click();
     await expect(page.getByRole("heading", { level: 2, name: nombre })).toBeVisible();
   }
   await verEnColumnas(page);
-  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  await expect(tarjetas(columna(page, "nuevos"), "nuevos")).toHaveCount(4);
   await page.waitForTimeout(400);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(s.personas.slice(0, 2).map((p) => p.lecturas)).toEqual([1, 1]);
@@ -763,8 +778,7 @@ test("EX-04, RF-TAL-12: si se va de la página con la respuesta en camino y no s
   });
   await page.goto("/avisos");
   await enElMenu(page).click();
-  await responderA(page, "Ana Torres").click();
-  await respuesta(page, "me_interesa").click();
+  await toqueA(page, "Ana Torres", "me_interesa").click();
   await expect.poll(() => s.toques.length).toBe(1);
   await page.goBack();
   await expect(page).toHaveURL(/\/avisos(\?|$)/);
@@ -777,7 +791,7 @@ test("RF-TAL-10: con una ficha abierta, si entra otra cuenta del negocio en otra
 }) => {
   const s = await servirPostulantes(page, conDosAbiertas());
   await abrir(page, s);
-  await page.getByRole("link", { name: "Ana Torres" }).click();
+  await page.getByRole("link", { name: "Ana Torres", exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toBeVisible();
   const antes = s.personas.map((p) => p.lecturas);
   await page.route("**/api/cuenta", (r) =>
@@ -793,8 +807,113 @@ test("RF-TAL-10: con una ficha abierta, si entra otra cuenta del negocio en otra
   );
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page).toHaveURL(new RegExp(`/avisos/${s.aviso}/postulaciones$`));
-  await expect(filas(page).first()).toBeVisible();
+  await expect(tarjetas(page, "nuevos").first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toHaveCount(0);
   await page.waitForTimeout(400);
   expect(s.personas.map((p) => p.lecturas)).toEqual(antes);
+});
+
+for (const ancho of [375, 1280])
+  test(`RF-TAL-49, EX-18: a ${ancho} px, responder a alguien de más abajo no mueve la página, y el foco pasa a la siguiente persona`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 812 });
+    const muchas = Array.from({ length: 15 }, (_, i) =>
+      postulante(`Persona ${i + 1}`, "nuevos", { enviadaEn: haceDias(i), abierta: true }),
+    );
+    const s = await servirPostulantes(page, muchas);
+    await abrir(page, s);
+    await toqueA(page, "Persona 12", "me_interesa").scrollIntoViewIfNeeded();
+    const antes = await page.evaluate(() => window.scrollY);
+    expect(antes).toBeGreaterThan(500);
+    await toqueA(page, "Persona 12", "me_interesa").click();
+    await expect(tarjetas(page, "nuevos")).toHaveCount(14);
+    await expect(page.getByRole("link", { name: "Persona 13", exact: true })).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - antes)).toBeLessThan(5);
+    // La última: queda en la de antes. Y si no queda nadie, en un lugar de la página.
+    await toqueA(page, "Persona 15", "me_interesa").click();
+    await expect(page.getByRole("link", { name: "Persona 14", exact: true })).toBeFocused();
+  });
+
+test("RF-TAL-14, EX-11: arrepentirse de cancelar la entrevista, o del motivo, vuelve a la tarjeta de una vez", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  await pestana(page, "entrevista").click();
+  for (const toque of ["para_la_proxima", "esta_vez_no"]) {
+    await toqueA(page, "Marco Huamán", toque).click();
+    // Lo que se pregunta: el motivo o, sin él, si se cancela la entrevista.
+    const pregunta =
+      toque === "esta_vez_no"
+        ? elDialogo(page, "Marco Huamán")
+        : page.getByRole("dialog", { name: t("talento.postulante.cancela_entrevista_titulo") });
+    await expect(pregunta).toBeVisible();
+    // Una sola forma de salir: sin «Ahora no», que mostraba las otras respuestas.
+    await expect(
+      page.getByRole("button", { name: t("talento.postulante.cancelar"), exact: true }),
+    ).toHaveCount(0);
+    await pregunta
+      .getByRole("button", { name: t("talento.mis_postulaciones.volver_sin_cambios"), exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(toqueA(page, "Marco Huamán", toque)).toBeFocused();
+  }
+  expect(s.toques).toEqual([]);
+});
+
+test("RF-TAL-49, EX-18: en la tableta, los botones de la tarjeta conservan el alto que pide el dedo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  const alto = (await toqueA(page, "Ana Torres", "me_interesa").boundingBox())?.height;
+  expect(alto).toBeGreaterThanOrEqual(48);
+});
+
+test("RF-TAL-49, EX-22: «Cerrar aviso» sale solo a quien puede cerrarlo", async ({ page }) => {
+  const s = await servirPostulantes(page, deRosa());
+  const cerrar = page.getByRole("link", { name: t("talento.postulantes.cerrar_aviso") });
+  const compartir = page.getByRole("link", { name: t("talento.postulantes.compartir") });
+  await abrir(page, s);
+  await expect(cerrar).toHaveCount(1);
+  s.publica = false;
+  await page.reload();
+  await expect(compartir).toHaveCount(1);
+  await expect(cerrar).toHaveCount(0);
+});
+
+test("RF-TAL-49, EX-22: un aviso cerrado no se comparte ni se cierra otra vez, y uno pausado solo se cierra", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  const cerrar = page.getByRole("link", { name: t("talento.postulantes.cerrar_aviso") });
+  const compartir = page.getByRole("link", { name: t("talento.postulantes.compartir") });
+  for (const [situacion, comparte, cierra] of [
+    ["publicado", 1, 1],
+    ["pausado", 0, 1],
+    ["cerrado", 0, 0],
+  ] as const) {
+    s.situacion = situacion;
+    await abrir(page, s);
+    await expect(compartir, situacion).toHaveCount(comparte);
+    await expect(cerrar, situacion).toHaveCount(cierra);
+    await expect(page).toHaveTitle(new RegExp(t("talento.postulantes.titulo")));
+  }
+});
+
+test("RF-TAL-49, EX-18: en el celular, con la letra al doble, nada se sale de la página y se responde igual", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(sobra).toBeLessThanOrEqual(0);
+  await toqueA(page, "Ana Torres", "me_interesa").click();
+  await expect(pestana(page, "me_interesan")).toHaveText(`${etapa("me_interesan")}2`);
 });

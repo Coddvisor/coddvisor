@@ -15,6 +15,8 @@ export type PropsDeLasEtiquetas = {
   /** El nombre de la lista, para quien no la ve. */
   readonly nombre: string;
   readonly etiquetas: readonly Etiqueta[];
+  /** «celeste»: lo que distingue a una tarjeta de otra, como a qué opción postuló. */
+  readonly tono?: "gris" | "celeste";
 } & (
   | { readonly alQuitar?: undefined }
   | {
@@ -28,7 +30,7 @@ export type PropsDeLasEtiquetas = {
 
 export function Etiquetas(props: PropsDeLasEtiquetas) {
   const { nombre, etiquetas } = props;
-  const s = receta();
+  const s = receta({ tono: props.tono });
   const caja = useRef<HTMLUListElement>(null);
   const anotar = useFocoAlQuitar(caja, (props.alQuitar && props.siNoQueda) || caja);
   return (

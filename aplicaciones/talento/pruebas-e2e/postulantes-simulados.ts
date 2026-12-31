@@ -88,6 +88,10 @@ export interface Servidor {
   deAntes: boolean;
   /** Sin permiso de revisar en ese local, si es false. */
   revisa: boolean;
+  /** Cómo está el aviso: publicado, si no se dice otra cosa. */
+  situacion: "publicado" | "pausado" | "cerrado";
+  /** Sin permiso de publicar avisos, si es false. */
+  publica: boolean;
   /** Los otros avisos que ofrece el selector, después de este. */
   otros: AvisosConPostulantes["avisos"];
   /** En vez de responder un toque: un corte, o que alguien ganó. */
@@ -100,6 +104,9 @@ export interface Servidor {
 const problema = (r: Route, status: number, clave: string) =>
   r.fulfill({ status, contentType: "application/problem+json", body: JSON.stringify({ clave }) });
 
+/** Lo que envió cada quien, y la tarjeta dice después de abrirla. */
+export const DISTRITO = "Los Olivos";
+export const EXPERIENCIA = "De 1 a 3 años";
 export const PUESTO = "Ayudante de panadería";
 
 export async function servirPostulantes(
@@ -113,6 +120,8 @@ export async function servirPostulantes(
     porPagina: 50,
     deAntes: false,
     revisa: true,
+    situacion: "publicado",
+    publica: true,
     otros: [],
     alResponder: null,
     pedidos: [],
@@ -122,6 +131,7 @@ export async function servirPostulantes(
   const NEGOCIO = crypto.randomUUID();
   const LOCAL = crypto.randomUUID();
   const OPCION = crypto.randomUUID();
+  const OTRA_OPCION = crypto.randomUUID();
   const HOY = new Date().toISOString();
   const json = (ruta: string | RegExp, cuerpo: (r: Route) => unknown) =>
     page.route(ruta, (r) => r.fulfill({ json: cuerpo(r) }));
@@ -135,9 +145,10 @@ export async function servirPostulantes(
   await json("**/api/negocio/permisos", () => ({
     membresiaId: NEGOCIO,
     principal: true,
-    permisos: ["talento.publicar_avisos", ...(s.revisa ? ["talento.revisar_postulantes"] : [])].map(
-      (codigo) => ({ codigo, locales: null }),
-    ),
+    permisos: [
+      ...(s.publica ? ["talento.publicar_avisos"] : []),
+      ...(s.revisa ? ["talento.revisar_postulantes"] : []),
+    ].map((codigo) => ({ codigo, locales: null })),
     rolesQueDa: [],
     segundoPaso: { situacion: "activo", vigente: true },
   }));
@@ -173,12 +184,13 @@ export async function servirPostulantes(
         puesto: otro?.puesto ?? PUESTO,
         tareas: "Ayudar.",
         pideExperiencia: false,
-        situacion: "publicado",
+        situacion: s.situacion,
         version: 1,
         motivoDelEquipo: null,
         publicadoEn: HOY,
         venceEn: HOY,
-        opciones: [opcion],
+        // Dos opciones, como en la maqueta: cada tarjeta dice a cuál postuló.
+        opciones: [opcion, { ...opcion, id: OTRA_OPCION, sueldo: "80.00", unidad: "dia" }],
         direccion: null,
       },
     });
@@ -217,6 +229,9 @@ export async function servirPostulantes(
           etapa: p.etapa,
           nombre: p.abierta && !p.esSuya ? p.nombre : null,
           sePuedeResponder: p.abierta && !p.esSuya && pasosDe(p).length > 0,
+          pasos: p.abierta && !p.esSuya ? pasosDe(p) : [],
+          distrito: p.abierta && !p.esSuya ? DISTRITO : null,
+          experiencia: p.abierta && !p.esSuya ? EXPERIENCIA : null,
         }),
   });
   await page.route(/\/api\/talento\/negocio\/avisos\/[\w-]+\/postulaciones/, (r) => {
@@ -270,7 +285,8 @@ export async function servirPostulantes(
           motivo: null,
           copia: {
             nombre: p.nombre,
-            distrito: "Los Olivos",
+            distrito: DISTRITO,
+            aniosDeExperiencia: EXPERIENCIA,
             oficios: ["cocina"],
             experiencia: null,
             presentacion: null,
@@ -332,3 +348,7 @@ export const otraPersonaRespondio = (toque: string) => (r: Route, p: Postulante)
   responderle(p, toque);
   return problema(r, 409, "talento.errores.postulacion_cambio");
 };
+
+/** La computadora abre Postulantes en columnas; quien eligió la lista, en este navegador, la encuentra así. */
+export const prefiereLaLista = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("coddvisor.talento.postulantes", "lista"));
