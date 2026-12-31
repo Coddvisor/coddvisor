@@ -2,7 +2,7 @@
 // persona y para el negocio, y cada paso de la línea de tiempo dice el suyo. Un
 // aviso que se cierra deja postulaciones en aviso_cerrado: sin texto, la lista
 // de quien recibió el cierre se vería rota.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { describe, expect, it } from "vitest";
 import { PARA_EL_NEGOCIO, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "./postulaciones.ts";
 

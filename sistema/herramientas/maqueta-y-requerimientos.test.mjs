@@ -30,6 +30,7 @@ const leer = (ruta) => readFileSync(`${RAIZ}${ruta}`, 'utf8');
 const TEXTOS = {
   ...JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json')),
   ...JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento-negocio.json')),
+  ...JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento-cuenta.json')),
 };
 const TEXTOS_DE_IDENTIDAD = JSON.parse(leer('paquetes/textos/catalogo/es-PE/identidad.json'));
 /** La línea de servicio privado (RF-TAL-19). */

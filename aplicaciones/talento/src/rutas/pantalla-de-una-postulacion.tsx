@@ -18,7 +18,7 @@ import type {
   NegocioBloqueado,
   PostulacionRetirada,
 } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/cuenta";
 import {
   AvisoDeError,
   Boton,

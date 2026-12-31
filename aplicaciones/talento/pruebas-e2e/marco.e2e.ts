@@ -16,7 +16,7 @@
 // las de una sola pestaña, y T30 a la de la cuenta con los dos lados, que R52 reescribió. Las pestañas son los
 // enlaces del menú y el botón de la cuenta del celular; lo que abre el menú de la cuenta se mira aparte.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil, perfilDe, segundoPaso } from "./escenario.ts";
 import { yaCargo } from "./mientras-carga.ts";

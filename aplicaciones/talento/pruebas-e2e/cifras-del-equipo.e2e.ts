@@ -2,7 +2,7 @@
 // tiene su rol las ve por día, semana y mes, a 375 y a 1280 px, en claro y en oscuro; quien no es del equipo
 // no ve nada. Lo que suma cada cifra lo prueban la base y el servidor: aquí se mira lo que se lee.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
