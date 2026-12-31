@@ -6,8 +6,31 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CARPETA_DE_DOCUMENTOS, leerDocumentos } from "@coddvisor/textos/documentos";
 import { type Plugin, runnerImport } from "vite";
+import { aLaVista } from "./a-la-vista.ts";
+import { DIRECCION_DE_PRIVACIDAD, MARCA_DE_PRIVACIDAD } from "./marca.ts";
 
 const marca = (archivo: string) => new URL(`../../../marca/logo/${archivo}`, import.meta.url);
+
+/**
+ * Le dice a la web si esta compilación tiene aviso de privacidad, para que su pie lo ofrezca (RF-TAL-66). Va aparte de
+ * las páginas porque el CV se arma por su lado y también lo dice.
+ */
+export function marcaDePrivacidad(carpeta: string = CARPETA_DE_DOCUMENTOS): Plugin {
+  return {
+    name: "coddvisor-marca-de-privacidad",
+    apply: "build",
+    transformIndexHtml: () =>
+      aLaVista(leerDocumentos(carpeta), "privacidad", new Date()).length === 0
+        ? []
+        : [
+            {
+              tag: "meta",
+              attrs: { name: MARCA_DE_PRIVACIDAD, content: DIRECCION_DE_PRIVACIDAD },
+              injectTo: "head",
+            },
+          ],
+  };
+}
 
 export function paginasLegales(carpeta: string = CARPETA_DE_DOCUMENTOS): Plugin {
   return {

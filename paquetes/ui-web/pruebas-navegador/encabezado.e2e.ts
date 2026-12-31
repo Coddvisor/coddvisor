@@ -62,16 +62,35 @@ test("EX-08: en el teléfono las acciones van a todo el ancho; en la computadora
   expect(a?.x ?? 0).toBeGreaterThan((t?.x ?? 0) + (t?.width ?? 0));
 });
 
-test("EX-08: en el teléfono, lo que explica al título va antes que los botones", async ({
+test("RF-TAL-66, EX-08: el título y su bajada van juntos, y la acción, a la derecha de los dos y centrada; en el teléfono, debajo", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
   await abrir(page, TITULO, "Completo");
-  const y = async (l: ReturnType<typeof page.getByRole>) => (await l.boundingBox())?.y ?? 0;
-  const titulo = await y(page.getByRole("heading", { level: 1 }));
-  const bajada = await y(page.locator("#storybook-root p").first());
-  const accion = await y(page.getByRole("button", { name: "Invitar a alguien" }));
-  expect(bajada).toBeGreaterThan(titulo);
-  expect(accion).toBeGreaterThan(bajada);
+  const titulo = page.getByRole("heading", { level: 1 });
+  const bajada = page.getByText("Lo que publicó su negocio", { exact: false });
+  const accion = page.getByRole("button", { name: "Invitar a alguien" });
+  const cajas = async () => {
+    const [t, b, a] = [
+      await titulo.boundingBox(),
+      await bajada.boundingBox(),
+      await accion.boundingBox(),
+    ];
+    if (!t || !b || !a) throw new Error("algo del encabezado no se pinta");
+    return { t, b, a };
+  };
+  const letra = (e: Element) => Number.parseFloat(getComputedStyle(e).fontSize);
+  const enTelefono = await cajas();
+  expect(await titulo.evaluate(letra)).toBe(24);
+  expect(enTelefono.b.y - (enTelefono.t.y + enTelefono.t.height)).toBeLessThanOrEqual(4);
+  expect(enTelefono.a.y).toBeGreaterThanOrEqual(enTelefono.b.y + enTelefono.b.height);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { t, b, a } = await cajas();
+  expect(await titulo.evaluate(letra)).toBe(30);
+  expect(b.y - (t.y + t.height)).toBeLessThanOrEqual(4);
+  expect(a.x).toBeGreaterThan(b.x + b.width - 1);
+  const centroDeLosDos = (t.y + b.y + b.height) / 2;
+  expect(Math.abs(a.y + a.height / 2 - centroDeLosDos)).toBeLessThanOrEqual(1);
 });
 
 test("EX-22: la portada de una persona se titula como su página, y su nombre es lo que más se ve", async ({
