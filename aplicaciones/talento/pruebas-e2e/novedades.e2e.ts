@@ -1,6 +1,6 @@
 // RF-TAL-63 (R56, T11): la campana de quien busca trabajo y su página, sobre el servidor de verdad. Lo que pide
 // muchas postulaciones (varias filas, dos páginas) o una falla se pone sobre la respuesta: el servidor ya lo prueba.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/novedades";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   api,
@@ -133,24 +133,6 @@ test("RF-TAL-63, EX-20, EX-04: si el número no llega, la página se ve igual y 
   await page.unroute("**/api/talento/mis-novedades");
   await otraVez.click();
   await expect(lista(page, "lo_que_cambio").getByRole("listitem")).toHaveCount(1);
-  await page.context().close();
-});
-
-test("RF-TAL-59: la dueña, del lado de su negocio, no tiene la campana de quien busca trabajo ni se pide su número", async ({
-  browser,
-}) => {
-  const page = await otraPagina(browser);
-  const pedidos: string[] = [];
-  page.on("request", (r) => {
-    if (r.url().includes("mis-novedades")) pedidos.push(r.url());
-  });
-  await entrarComo(page, e.duena);
-  await page.goto("/avisos");
-  await expect(
-    page.getByRole("heading", { level: 1, name: texto("talento.avisos.titulo") }),
-  ).toBeVisible();
-  await expect(campana(page, /^Novedades/)).toHaveCount(0);
-  expect(pedidos).toEqual([]);
   await page.context().close();
 });
 

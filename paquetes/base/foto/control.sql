@@ -1341,6 +1341,7 @@ create table control.revision_del_equipo (
 -- regla revision_del_equipo_resuelto_por_fkey: FOREIGN KEY (resuelto_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'aprobada'::text, 'rechazada'::text, 'cerrada_por_el_negocio'::text, 'desestimada'::text, 'retirada_por_el_equipo'::text, 'revisada'::text])))
 -- regla revision_del_equipo_version_retirada: CHECK (((situacion = 'retirada_por_el_equipo'::text) = (numero_de_version_retirada IS NOT NULL)))
+CREATE INDEX revision_del_equipo_aprobadas ON control.revision_del_equipo USING btree (negocio_id, resuelto_en DESC) WHERE ((situacion = 'aprobada'::text) AND (estado = 'activo'::text));
 CREATE INDEX revision_del_equipo_aviso ON control.revision_del_equipo USING btree (negocio_id, aviso_id);
 CREATE UNIQUE INDEX revision_del_equipo_cancelaciones_pendiente ON control.revision_del_equipo USING btree (negocio_id) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion = 'pendiente'::text) AND (estado = 'activo'::text));
 CREATE INDEX revision_del_equipo_cancelaciones_resueltas ON control.revision_del_equipo USING btree (negocio_id, resuelto_en) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion <> 'pendiente'::text));

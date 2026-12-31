@@ -1002,6 +1002,7 @@ create table empleo.postulacion_evento (
 -- regla postulacion_evento_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
 -- regla postulacion_evento_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text, 'aviso'::text])))
 CREATE INDEX postulacion_evento_cuenta ON empleo.postulacion_evento USING btree (cuenta_id);
+CREATE INDEX postulacion_evento_de_la_persona_al_negocio ON empleo.postulacion_evento USING btree (negocio_id, ocurrido_en DESC) WHERE ((quien = 'persona'::text) AND (hacia = ANY (ARRAY['entrevista_aceptada'::text, 'entrevista_cancelada'::text])) AND (estado = 'activo'::text));
 CREATE INDEX postulacion_evento_entrevista ON empleo.postulacion_evento USING btree (entrevista_id) WHERE (entrevista_id IS NOT NULL);
 CREATE INDEX postulacion_evento_motivo ON empleo.postulacion_evento USING btree (motivo_codigo) WHERE (motivo_codigo IS NOT NULL);
 CREATE UNIQUE INDEX postulacion_evento_pkey ON empleo.postulacion_evento USING btree (id);
@@ -3112,10 +3113,12 @@ AS $function$
               -- Va aparte, aunque la_ve_el_negocio ya mire el estado: usa el índice postulacion_me_interesa y
               -- se salta lo ya terminado antes de revisar si el negocio lo ve.
               and p.situacion = 'me_interesa' and p.estado = 'activo'
-              and (select m.quien from empleo.mensaje m
-                   where m.postulacion_id = p.id and m.estado = 'activo'
-                   order by m.escrito_en desc, m.id desc limit 1) = 'persona'
-              and empleo.la_ve_el_negocio(p_negocio, p)),
+              -- «case» fija el orden: si el negocio todavía la ve se pregunta solo donde el último mensaje es de la
+              -- persona. Suelto, el planificador lo preguntaba primero por todas: 0.2 segundos con 10,000.
+              and case when (select m.quien from empleo.mensaje m
+                             where m.postulacion_id = p.id and m.estado = 'activo'
+                             order by m.escrito_en desc, m.id desc limit 1) = 'persona'
+                       then empleo.la_ve_el_negocio(p_negocio, p) else false end),
            e.postularon, e.primera_vence_en
     from pg_catalog.unnest(p_avisos) v (id)
     -- Si una enviada de este aviso todavía se lee enviada depende del aviso, no de la persona: se pregunta una vez
@@ -6064,6 +6067,99 @@ end
 $function$
 ;
 
+-- Lo que cambió en el negocio abierto, para la cuenta que mira (RF-TAL-63), en los días de talento.dias_de_novedades, lo más nuevo primero. A quien revisa postulantes en el local del aviso: entrevista_aceptada o entrevista_cancelada, el último paso de la última entrevista de cada postulación en Me interesa, si lo dio la persona, con la primera palabra de su nombre según RF-TAL-10 (empleo.primer_nombre_a_la_vista); solo de postulaciones que el negocio todavía ve (empleo.la_ve_el_negocio). A quien publica en ese local: aviso_aprobado, si el aviso hoy se ve y el negocio no lo volvió a publicar después. A quien administra el negocio: ficha_aprobada o, mientras su motivo se lee en Mi negocio, ficha_no_aprobada, y si cambiaba el nombre o la frase, nunca su texto. Solo de los locales activos. id es la entrevista, el aviso o el cambio de la ficha. Por páginas, desde la fecha, el id y el tipo de la última fila; sin_leer compara con p_visto, que la página siguiente devuelve como vino en visto_hasta, o con lo que esa cuenta vio en ese negocio. Hasta 50. Sin negocio abierto, CV042. No abre, no anota y no gasta lecturas.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.noticias_del_negocio(p_desde timestamp with time zone, p_desde_id uuid, p_desde_tipo text, p_visto timestamp with time zone, p_limite integer)
+ RETURNS TABLE(tipo text, id uuid, aviso_id uuid, postulacion_id uuid, establecimiento_id uuid, puesto text, primer_nombre text, cambia_nombre boolean, cambia_frase boolean, ocurrido_en timestamp with time zone, sin_leer boolean, visto_hasta timestamp with time zone)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_desde timestamptz := pg_catalog.now()
+    - pg_catalog.make_interval(days => empleo.politica_de_hoy(null, 'talento.dias_de_novedades'));
+  v_revisa uuid[];
+  v_publica uuid[];
+  v_administra boolean;
+  v_visto timestamptz;
+begin
+  perform empleo.revisar_contexto();
+  -- Los locales activos, los mismos de Mis avisos: cada fila lleva a una página que solo abre los de esos.
+  v_revisa := array(
+    select l.id from nucleo.establecimiento l
+    where l.tenant_id = v_tenant and l.estado = 'activo' and identidad.tiene_permiso('talento.revisar_postulantes', l.id));
+  v_publica := array(
+    select l.id from nucleo.establecimiento l
+    where l.tenant_id = v_tenant and l.estado = 'activo' and identidad.tiene_permiso('talento.publicar_avisos', l.id));
+  v_administra := identidad.administra_el_negocio();
+  -- Lo visto es de la persona: se lee antes de abrir la puerta del negocio.
+  v_visto := coalesce(p_visto,
+    (select n.visto_hasta from empleo.novedades_vistas n where n.cuenta_id = v_cuenta and n.negocio_id = v_tenant),
+    '-infinity');
+  perform nucleo.abrir_puerta('empleo.noticias_del_negocio');
+  return query
+    with noticias as (
+      -- El último paso de cada entrevista, si lo dio la persona. Realizada también: solo dice que su hora pasó.
+      select v.hacia as tipo, e.id, a.id as aviso_id, v.postulacion_id, a.establecimiento_id, a.puesto,
+             null::boolean as cambia_nombre, null::boolean as cambia_frase, v.ocurrido_en
+      from empleo.postulacion_evento v
+      join empleo.entrevista e on e.id = v.entrevista_id and e.negocio_id = v_tenant and e.estado = 'activo'
+      -- Con otra respuesta después, la entrevista ya no dice nada.
+      join empleo.postulacion p on p.id = v.postulacion_id and p.negocio_id = v_tenant and p.situacion = 'me_interesa'
+      join empleo.aviso a on a.tenant_id = v_tenant and a.id = p.aviso_publicado_id and a.estado = 'activo'
+                         and a.establecimiento_id = any (v_revisa)
+      where v.negocio_id = v_tenant and v.quien = 'persona' and v.estado = 'activo'
+        and v.hacia in ('entrevista_aceptada', 'entrevista_cancelada') and v.ocurrido_en > v_desde
+        and case v.hacia when 'entrevista_aceptada' then e.situacion in ('aceptada', 'realizada')
+                         else e.situacion = 'cancelada' and e.lado_que_cancelo = 'persona' end
+      union all
+      -- El aviso que el equipo aprobó, si hoy se ve: pausado por el RUC, manda «Por resolver». Si el negocio lo volvió a
+      -- publicar después, ya no es lo que el equipo leyó. La última vez, si fueron varias.
+      select 'aviso_aprobado', a.id, a.id, null, a.establecimiento_id, a.puesto, null, null,
+             pg_catalog.max(r.resuelto_en)
+      from control.revision_del_equipo r
+      join empleo.aviso a on a.tenant_id = v_tenant and a.id = r.aviso_id and a.estado = 'activo'
+                         and a.establecimiento_id = any (v_publica)
+                         and a.situacion = 'publicado' and a.vence_en > pg_catalog.now()
+                         and a.publicado_en <= r.resuelto_en
+      where r.negocio_id = v_tenant and r.situacion = 'aprobada' and r.estado = 'activo' and r.resuelto_en > v_desde
+      group by a.id, a.establecimiento_id, a.puesto
+      union all
+      -- Lo que el equipo decidió del nombre o la frase. Lo no aprobado, hasta que se guarda otra cosa, como en Mi
+      -- negocio (empleo.mi_ficha): después, su motivo ya no se lee.
+      select case c.situacion when 'aprobado' then 'ficha_aprobada' else 'ficha_no_aprobada' end, c.id,
+             null, null, null, null, c.nombre is not null, c.frase is not null, c.resuelto_en
+      from control.cambio_de_ficha c
+      where v_administra and c.negocio_id = v_tenant and c.estado = 'activo'
+        and c.situacion in ('aprobado', 'no_aprobado') and c.resuelto_en > v_desde
+        and (c.situacion = 'aprobado'
+             or (not exists (select 1 from control.cambio_de_ficha d
+                             where d.negocio_id = v_tenant and (d.creado_en, d.id) > (c.creado_en, c.id))
+                 and not exists (select 1 from empleo.ficha_del_negocio f
+                                 where f.tenant_id = v_tenant and f.estado = 'activo' and f.actualizado_en > c.resuelto_en)))
+    ), en_orden as materialized (
+      select n.* from noticias n
+      where p_desde is null or (n.ocurrido_en, n.id, n.tipo) < (p_desde, p_desde_id, p_desde_tipo)
+      order by n.ocurrido_en desc, n.id desc, n.tipo desc
+    )
+    -- Si el negocio todavía ve la postulación, y si esa entrevista es la última que le propuso (con otra después, ya no
+    -- dice nada), se pregunta al final y ya en orden: solo por las que se van a mostrar.
+    select n.tipo, n.id, n.aviso_id, n.postulacion_id, n.establecimiento_id, n.puesto,
+           (select empleo.primer_nombre_a_la_vista(p, v_cuenta) from empleo.postulacion p where p.id = n.postulacion_id),
+           n.cambia_nombre, n.cambia_frase, n.ocurrido_en, n.ocurrido_en > v_visto, v_visto
+    from en_orden n
+    where n.postulacion_id is null
+       or (n.id = (empleo.ultima_entrevista(n.postulacion_id)).id
+           and (select empleo.la_ve_el_negocio(v_tenant, p) from empleo.postulacion p where p.id = n.postulacion_id))
+    limit least(greatest(coalesce(p_limite, 20), 1), 50);
+  perform nucleo.cerrar_puerta();
+end
+$function$
+;
+
 -- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), la de los términos que aceptó (eliminados), lo que le escribió a Coddvisor, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id y lo anota sin la cuenta: el mismo pedido repetido la olvida igual si no guardó nada después y, si guardó algo, es CV051 y no toca nada; con otro op_id, la olvida otra vez. Cuando responde, siempre la olvidó. Haber mirado sus novedades después (RF-TAL-63) también cuenta como algo guardado.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
@@ -7128,6 +7224,23 @@ end
 $function$
 ;
 
+-- La primera palabra del nombre de quien postuló, para un negocio que ya abrió esa postulación (RF-TAL-10). Vacía si no la abrió o si es de la cuenta que mira. No mira si el negocio todavía la ve: eso lo pregunta quien la llama, con empleo.la_ve_el_negocio. La usan empleo.proxima_entrevista_del_negocio y empleo.noticias_del_negocio.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.primer_nombre_a_la_vista(p_postulacion empleo.postulacion, p_cuenta uuid)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Solo la primera palabra (también si la separa un espacio de los que se pegan de otro lado), y solo de lo que el
+    -- negocio ya abrió y no es de quien mira.
+    select case when p_postulacion.vista_primera_en is not null and p_postulacion.cuenta_id is distinct from p_cuenta
+                then (pg_catalog.regexp_match(p_postulacion.copia ->> 'nombre',
+                       '[^\s\u00a0\u2007\u202f\u200b\u2060\ufeff]+'))[1]
+           end
+  $function$
+;
+
 -- El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064, también si la persona bloqueó al negocio, RF-TAL-13; CV174 si el equipo retiró el aviso, RF-TAL-17) cuyo proceso sigue, aunque el aviso esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta). En un local olvidado no se propone (CV197); por llamada, sí. La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV170) y el equipo verificó la dirección de ese local tal como está hoy (CV171). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Guarda el local, que no cambia aunque el aviso pase a otro. Devuelve su id.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.proponer_entrevista(p_op_id uuid, p_postulacion uuid, p_fecha date, p_hora time without time zone, p_modalidad text)
@@ -7264,11 +7377,7 @@ begin
   return query
     with proximas as materialized (
       select e.inicia_en, e.id, l.zona_horaria,
-             -- Solo la primera palabra (también si la separa un espacio de los que se pegan de otro lado), y solo de lo que el negocio ya abrió y no es de quien mira (RF-TAL-10).
-             case when p.vista_primera_en is not null and p.cuenta_id is distinct from v_cuenta
-                  then (pg_catalog.regexp_match(p.copia ->> 'nombre',
-                         '[^\s\u00a0\u2007\u202f\u200b\u2060\ufeff]+'))[1]
-             end as primer_nombre
+             empleo.primer_nombre_a_la_vista(p, v_cuenta) as primer_nombre
       from empleo.entrevista e
       -- El permiso va por el local de hoy del aviso, como en las listas; el huso, por el local de la entrevista.
       join empleo.postulacion p on p.id = e.postulacion_id

@@ -667,6 +667,21 @@ export const PERSONAS = {
   proximaNovedades: { correo: "proxima-novedades@example.com", nombre: "Persona de Prueba" },
   noSigueNovedades: { correo: "no-sigue-novedades@example.com", nombre: "Persona de Prueba" },
   retiradaNovedades: { correo: "retirada-novedades@example.com", nombre: "Persona de Prueba" },
+  // R56, T18: la campana y Novedades de un negocio (novedades-del-negocio.e2e.ts).
+  duenaSusNovedades: { correo: "duena-sus-novedades@example.com", nombre: "Dueña de Prueba" },
+  equipoSusNovedades: { correo: "equipo-sus-novedades@example.com", nombre: "Equipo de Prueba" },
+  encargadoSusNovedades: {
+    correo: "encargado-sus-novedades@example.com",
+    nombre: "Encargado de Prueba",
+  },
+  enviadaSusNovedades: { correo: "enviada-sus-novedades@example.com", nombre: "Bruno de Prueba" },
+  interesaSusNovedades: { correo: "interesa-sus-novedades@example.com", nombre: "Ana de Prueba" },
+  proximaSusNovedades: { correo: "proxima-sus-novedades@example.com", nombre: "Luis de Prueba" },
+  noSigueSusNovedades: { correo: "no-sigue-sus-novedades@example.com", nombre: "Eva de Prueba" },
+  retiradaSusNovedades: {
+    correo: "retirada-sus-novedades@example.com",
+    nombre: "Raúl de Prueba",
+  },
   duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
   duenaConAvisoALaVista: {
     correo: "duena-con-aviso-a-la-vista@example.com",

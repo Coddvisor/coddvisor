@@ -175,7 +175,7 @@ function Disposicion() {
   const camino = useMatches({ select: (m) => m.at(-1)?.pathname ?? null });
   const menu = menuDeLaRuta(datos, marco?.quien ?? null, pasoABuscarTrabajo(huella));
   // El número llega después: la página no lo espera (RF-TAL-63).
-  const cuantas = useNumeroDeNovedades(menu.campana && !cambiando ? huella : null);
+  const cuantas = useNumeroDeNovedades(cambiando ? null : huella, menu.campana);
   // Abrir una página que es de un solo lado lo deja puesto para las que valen para los dos (RF-TAL-59). Solo al
   // abrirla: si con ella abierta entró otra cuenta en otra pestaña, esa no eligió nada.
   const pone = marco ? ladoQuePone(datos, marco.quien) : null;

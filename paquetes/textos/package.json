@@ -9,6 +9,7 @@
     "./cv": "./cv.ts",
     "./movil": "./movil.ts",
     "./negocio": "./negocio.ts",
+    "./novedades": "./novedades.ts",
     "./perfil": "./perfil.ts",
     "./pruebas": "./pruebas.ts",
     "./publicar": "./publicar.ts",

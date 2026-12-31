@@ -70,6 +70,8 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
     "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.proxima_entrevista_del_negocio":
     "entrega el primer nombre de lo que el negocio ya abrió (PRIMER_NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
+  "empleo.noticias_del_negocio":
+    "entrega el primer nombre de lo que el negocio ya abrió (PRIMER_NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
   "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
   "empleo.postular": "la escribe y devuelve solo el id",
@@ -88,6 +90,7 @@ const NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set([
 /** El Inicio del negocio (RF-TAL-58, R51): con las mismas condiciones, y solo la primera palabra del nombre. */
 const PRIMER_NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set([
   "empleo.proxima_entrevista_del_negocio",
+  "empleo.noticias_del_negocio",
 ]);
 
 /**
@@ -106,7 +109,7 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
          from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
         where has_function_privilege('coddvisor_app', p.oid, 'EXECUTE')
           and n.nspname not in ('pg_catalog', 'information_schema')
-          and (p.prosrc ~ '\\mcopia\\M' or p.prosrc ~ '\\mcelular_enviado\\M')
+          and (p.prosrc ~ '\\mcopia\\M' or p.prosrc ~ 'primer_nombre_a_la_vista' or p.prosrc ~ '\\mcelular_enviado\\M')
         order by 1`,
     );
     assert.sameMembers(

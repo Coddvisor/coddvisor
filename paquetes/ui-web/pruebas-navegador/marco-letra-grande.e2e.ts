@@ -8,7 +8,7 @@ import { abrir } from "./historias.ts";
 
 const TITULO = "Marco/Marco";
 
-for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
+for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio", "ConCampana"]) {
   test(`RF-TAL-19: con la letra al 150 %, la cabecera y el menú de abajo caben (${historia})`, async ({
     page,
   }) => {
@@ -62,10 +62,12 @@ for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
 test("RF-TAL-19: con la letra normal, la cabecera del teléfono sigue en una fila, también a 320 px", async ({
   page,
 }) => {
-  // 300: un margen para letras que miden algo más en otros equipos.
+  // 300: un margen para letras que miden algo más en otros equipos. Con la campana y «Publicar» a la vez, el margen
+  // es menor: por debajo de 320 pasan a otra línea, sin salirse.
   for (const width of [300, 320, 360]) {
     await page.setViewportSize({ width, height: 700 });
-    for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
+    for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio", "ConCampana"]) {
+      if (historia === "ConCampana" && width < 320) continue;
       await abrir(page, TITULO, historia);
       const altos = await page.evaluate(() =>
         [...(document.querySelector("header a")?.parentElement?.children ?? [])]

@@ -334,8 +334,7 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
           .filter((r) => r.id !== "__root__" && declarado(r))
           .map((r) => [r.fullPath, menuDeLaRuta(declarado(r) as DatosDeLaRuta, duena, paso).lado]),
       );
-    // Novedades vale para los dos cuando el negocio tenga la suya (R56, solicitud 2).
-    const soloDePersona = ["/perfil", "/mis-postulaciones", "/mis-postulaciones/$id", "/novedades"];
+    const soloDePersona = ["/perfil", "/mis-postulaciones", "/mis-postulaciones/$id"];
     const sinElegir = deLaDuena(false);
     expect(
       Object.keys(sinElegir)
@@ -344,7 +343,14 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     ).toEqual([...soloDePersona].sort());
     // Con el otro lado elegido, solo las páginas del negocio vuelven al suyo.
     const elegido = deLaDuena(true);
-    for (const camino of ["/", "/aviso/$direccion", "/para-negocios", "/cuenta", "/corregir-ruc"])
+    for (const camino of [
+      "/",
+      "/aviso/$direccion",
+      "/para-negocios",
+      "/cuenta",
+      "/corregir-ruc",
+      "/novedades",
+    ])
       expect(elegido[camino], camino).toBe("persona");
     for (const camino of ["/avisos", "/avisos/nuevo", "/negocio", "/negocio/equipo"])
       expect(elegido[camino], camino).toBe("negocio");
@@ -479,16 +485,16 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
       expect(menuDeLaRuta(ruta("persona", "avisos"), quien).porLlegar).toBe(0);
   });
 
-  it("RF-TAL-63: la campana es de quien busca trabajo: ni la visita, ni mientras no se sabe quién mira, ni las páginas del equipo ni las del negocio", () => {
+  it("RF-TAL-63: la campana es la del lado donde está quien mira; no la tienen la visita, ni quien todavía no se sabe quién es, ni las páginas del equipo", () => {
     const portada = { ...ruta("persona", "avisos"), valeParaLosDos: true } as const;
-    expect(menuDeLaRuta(portada, persona).campana).toBe(true);
-    expect(menuDeLaRuta(ruta("ninguno", null), persona).campana).toBe(true);
+    expect(menuDeLaRuta(portada, persona).campana).toBe("persona");
+    expect(menuDeLaRuta(ruta("ninguno", null), persona).campana).toBe("persona");
     // Una dueña que pasó a buscar trabajo está de ese lado.
-    expect(menuDeLaRuta(portada, duena, true).campana).toBe(true);
-    expect(menuDeLaRuta(portada, duena).campana).toBe(false);
-    expect(menuDeLaRuta(ruta("negocio", "mis_avisos"), duena).campana).toBe(false);
-    expect(menuDeLaRuta(ruta("equipo", "revision"), revisora).campana).toBe(false);
-    for (const quien of [VISITA, null]) expect(menuDeLaRuta(portada, quien).campana).toBe(false);
+    expect(menuDeLaRuta(portada, duena, true).campana).toBe("persona");
+    expect(menuDeLaRuta(portada, duena).campana).toBe("negocio");
+    expect(menuDeLaRuta(ruta("negocio", "mis_avisos"), duena, true).campana).toBe("negocio");
+    expect(menuDeLaRuta(ruta("equipo", "revision"), revisora).campana).toBeNull();
+    for (const quien of [VISITA, null]) expect(menuDeLaRuta(portada, quien).campana).toBeNull();
   });
 
   it("RF-TAL-19, EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {

@@ -4,10 +4,10 @@
 import type { CuentaDeNovedades } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { useEffect, useState } from "react";
-import { alVolverALaPestana, cuentaDe } from "./al-volver.ts";
+import { alVolverALaPestana } from "./al-volver.ts";
 import { alCambiarLasNovedades, pedir, type Respuesta } from "./cliente.ts";
+import { deQuien, type LadoConNovedades, rutaDeLaCuenta } from "./mis-novedades.ts";
 
-const RUTA = "/api/talento/mis-novedades/cuenta";
 /** Hasta dónde dice la cifra: desde el siguiente, «9+». El servidor cuenta hasta 10. */
 const LO_MAS_QUE_DICE = 9;
 
@@ -41,9 +41,9 @@ export interface DelNumero {
   readonly alCambiar: (hacer: () => Promise<void>) => () => void;
 }
 
-/** Dice de qué cuenta es: si en otra pestaña entró otra, el servidor no entrega el número de ella. */
-const deLaWeb = (cuenta: string): DelNumero => ({
-  leer: () => pedir<CuentaDeNovedades>(RUTA, { sinCache: true, deLaCuenta: cuenta }),
+const deLaWeb = (huella: string, lado: LadoConNovedades): DelNumero => ({
+  leer: () =>
+    pedir<CuentaDeNovedades>(rutaDeLaCuenta(lado), { sinCache: true, ...deQuien(lado, huella) }),
   alVolver: (hacer) => alVolverALaPestana(hacer),
   alCambiar: alCambiarLasNovedades,
 });
@@ -69,17 +69,27 @@ export function seguirElNumero(
   };
 }
 
-/** El número de quien mira, o null si no se sabe todavía. Con `de` en null no hay campana y no se pide nada. */
-export function useNumeroDeNovedades(de: string | null): number | null {
+/**
+ * El número de quien mira en ese lado, o null si no se sabe todavía. Con la huella o el lado en null no hay campana y no
+ * se pide nada. El de un lado nunca se muestra en el otro (RF-TAL-59).
+ */
+export function useNumeroDeNovedades(
+  huella: string | null,
+  lado: LadoConNovedades | null,
+): number | null {
   const [leido, setLeido] = useState<{ readonly de: string; readonly cuantas: number } | null>(
     null,
   );
+  const de = huella === null || lado === null ? null : `${lado} ${huella}`;
   useEffect(
     () =>
-      de === null
+      huella === null || lado === null
         ? undefined
-        : seguirElNumero((cuantas) => setLeido({ de, cuantas }), deLaWeb(cuentaDe(de))),
-    [de],
+        : seguirElNumero(
+            (cuantas) => setLeido({ de: `${lado} ${huella}`, cuantas }),
+            deLaWeb(huella, lado),
+          ),
+    [huella, lado],
   );
   return leido !== null && leido.de === de ? leido.cuantas : null;
 }

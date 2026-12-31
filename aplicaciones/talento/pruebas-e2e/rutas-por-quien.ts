@@ -60,7 +60,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/corregir-ruc": { quien: ["duena"], llevaA: "/negocio" },
   "/perfil": { quien: ["persona"] },
   "/mis-postulaciones": { quien: ["persona"] },
-  "/novedades": { quien: ["persona"] },
+  "/novedades": { quien: ["persona", "duena"] },
   "/mis-postulaciones/$id": { quien: ["persona"] },
   "/avisos": { quien: ["duena"] },
   "/avisos/nuevo": { quien: ["duena"] },

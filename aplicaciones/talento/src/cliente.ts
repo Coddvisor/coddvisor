@@ -16,7 +16,7 @@ import {
 } from "@coddvisor/identidad/contratos/pestana";
 import type { Regreso } from "./regreso.ts";
 
-export type { Respuesta } from "@coddvisor/cliente-web";
+export type { OpcionesDelPedido, Respuesta } from "@coddvisor/cliente-web";
 
 /** Sin red el pedido ni salió: se dice así, no «algo falló de nuestro lado». */
 export const SIN_RED = "identidad.errores.sin_red";
@@ -71,8 +71,10 @@ const cliente = crearClienteWeb({
 
 export const { olvidarOperacion, olvidarOperaciones, quedoSinSaberse } = cliente;
 
-/** Lo que, al guardarse, puede cambiar las novedades de quien busca trabajo (RF-TAL-63). */
-const CAMBIA_SUS_NOVEDADES = /^\/api\/talento\/(mis-postulaciones|entrevistas|mis-novedades)\//;
+/** Lo que, al guardarse, puede cambiar las novedades (RF-TAL-63): las de quien busca trabajo, o las de su negocio. */
+const cambiaLasNovedades = (ruta: string): boolean =>
+  /^\/api\/talento\/(mis-postulaciones|entrevistas|mis-novedades)\//.test(ruta) ||
+  esDeUnNegocio(ruta);
 const alCambiar = new Set<() => unknown>();
 
 /** Corre `hacer` cada vez que se guarda algo que puede cambiarlas. Devuelve cómo dejar de escuchar. */
@@ -81,7 +83,7 @@ export function alCambiarLasNovedades(hacer: () => unknown): () => void {
   return () => void alCambiar.delete(hacer);
 }
 function avisarSiCambian(ruta: string, r: Respuesta<unknown>): void {
-  if (r.ok && CAMBIA_SUS_NOVEDADES.test(ruta)) for (const hacer of alCambiar) hacer();
+  if (r.ok && cambiaLasNovedades(ruta)) for (const hacer of alCambiar) hacer();
 }
 
 export const pedir: ClienteWeb["pedir"] = async (ruta, opciones) => {

@@ -38,28 +38,31 @@ espera la base de Inicio (solicitud #814, de R51).
   Hecho cuando: cada fila lleva a su postulación y cada caso se ve en el navegador. (hecha por FA, 2026-12-30)
 - [x] T10 La maqueta dice lo que esta ronda decidió. Cumple: EX-31. Hecho cuando: las dos
   maquetas muestran las filas y las fechas de esta ronda, y sus pruebas pasan. (hecha por FA, 2026-12-30)
-- [ ] T11 El recorrido de Carlos, el peso y las capturas junto a la maqueta, a 375 y a
+- [x] T11 El recorrido de Carlos, el peso y las capturas junto a la maqueta, a 375 y a
   1440 px, en claro y en oscuro. Necesita: T8, T9, T10. Cumple: RF-TAL-63, EX-18. Hecho
-  cuando: `novedades.e2e.ts` pasa, la web no supera su techo y FA dio su visto bueno.
-- [ ] T12 Las revisiones de S1 y «Lo que se decidió en R56» en `empleo.md`. Necesita: T2,
+  cuando: `novedades.e2e.ts` pasa, la web no supera su techo y FA dio su visto bueno. (hecha
+  por FA, 2026-12-30)
+- [x] T12 Las revisiones de S1 y «Lo que se decidió en R56» en `empleo.md`. Necesita: T2,
   T6, T11. Cumple: RF-TAL-63, RF-TAL-16. Hecho cuando: cada hallazgo está corregido o
-  anotado con su motivo, y `pnpm verificar` pasa.
+  anotado con su motivo, y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: el negocio
 
-- [ ] T13 «Por resolver» en un solo lugar, que usa Inicio. Cumple: RF-TAL-58, RF-TAL-39.
-  Hecho cuando: las pruebas de Inicio pasan sin cambiarlas.
-- [ ] T14 `noticias_del_negocio` y sus dos índices. Necesita: T4. Cumple: RF-TAL-63,
+- [x] T13 «Por resolver» en un solo lugar, que usa Inicio. Cumple: RF-TAL-58, RF-TAL-39.
+  Hecho cuando: las pruebas de Inicio pasan sin cambiarlas. (hecha por FA, 2026-12-30)
+- [x] T14 `noticias_del_negocio` y sus dos índices. Necesita: T4. Cumple: RF-TAL-63,
   RF-TAL-10, RF-TAL-18. Hecho cuando: `noticias-del-negocio.test.ts` pasa por local y por
   papel, con el nombre, el retiro, el bloqueo, el olvido, el aviso aprobado y la ficha.
-- [ ] T15 Las tres rutas del negocio. Necesita: T1, T13, T14. Cumple: RF-TAL-63,
+  (hecha por FA, 2026-12-30)
+- [x] T15 Las tres rutas del negocio. Necesita: T1, T13, T14. Cumple: RF-TAL-63,
   RF-TAL-18, RF-TAL-58, RF-TAL-59. Hecho cuando: Por hacer da las mismas filas que Inicio,
   una cuenta con dos lados no recibe lo del otro, y no se gastan lecturas.
-- [ ] T16 La medida con 300 avisos y 20,000 postulaciones. Necesita: T15. Cumple:
-  RF-TAL-63. Hecho cuando: el número no pasa de 100 ms.
-- [ ] T17 La campana y la página del lado del negocio, con sus textos. Necesita: T8, T9,
+  (hecha por FA, 2026-12-30)
+- [x] T16 La medida con 300 avisos y 20,000 postulaciones. Necesita: T15. Cumple:
+  RF-TAL-63. Hecho cuando: el número no pasa de 100 ms. (hecha por FA, 2026-12-30)
+- [x] T17 La campana y la página del lado del negocio, con sus textos. Necesita: T8, T9,
   T15. Cumple: RF-TAL-63, RF-TAL-59, EX-15. Hecho cuando: cada fila lleva a donde se
-  resuelve, y pasar de un lado al otro cambia la campana.
+  resuelve, y pasar de un lado al otro cambia la campana. (hecha por FA, 2026-12-30)
 - [ ] T18 El recorrido de Rosa y del encargado, y las capturas junto a la maqueta, a 375 y
   a 1440 px. Necesita: T17. Cumple: RF-TAL-63, RF-TAL-18, EX-18. Hecho cuando: pasa en el
   navegador y FA dio su visto bueno.

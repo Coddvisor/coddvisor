@@ -185,6 +185,7 @@ const LISTAS: Readonly<Record<string, string>> = {
 const CUENTAN: Readonly<Record<string, string>> = {
   lo_que_espera_al_negocio: "Mis avisos (R30, RF-TAL-39): lo-que-espera-al-negocio.test.ts",
   pendientes_del_negocio: "Inicio (R51, RF-TAL-58): pendientes-del-negocio.test.ts",
+  noticias_del_negocio: "Novedades (R56, RF-TAL-63): noticias-del-negocio.test.ts",
   proxima_entrevista_del_negocio: "Inicio (R51, RF-TAL-58): proxima-entrevista.test.ts",
 };
 

@@ -1,7 +1,8 @@
 // Novedades y el número de la campana (RF-TAL-63, R56): lo que la persona tiene por hacer y lo que cambió en sus
 // postulaciones. Cada fila lleva a una postulación. Nunca el texto de un mensaje, el motivo ni nada de un negocio
-// donde trabaje: eso es del otro lado (RF-TAL-59).
+// donde trabaje: eso es del otro lado (RF-TAL-59), y va en su propio contrato, abajo.
 import { z } from "@hono/zod-openapi";
+import { PorResolver } from "./inicio.ts";
 
 /** Cuántas filas trae cada lista por vez. */
 export const NOVEDADES_POR_VEZ = 20;
@@ -73,17 +74,20 @@ export const MisNovedades = z
   .openapi("MisNovedades");
 export type MisNovedades = z.infer<typeof MisNovedades>;
 
-/** El cursor: hasta qué novedad había visto al abrir, y la fecha, la postulación y el tipo de la última fila. */
-const CURSOR = new RegExp(
-  `^(-infinity|${FECHA_EXACTA.source.slice(1, -1)})\\|${FECHA_EXACTA.source.slice(1, -1)}\\|[0-9a-f-]{36}\\|(${TIPOS_DE_NOTICIA_DE_LA_PERSONA.join("|")})$`,
-);
-export const PaginaDeNovedades = z.object({
-  cursor: z
-    .string()
-    .regex(CURSOR)
-    .refine((c) => c.split("|", 2).every((f) => f === "-infinity" || existe(f)))
-    .optional(),
-});
+/** El cursor: hasta qué novedad había visto al abrir, y la fecha, el id y el tipo de la última fila. */
+const paginaDe = (tipos: readonly string[]) =>
+  z.object({
+    cursor: z
+      .string()
+      .regex(
+        new RegExp(
+          `^(-infinity|${FECHA_EXACTA.source.slice(1, -1)})\\|${FECHA_EXACTA.source.slice(1, -1)}\\|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\|(${tipos.join("|")})$`,
+        ),
+      )
+      .refine((c) => c.split("|", 2).every((f) => f === "-infinity" || existe(f)))
+      .optional(),
+  });
+export const PaginaDeNovedades = paginaDe(TIPOS_DE_NOTICIA_DE_LA_PERSONA);
 
 export const CuentaDeNovedades = z
   .object({ cuantas: z.number().int().min(0).max(TOPE_DE_LA_CAMPANA) })
@@ -93,3 +97,67 @@ export type CuentaDeNovedades = z.infer<typeof CuentaDeNovedades>;
 /** Hasta qué novedad vio: la fecha de la más nueva que se le mostró, tal como llegó. */
 export const NovedadesVistas = z.object({ hasta: FechaExacta }).openapi("NovedadesVistas");
 export type NovedadesVistas = z.infer<typeof NovedadesVistas>;
+
+export const TIPOS_DE_ENTREVISTA = ["entrevista_aceptada", "entrevista_cancelada"] as const;
+export const TIPOS_DE_LA_FICHA = ["ficha_aprobada", "ficha_no_aprobada"] as const;
+
+const DeTodaNoticia = {
+  /** La entrevista, el aviso o el cambio de la ficha: con el tipo, no se repite. */
+  id: z.uuid(),
+  ocurridoEn: FechaExacta,
+  sinLeer: z.boolean(),
+};
+const DelAviso = {
+  avisoId: z.uuid(),
+  puesto: z.string(),
+  /** El local del aviso: la pantalla lo nombra si el negocio tiene varios. */
+  establecimientoId: z.uuid(),
+};
+
+/** Algo que cambió en el negocio. De quien postuló, a lo más su primer nombre (RF-TAL-10). */
+export const NoticiaDelNegocio = z
+  .discriminatedUnion("tipo", [
+    /** El último paso de una entrevista, si lo dio la persona. Solo a quien revisa en ese local. */
+    z.object({
+      tipo: z.enum(TIPOS_DE_ENTREVISTA),
+      ...DeTodaNoticia,
+      ...DelAviso,
+      postulacionId: z.uuid(),
+      /** null si el negocio no abrió esa postulación, o es de quien mira. */
+      primerNombre: z.string().nullable(),
+    }),
+    /** El equipo lo aprobó y hoy se ve. Solo a quien publica en ese local. */
+    z.object({ tipo: z.literal("aviso_aprobado"), ...DeTodaNoticia, ...DelAviso }),
+    /** Lo que decidió el equipo de la ficha (RF-TAL-54). Solo a quien administra el negocio; nunca el texto. */
+    z.object({
+      tipo: z.enum(TIPOS_DE_LA_FICHA),
+      ...DeTodaNoticia,
+      /** Uno de los dos, o los dos. */
+      cambiaNombre: z.boolean(),
+      cambiaFrase: z.boolean(),
+    }),
+  ])
+  .openapi("NoticiaDelNegocio");
+export type NoticiaDelNegocio = z.infer<typeof NoticiaDelNegocio>;
+
+export const NovedadesDelNegocio = z
+  .object({
+    dias: z.number().int().min(2),
+    /** Lo mismo que «Por resolver» de Inicio, en su orden (RF-TAL-58). */
+    porHacer: z.object({
+      filas: z.array(PorResolver).max(NOVEDADES_POR_VEZ),
+      total: z.number().int().min(0),
+    }),
+    loQueCambio: z.object({
+      filas: z.array(NoticiaDelNegocio),
+      siguiente: z.string().nullable(),
+    }),
+  })
+  .openapi("NovedadesDelNegocio");
+export type NovedadesDelNegocio = z.infer<typeof NovedadesDelNegocio>;
+
+export const PaginaDeNovedadesDelNegocio = paginaDe([
+  ...TIPOS_DE_ENTREVISTA,
+  "aviso_aprobado",
+  ...TIPOS_DE_LA_FICHA,
+]);

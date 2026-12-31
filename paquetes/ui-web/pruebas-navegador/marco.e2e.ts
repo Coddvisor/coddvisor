@@ -345,6 +345,26 @@ test("RF-TAL-63, EX-18, EX-26: la campana dice su nombre entero, mide 48, y en N
         donde,
       ).toBeLessThanOrEqual(ancho.width);
       await sinFaltasDeAxe(page, donde);
+      const accion = await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Publicar", exact: true })
+        .boundingBox();
+      expect(accion?.width, `la acción, ${donde}`).toBeGreaterThanOrEqual(48);
+      // Con la campana y la acción, el nombre sigue en una línea en los teléfonos de hoy (360 px o más).
+      if (ancho.width >= 360 && ancho.width < 768)
+        expect(
+          await page.evaluate(() => {
+            const nombre = [...document.querySelectorAll("header a span")].find(
+              (n) => n.children.length === 0 && n.textContent?.startsWith("Coddvisor"),
+            );
+            if (!nombre) return "no está el nombre";
+            const { lineHeight } = getComputedStyle(nombre);
+            return Math.round(
+              nombre.getBoundingClientRect().height / Number.parseFloat(lineHeight),
+            );
+          }),
+          donde,
+        ).toBe(1);
       await campana.focus();
       await page.keyboard.press("Enter");
       await expect(page.getByText("Fue a #novedades"), donde).toBeVisible();
@@ -353,6 +373,10 @@ test("RF-TAL-63, EX-18, EX-26: la campana dice su nombre entero, mide 48, y en N
       const marcadas = page.locator('[aria-current="page"]:visible');
       await expect(marcadas, donde).toHaveCount(1);
       await expect(marcadas, donde).toHaveAccessibleName("Novedades");
+      // Además del fondo, que es también el de la acción, lleva su raya.
+      expect(await marcadas.evaluate((c) => getComputedStyle(c, "::before").display), donde).toBe(
+        "block",
+      );
       await sinFaltasDeAxe(page, `en Novedades, ${donde}`);
     }
   }
