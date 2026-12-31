@@ -154,14 +154,24 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("RF-TAL-66, EX-17: en el teléfono, el título de una sección es más chico que el de la página", () => {
+    const pagina = html(<Encabezado titulo="Su equipo" />);
+    assert.match(pagina, /<h1[^>]*\btext-h2 tablet:text-h1\b/);
+    const seccion = html(<Titulo nivel={2}>Sus locales</Titulo>);
+    assert.match(seccion, /<h2[^>]*\btext-card-title-wide tablet:text-h2\b/);
+  });
+
   it("RF-TAL-19: el libro de reclamaciones va en el pie, también oscuro", () => {
     const h = marcoNuevo(<Titulo>Inicio</Titulo>);
     assert.match(
       h,
       /<footer[^>]*data-tema="oscuro"[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
     );
-    // Es un botón discreto (R36): con su ícono y sin subrayado.
-    esDiscreto(/<footer.*<\/footer>/s.exec(h)?.[0] ?? "", "Libro de reclamaciones");
+    // Es un enlace suelto: subrayado, y con el alto de un control (EX-18, RF-TAL-66).
+    assert.match(
+      /<footer.*<\/footer>/s.exec(h)?.[0] ?? "",
+      /<li><a[^>]*class="[^"]*min-h-control[^"]*\bunderline\b[^"]*"[^>]*>.*Libro de reclamaciones<\/a><\/li>/s,
+    );
   });
 
   it("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
@@ -675,7 +685,7 @@ describe("ui-web: los componentes del catálogo", () => {
   });
 
   it("EX-33, EX-17: la cabecera, la portada y el pie van siempre a lo ancho, sea cual sea la página que llevan", () => {
-    for (const ancho of ["ancha", "angosta", "entrar", "columna"] as const) {
+    for (const ancho of ["ancha", "angosta", "lectura", "entrar", "columna"] as const) {
       const h = html(
         <Marco
           nombre="Coddvisor Talento"
@@ -688,13 +698,17 @@ describe("ui-web: los componentes del catálogo", () => {
           <Pagina ancho={ancho}>Texto</Pagina>
         </Marco>,
       );
-      // La línea privada, la firma, la portada y el pie. La página, aparte, con su propio ancho.
-      const suyas = h.replace(/<div class="mx-auto w-full flex flex-col[^>]*>Texto<\/div>/, "");
-      assert.notInclude(suyas, "Texto<");
-      const topes = [...suyas.matchAll(/class="mx-auto w-full ([^"]*)"/g)].map((m) =>
+      // La línea privada, la firma y el pie van de borde a borde de la pantalla, sin tope (RF-TAL-66).
+      const deLadoALado = [...h.matchAll(/class="(w-full px-4 tablet:px-6 wide:px-12 [^"]*)"/g)];
+      assert.lengthOf(deLadoALado, 3, ancho);
+      for (const [, clases] of deLadoALado) assert.notInclude(clases, "max-w-", ancho);
+      // La portada, en el ancho de la página más ancha. La página, aparte, con el suyo.
+      const portada = h.replace(/<div class="mx-auto w-full flex flex-col[^>]*>Texto<\/div>/, "");
+      assert.notInclude(portada, "Texto<");
+      const topes = [...portada.matchAll(/class="mx-auto w-full ([^"]*)"/g)].map((m) =>
         (m[1] ?? "").split(" ").filter((c) => c.includes("max-w-")),
       );
-      assert.deepEqual(topes, Array(4).fill(["max-w-content-wide"]), ancho);
+      assert.deepEqual(topes, [["max-w-content-wide"]], ancho);
     }
   });
 
@@ -1028,6 +1042,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<svg[^>]*data-icono="maletin"[^>]*aria-hidden="true"/);
     // Sin ícono, ni su columna.
     assert.notMatch(html(<Tarjeta titulo="Su negocio">x</Tarjeta>), /grid-cols/);
+    // El título de una tarjeta mide lo de una tarjeta, no lo de una sección de la página (RF-TAL-66).
+    const conTitulo = html(<Tarjeta titulo="Su negocio">x</Tarjeta>);
+    assert.match(conTitulo, /<h2[^>]*text-card-title-wide/);
+    assert.notMatch(conTitulo, /text-h2/);
   });
 
   it("EX-18: una cosa con su ícono lleva su nombre como título solo si es una parte de la página", () => {

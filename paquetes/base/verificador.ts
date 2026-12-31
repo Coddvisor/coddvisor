@@ -208,6 +208,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "después de restaurar una copia, mira si a alguna persona ya olvidada le queda algo; devuelve solo cuántas (RF-TAL-16)",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+  "empleo.trabajo_medir_respuestas":
+    "el trabajo de cada día cuenta, negocio por negocio, qué parte de quienes postularon recibió respuesta (RF-TAL-65, R58); solo guarda sumas y devuelve cuántas y un cursor, nunca una postulación ni una cuenta",
   "empleo.trabajo_borrar_perfiles":
     "el trabajo que borra el perfil de la dueña de un negocio pasada su fecha (RF-TAL-60, R53); solo toca perfiles y guardados de perfil, y devuelve cuántos",
   "empleo.trabajo_negocios_por_revisar":
@@ -448,6 +450,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.reporte_contado_de_cuenta",
   "control.reporte_de_aviso",
   "control.reportes_del_dia",
+  "control.respuesta_del_negocio",
   "control.revision_del_equipo",
   "control.rol_del_equipo",
   "control.secreto_del_portero",

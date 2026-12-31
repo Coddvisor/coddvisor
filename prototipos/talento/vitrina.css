@@ -631,3 +631,10 @@ body.con-barra .vitrina .pie-det { bottom: calc(var(--alto-barra) + env(safe-are
    botón (app.js lo ubica). La maqueta lo crea al abrirlo; aquí ya está en la fila y, cerrado, no se ve. */
 .vitrina .menu[popover] { position: fixed; inset: auto; margin: 0; }
 .vitrina .menu[popover]:not(:popover-open) { display: none; }
+
+/* ---------- Una cuenta para cada lado (R53): lo que pasa si acepta la invitación a un equipo ---------- */
+.vitrina .lista-pasa { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.vitrina .lista-pasa li { display: flex; gap: var(--s-3); align-items: flex-start; }
+.vitrina .lista-pasa .ic { flex: none; margin-top: 2px; color: var(--texto-2); }
+/* La flecha de una fila corta se queda al lado, también en el celular. */
+.vitrina .fila-p--al-lado { grid-template-columns: minmax(0, 1fr) auto; }

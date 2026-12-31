@@ -81,36 +81,79 @@ test("EX-17, RF-TAL-19: al salir de una página con portada, mientras la otra ca
   await expect(page.locator("header > [aria-hidden='true']")).toBeVisible();
 });
 
-test("EX-17, EX-33: en una página con portada, la cabecera, la portada, la página y el pie empiezan y terminan en el mismo borde", async ({
+test("RF-TAL-66, EX-33: la cabecera y el pie van de lado a lado de la pantalla y empiezan en el mismo borde; la portada y la página, centradas, en el suyo", async ({
   page,
 }) => {
-  /** Dónde empieza y dónde termina lo de adentro de una caja, sin su aire. */
+  /** Dónde empieza una caja, dónde empieza lo de adentro y cuánto mide. */
   const bordes = (selector: string) =>
     page
       .locator(selector)
       .first()
       .evaluate((e) => {
         const { left, right } = e.getBoundingClientRect();
-        const { paddingLeft } = getComputedStyle(e);
-        return [left + Number.parseFloat(paddingLeft), Math.round(right - left)];
+        const aire = Number.parseFloat(getComputedStyle(e).paddingLeft);
+        return { desde: left, adentro: left + aire, mide: Math.round(right - left) };
       });
-  const CAJAS = {
+  const DE_LADO_A_LADO = {
     "la línea privada": "header > div:has(> p)",
     "la firma": "header > div:has(> a)",
-    "la portada": "[data-portada] [data-tema='oscuro'] > div",
-    "la página": "[data-portada] + div",
     "el pie": "footer > div",
   };
-  for (const ancho of [320, 375, 800, 1100, 1280, 1440]) {
+  const CENTRADAS = {
+    "la portada": "[data-portada] [data-tema='oscuro'] > div",
+    "la página": "[data-portada] + div",
+  };
+  for (const ancho of [320, 375, 800, 1100, 1280, 1440, 1920]) {
     await page.setViewportSize({ width: ancho, height: 800 });
     await abrir(page, TITULO, "ConPortada");
+    const deLaFirma = (await bordes(DE_LADO_A_LADO["la firma"])).adentro;
+    for (const [cual, selector] of Object.entries(DE_LADO_A_LADO))
+      expect(await bordes(selector), `a ${ancho}: ${cual}`).toEqual({
+        desde: 0,
+        adentro: deLaFirma,
+        mide: ancho,
+      });
     const titulo = await page.getByRole("heading", { level: 1 }).boundingBox();
-    for (const [cual, selector] of Object.entries(CAJAS))
-      expect(await bordes(selector), `a ${ancho}: ${cual}`).toEqual([
+    for (const [cual, selector] of Object.entries(CENTRADAS)) {
+      const b = await bordes(selector);
+      expect([b.adentro, b.mide], `a ${ancho}: ${cual}`).toEqual([
         titulo?.x,
         Math.min(ancho, 1240),
       ]);
+    }
   }
+});
+
+test("RF-TAL-66, RF-TAL-19: el pie dice qué es el producto, y sus enlaces van subrayados, a la derecha en la computadora", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ConContenido");
+  const pie = page.getByRole("contentinfo");
+  await expect(pie).toContainText("Talento, trabajo cerca de su casa. Una parte de Coddvisor.");
+  const enlaces = pie.getByRole("listitem").getByRole("link");
+  await expect(enlaces).toHaveText(["Para negocios", "Libro de reclamaciones"]);
+  for (const e of await pie.getByRole("link").all())
+    await expect(e).toHaveCSS("text-decoration-line", "underline");
+  // Lo que se toca de un enlace no se mete en el de al lado (EX-18), ni en el teléfono más angosto.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const deLaFrase = await pie.getByRole("link", { name: "Coddvisor", exact: true }).boundingBox();
+  const debajo = await enlaces.first().boundingBox();
+  expect((deLaFrase?.y ?? 0) + (deLaFrase?.height ?? 0)).toBeLessThanOrEqual(debajo?.y ?? 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const frase = await pie.getByText("trabajo cerca de su casa").boundingBox();
+  const primero = await enlaces.first().boundingBox();
+  expect(primero?.x ?? 0).toBeGreaterThan((frase?.x ?? 0) + (frase?.width ?? 0));
+});
+
+test("RF-TAL-66: del pie, lo de la misma web cambia de página sin recargarla y lo de afuera es un enlace común", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "LaVisita");
+  const pie = page.getByRole("contentinfo");
+  await pie.getByRole("link", { name: "Para negocios" }).click();
+  await expect(page.getByText("Fue a #para-negocios")).toBeVisible();
+  await pie.getByRole("link", { name: "Libro de reclamaciones" }).click();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#libro");
 });
 
 test("RF-TAL-19: la firma dice «Coddvisor Talento» en texto en el teléfono, y el logotipo y «Talento» en la computadora", async ({
@@ -180,10 +223,16 @@ test("EX-26: en el teléfono, la cuenta es la última pestaña y va marcada si l
   await abrir(page, TITULO, "LaVisita");
   const deLaVisita = page.getByRole("navigation", { name: "Menú" }).locator(":scope > a").last();
   await expect(deLaVisita).toHaveText("Entrar");
-  // «Entrar» va en la barra; en la cabecera, solo desde la computadora.
-  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeHidden();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeVisible();
+  // «Entrar» va también arriba, como en la maqueta (RF-TAL-66): en el teléfono, solo su ícono, y se lee igual.
+  const arriba = page.getByRole("banner").getByRole("link", { name: "Entrar", exact: true });
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(arriba, `a ${width}`).toBeVisible();
+    const caja = await arriba.boundingBox();
+    expect(caja?.height ?? 0, `a ${width}`).toBeGreaterThanOrEqual(48);
+    expect(caja?.width ?? 0, `a ${width}`).toBeGreaterThanOrEqual(48);
+    if (width < 980) expect(caja?.width ?? 0, `a ${width}: solo el ícono`).toBeLessThanOrEqual(52);
+  }
 });
 
 test("EX-10: «Publicar» es secundario y cabe, con la firma y las iniciales, en una fila a 360 px", async ({

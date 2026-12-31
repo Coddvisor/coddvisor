@@ -134,9 +134,8 @@ export function Encabezado({
   ) : null;
   const lasAcciones = acciones ? <div className={s.acciones()}>{acciones}</div> : null;
 
-  // Sin portada, la bajada va pegada al título y las acciones quedan a la derecha de los dos, como en la maqueta.
-  const conElTitulo = !portada && !pregunta && laBajada !== null && lasAcciones !== null;
-  const elTitulo = <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>;
+  // Sin portada, la bajada va pegada al título y las acciones quedan a la derecha de los dos. En un paso, la bajada es de la pregunta y va tras ella.
+  const bajadaJunta = !portada && !pregunta;
 
   const cuerpo =
     negocio !== undefined ? (
@@ -162,13 +161,13 @@ export function Encabezado({
         {pasos ? <div id={idDeLosPasos}>{pasos}</div> : null}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
-          {conElTitulo ? (
-            <div className={s.persona()}>
-              {elTitulo}
+          {bajadaJunta ? (
+            <div className={s.textos()}>
+              <h1 className={s.titulo()}>{titulo}</h1>
               {laBajada}
             </div>
           ) : (
-            elTitulo
+            <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>
           )}
           {portada === "alta" ? null : lasAcciones}
         </div>
@@ -183,7 +182,7 @@ export function Encabezado({
             {pregunta}
           </h2>
         ) : null}
-        {conElTitulo ? null : laBajada}
+        {bajadaJunta ? null : laBajada}
         {portada === "alta" ? lasAcciones : null}
       </>
     ) : (

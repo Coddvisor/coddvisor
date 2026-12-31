@@ -252,6 +252,13 @@
       },
       "$description": "La página angosta de la web: un formulario o un detalle, 880 px."
     },
+    "content-reading": {
+      "$value": {
+        "value": 35.0,
+        "unit": "rem"
+      },
+      "$description": "La página de leer: una sola columna, como la ficha de un trabajo, 560 px."
+    },
     "content-entry": {
       "$value": {
         "value": 32.5,

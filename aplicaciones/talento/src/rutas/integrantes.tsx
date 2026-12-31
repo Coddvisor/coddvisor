@@ -30,6 +30,7 @@ import {
   CopiarEnlace,
   Encabezado,
   Formulario,
+  IconoMas,
   ListaDeFilas,
   PanelLateral,
   Parrafo,
@@ -653,6 +654,7 @@ function SuEquipo({ permisos, pagina, negocio, conCodigo }: EquipoCargado) {
             <Boton
               intent="secundario"
               ancho="completo"
+              icono={<IconoMas />}
               onClick={() => setPanel({ tipo: "invitar" })}
             >
               {texto("talento.integrantes.invitar")}
