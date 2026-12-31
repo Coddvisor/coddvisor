@@ -9,16 +9,24 @@ import { type PropsDePagina, pagina } from "@coddvisor/ui-recetas";
 import { createContext, type ReactNode, useContext } from "react";
 
 export interface PropsDeLaPagina extends PropsDePagina {
+  /** Para llegar a ella desde un enlace, saltándose la portada: con «trabajos», «/#trabajos». */
+  readonly ancla?: string | undefined;
   readonly children: ReactNode;
 }
 
 const YaEnUnaPagina = createContext(false);
 
-export function Pagina({ ancho, children }: PropsDeLaPagina) {
+export function Pagina({ ancho, llena, ancla, children }: PropsDeLaPagina) {
   if (useContext(YaEnUnaPagina)) return children;
   return (
     <YaEnUnaPagina.Provider value={true}>
-      <div className={pagina({ ancho })}>{children}</div>
+      <div
+        id={ancla}
+        tabIndex={ancla === undefined ? undefined : -1}
+        className={pagina({ ancho, llena })}
+      >
+        {children}
+      </div>
     </YaEnUnaPagina.Provider>
   );
 }

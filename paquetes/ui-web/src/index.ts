@@ -86,6 +86,7 @@ export {
   IconoCopiar,
   IconoCorrecto,
   IconoCorregir,
+  IconoDocumento,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,

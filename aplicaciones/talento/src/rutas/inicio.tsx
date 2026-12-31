@@ -15,23 +15,33 @@ import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  BotonEnlace,
+  ConIcono,
   Encabezado,
   FilaDeBotones,
   IconoBuscar,
+  IconoDocumento,
   ListaDePasos,
   Pagina,
+  Parrafo,
   Pila,
   Rejilla,
+  Tarjeta,
   Titulo,
   Vacio,
 } from "@coddvisor/ui-web";
-import { createRoute, Outlet, redirect } from "@tanstack/react-router";
-import { useState } from "react";
+import { createRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { type ReactNode, useLayoutEffect, useState } from "react";
+import { TRABAJOS } from "../ancla-de-los-trabajos.ts";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
+import { empezarEnLosTrabajos } from "../desplazamiento.ts";
 import { BotonALaPagina } from "../enlaces.ts";
+import { pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
+import { laPuertaVaArriba } from "../lugar-de-la-puerta.ts";
+import { ladoDelMenu } from "../menu.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -55,6 +65,8 @@ const pasos = () => PASOS.map((p) => ({ nombre: texto(p.nombre), texto: texto(p.
 
 function Inicio() {
   const quien = useDelMarco()?.quien;
+  const porElEnlace = useLocation({ select: (l) => l.hash === TRABAJOS });
+  useLayoutEffect(empezarEnLosTrabajos, []);
   return (
     <>
       <Encabezado
@@ -74,7 +86,7 @@ function Inicio() {
         }
         lado={<ListaDePasos pasos={pasos()} />}
       />
-      <Pagina ancho={DATOS.ancho}>
+      <Pagina ancho={DATOS.ancho} ancla={TRABAJOS} llena={porElEnlace}>
         <Outlet />
       </Pagina>
     </>
@@ -96,7 +108,15 @@ async function primeraPagina(): Promise<ListaPublica> {
 }
 
 /** La lista pública, con «Ver más» por cursor. */
-function ListaDeAvisos({ inicial, cat }: { inicial: ListaPublica; cat: Catalogos }) {
+function ListaDeAvisos({
+  inicial,
+  cat,
+  puerta,
+}: {
+  inicial: ListaPublica;
+  cat: Catalogos;
+  puerta: ReactNode;
+}) {
   // Quien abre un aviso y vuelve sigue donde estaba (lo-cargado.ts).
   const [{ avisos, siguiente }, setLista] = useState(() => listaConLoCargado(inicial));
   const [cargando, setCargando] = useState(false);
@@ -119,6 +139,7 @@ function ListaDeAvisos({ inicial, cat }: { inicial: ListaPublica; cat: Catalogos
   return (
     <Pila>
       <Titulo nivel={2}>{titulo}</Titulo>
+      {puerta}
       {avisos.length === 0 ? (
         <Vacio titulo={texto("talento.publico.vacio")} icono={<IconoBuscar />} />
       ) : (
@@ -153,10 +174,57 @@ function ListaQueNoCarga() {
   return <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>;
 }
 
+/**
+ * La puerta del CV a toques (RF-TAL-29), para quien busca trabajo, con cuenta o sin ella; del lado de un negocio no va
+ * (RF-TAL-59). Por eso espera a saber quién mira, y el pie con ella (raiz.tsx): no aparece para después irse. Es un enlace
+ * común y no uno del enrutador: el CV es otra página, que no trae esta web (RF-TAL-27).
+ */
+function PuertaDelCv({ nivel = 2 }: { readonly nivel?: 2 | 3 }) {
+  const marco = useDelMarco();
+  if (marco === null) return null;
+  if (ladoDelMenu(DATOS, marco.quien, pasoABuscarTrabajo(marco.huella)) === "negocio") return null;
+  return (
+    <Tarjeta>
+      <ConIcono icono={<IconoDocumento />} titulo={texto("talento.inicio.cv")} nivel={nivel}>
+        <Parrafo tono="suave">{texto("talento.inicio.cv_texto")}</Parrafo>
+      </ConIcono>
+      <FilaDeBotones>
+        <BotonEnlace href="/cv">{texto("talento.inicio.cv_boton")}</BotonEnlace>
+      </FilaDeBotones>
+    </Tarjeta>
+  );
+}
+
+/** Los avisos no se pudieron mostrar; la puerta no depende de ellos. */
+function SinAvisos() {
+  return (
+    <Pila espacio="grande">
+      <ListaQueNoCarga />
+      <PuertaDelCv />
+    </Pila>
+  );
+}
+
+/**
+ * La puerta va debajo de «Trabajos publicados», donde se ve sin bajar toda la lista. Si los avisos llegaron antes que la
+ * cuenta, va al final y ahí se queda, también al volver: los avisos no la esperan, y ponerla arriba después los
+ * empujaría (EX-20).
+ */
 function Avisos() {
   const { trabajos, cat } = inicio.useLoaderData();
-  if (!trabajos || !cat) return <ListaQueNoCarga />;
-  return <ListaDeAvisos inicial={trabajos} cat={cat} />;
+  const seSabeQuienMira = useDelMarco() !== null;
+  const [arriba] = useState(() => laPuertaVaArriba(seSabeQuienMira));
+  if (!trabajos || !cat) return <SinAvisos />;
+  return (
+    <Pila espacio="grande">
+      <ListaDeAvisos
+        inicial={trabajos}
+        cat={cat}
+        puerta={arriba ? <PuertaDelCv nivel={3} /> : null}
+      />
+      {arriba ? null : <PuertaDelCv />}
+    </Pila>
+  );
 }
 
 /** La lista. Se pide al entrar. */
@@ -182,7 +250,7 @@ export const inicio = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
-  errorComponent: ListaQueNoCarga,
+  errorComponent: SinAvisos,
   // Al arrancar, «Cargando» sale con la portada, no un segundo después, y se va apenas llega la lista.
   pendingMs: 0,
   pendingMinMs: 0,

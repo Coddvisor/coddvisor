@@ -18,6 +18,16 @@ const COMPUTADORA = { width: 1280, height: 800 } as const;
 // El más angosto que se prueba: aquí una línea de más en la portada aparece con cualquier letra.
 const ANGOSTO = { width: 360, height: 800 } as const;
 
+/** Lo que separa la página de su pie, en píxeles. */
+const AIRE_SOBRE_EL_PIE = 48;
+/** Lo que hay hoy: desde lo último que la página dibuja, no desde su caja, que se puede estirar y esconder el hueco. */
+const aireSobreElPie = (page: Page) =>
+  page.evaluate(() => {
+    const ultimo = document.querySelector("main")?.lastElementChild?.getBoundingClientRect();
+    const pie = document.querySelector("footer")?.getBoundingClientRect();
+    return Math.round((pie?.top ?? 0) - (ultimo?.bottom ?? 0));
+  });
+
 const titular = (page: Page) => page.getByRole("heading", { level: 1 });
 const menuALaVista = (page: Page) => page.locator("nav:visible");
 
@@ -145,9 +155,10 @@ for (const [donde, tamano] of [
       await sinLista("con la cuenta y los avisos, sin los catálogos");
       pedidos.catalogos.soltar();
       await expect(cuantos === 0 ? vacio : avisos).toBeVisible();
-      // Con la página corta, el libro de reclamaciones queda en la primera pantalla: no hay un hueco sobre él.
+      // El libro de reclamaciones va justo después de lo último de la página: no hay un hueco sobre él. Desde R17, sin
+      // avisos lo último es la puerta del CV, y la página ya no entra entera en la primera pantalla.
       await expect(pie).toBeVisible();
-      if (cuantos === 0) await expect(pie).toBeInViewport();
+      expect(await aireSobreElPie(page), "el aire sobre el pie").toBe(AIRE_SOBRE_EL_PIE);
 
       const visto = await loVisto(page);
       expect(visto.titulares, "veces que el titular se quitó o se puso otra vez").toBe(0);
@@ -156,6 +167,60 @@ for (const [donde, tamano] of [
     });
   }
 }
+
+// La puerta del CV (R17) no va del lado de un negocio (RF-TAL-59), así que espera a saber quién mira; y el pie, con ella.
+for (const quien of ["una visita", "quien tiene un negocio"] as const)
+  for (const tamano of [TELEFONO, COMPUTADORA])
+    test(`EX-20, RF-TAL-29: a ${tamano.width} px, si la cuenta de ${quien} llega al final, ni los avisos, ni la puerta del CV, ni el pie se mueven`, async ({
+      page,
+    }) => {
+      const negocioActivo = quien === "una visita" ? null : crypto.randomUUID();
+      await page.setViewportSize(tamano);
+      await conAvisos(page, 3);
+      let soltar = () => {};
+      const espera = new Promise<void>((r) => {
+        soltar = r;
+      });
+      await page.route(CUENTA, async (ruta) => {
+        await espera;
+        await (negocioActivo === null
+          ? ruta.fulfill({ status: 401, json: {} })
+          : ruta.fulfill({
+              json: {
+                id: negocioActivo,
+                nombre: "Dueña de Prueba",
+                correo: "duena-de-prueba@example.com",
+                negocioActivo,
+                partesDelEquipo: [],
+              },
+            }));
+      });
+      await page.route("**/api/negocio/permisos", (r) =>
+        r.fulfill({
+          json: {
+            membresiaId: negocioActivo,
+            principal: true,
+            permisos: [],
+            rolesQueDa: [],
+            segundoPaso: { situacion: "activo", vigente: true },
+          },
+        }),
+      );
+      await page.goto("/", { waitUntil: "commit" });
+      const primero = page.getByRole("link", { name: "Ayudante 1" });
+      await expect(primero).toBeVisible();
+      const donde = await primero.boundingBox();
+      await vigilar(page);
+      const puerta = page.getByRole("link", { name: texto("talento.inicio.cv_boton") });
+      const pie = page.getByRole("contentinfo");
+      await expect(puerta).toHaveCount(0);
+      await expect(pie).toHaveCount(0);
+      soltar();
+      await expect(pie).toBeVisible();
+      await expect(puerta).toHaveCount(negocioActivo === null ? 1 : 0);
+      expect(await primero.boundingBox(), "los avisos siguen donde estaban").toEqual(donde);
+      expect((await loVisto(page)).saltos).toEqual([]);
+    });
 
 /** La misma cuenta de Google cada vez que entra, también si la prueba se repite. */
 const PERSONA = { ...perfilDe(PERSONAS.portadaSinEsperar), sub: "sub-portada-sin-esperar" };

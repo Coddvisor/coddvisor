@@ -22,6 +22,7 @@ import {
   Casilla,
   Cifra,
   Confirmacion,
+  ConIcono,
   ConIniciales,
   Conversacion,
   CopiarEnlace,
@@ -231,6 +232,11 @@ describe("ui-web: los componentes del catálogo", () => {
       html(<MensajePasajero texto="Listo" icono={<IconoEntrar />} />),
       /<svg[^>]*aria-hidden="true"/,
     );
+  });
+
+  it("RF-TAL-29: a una página con su ancla se llega por un enlace, también con el teclado; sin ella, no lleva ni una cosa ni la otra", () => {
+    assert.include(html(<Pagina ancla="trabajos">Uno</Pagina>), '<div id="trabajos" tabindex="-1"');
+    assert.notMatch(html(<Pagina>Uno</Pagina>), / id=| tabindex=/);
   });
 
   it("RF-TAL-29: con las salidas aparte, la firma y el pie abren otra pestaña; sin ellas, no", () => {
@@ -1040,6 +1046,18 @@ describe("ui-web: los componentes del catálogo", () => {
     const conTitulo = html(<Tarjeta titulo="Su negocio">x</Tarjeta>);
     assert.match(conTitulo, /<h2[^>]*text-card-title-wide/);
     assert.notMatch(conTitulo, /text-h2/);
+  });
+
+  it("EX-18: una cosa con su ícono lleva su nombre como título solo si es una parte de la página", () => {
+    const con = (nivel?: 2 | 3) =>
+      html(
+        <ConIcono icono={<IconoMaletin />} titulo="Arme su CV" nivel={nivel}>
+          x
+        </ConIcono>,
+      );
+    assert.match(con(), /<p [^>]*>Arme su CV<\/p>/);
+    assert.match(con(2), /<h2 [^>]*>Arme su CV<\/h2>/);
+    assert.match(con(3), /<h3 [^>]*>Arme su CV<\/h3>/);
   });
 
   it("EX-08: la tarjeta de un paso lleva su número antes del título, sin que el lector lo repita", () => {

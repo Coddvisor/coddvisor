@@ -95,6 +95,7 @@ test("RF-TAL-24, RF-TAL-25: quien revisa, entrada solo con Google, va del menú 
         paginas: [
           { codigo: "aviso", visitas: 900 },
           { codigo: "portada", visitas: 300 },
+          { codigo: "cv", visitas: 40 },
         ],
         origenes: [
           { codigo: "whatsapp", visitas: 1100 },
@@ -117,6 +118,9 @@ test("RF-TAL-24, RF-TAL-25: quien revisa, entrada solo con Google, va del menú 
   await expect(dato(page, "talento.cifras.avisos_abiertos")).toHaveText("63");
   const llegan = page.getByRole("list", { name: texto("talento.cifras.de_donde_llegan") });
   await expect(llegan.getByRole("listitem")).toHaveText([/WhatsApp.*1,100/, /Otro.*100/]);
+  // El CV a toques, por su nombre (RF-TAL-29).
+  const visto = page.getByRole("list", { name: texto("talento.cifras.lo_mas_visto") });
+  await expect(visto.getByRole("listitem").last()).toHaveText(/Armar el CV.*40/);
   await revisar(page, "las cifras de una semana");
 
   for (const [periodo, barras] of [

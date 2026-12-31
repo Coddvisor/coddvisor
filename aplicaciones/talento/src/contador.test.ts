@@ -29,6 +29,17 @@ describe("RF-TAL-24: «Para negocios» se cuenta como su tipo de página", () =>
   });
 });
 
+describe("RF-TAL-29, RF-TAL-24: el CV a toques se cuenta como su tipo de página", () => {
+  it("RF-TAL-29: /cv es cv, en cualquier pregunta; otra dirección que empieza igual, no", () => {
+    expect(visitaDe(apertura({ ruta: "/cv" }))?.pagina).toBe("cv");
+    expect(visitaDe(apertura({ ruta: "/cv", busqueda: "?paso=3" }))).toMatchObject({
+      pagina: "cv",
+      marca: null,
+    });
+    expect(visitaDe(apertura({ ruta: "/cvx" }))?.pagina).toBe("otra");
+  });
+});
+
 describe("RF-TAL-24: qué apertura se cuenta", () => {
   it("RF-TAL-24: una página que se abre se cuenta por su tipo, con de dónde llegó", () => {
     expect(visitaDe(apertura())).toEqual({

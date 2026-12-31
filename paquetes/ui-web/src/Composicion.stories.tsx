@@ -11,6 +11,7 @@ import {
   IconoBillete,
   IconoCandado,
   IconoCorregir,
+  IconoDocumento,
   IconoEntrar,
   IconoLista,
   IconoMaletin,
@@ -75,6 +76,20 @@ export const UnaCosaConSuIcono: Historia = {
       <ConIcono icono={<IconoEntrar />} titulo="Con su cuenta">
         <Parrafo tono="suave">rosa.quispe.de.la.cruz@example.com</Parrafo>
       </ConIcono>
+    </Tarjeta>
+  ),
+};
+
+/** Una puerta a otra parte (R17): su nombre es un título, y la acción va debajo, a todo el ancho en el teléfono. */
+export const UnaPuertaConSuTitulo: Historia = {
+  render: () => (
+    <Tarjeta>
+      <ConIcono icono={<IconoDocumento />} titulo="Arme su CV sin cuenta" nivel={2}>
+        <Parrafo tono="suave">Responda unas preguntas y bájelo en PDF.</Parrafo>
+      </ConIcono>
+      <FilaDeBotones>
+        <Boton>Armar mi CV</Boton>
+      </FilaDeBotones>
     </Tarjeta>
   ),
 };

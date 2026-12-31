@@ -109,6 +109,12 @@ describe("RF-TAL-24: la ruta de visitas", () => {
     expect(await contado("aviso", "directo", "celular")).toBe(directo + 1);
   });
 
+  it("RF-TAL-29, RF-TAL-24: una visita al CV a toques se cuenta como «cv»", async () => {
+    const antes = await contado("cv", "directo", "celular");
+    expect((await visitar({ pagina: "cv" })).status).toBe(204);
+    expect(await contado("cv", "directo", "celular")).toBe(antes + 1);
+  });
+
   it("RF-TAL-24: un robot no se cuenta, y la ruta responde 204 igual", async () => {
     const antes = await contado("avisos", "directo", "celular");
     const r = await visitar({}, { navegador: ROBOT });

@@ -318,6 +318,8 @@ test("RF-TAL-29, RF-TAL-24: entrar al CV cuenta una visita, y cambiar de pregunt
   await enLaPregunta(page, "talento.cv.tareas.pregunta");
   await page.waitForLoadState("networkidle");
   expect(cuerpos).toHaveLength(1);
+  // Con su propio tipo: el panel dice cuántas veces se abrió el CV.
+  expect(cuerpos[0]).toMatchObject({ pagina: "cv" });
   expect(JSON.stringify(cuerpos[0])).not.toMatch(/cocina|prueba|paso/i);
 });
 

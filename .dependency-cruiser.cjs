@@ -103,7 +103,7 @@ module.exports = {
     {
       name: "cv-entra-a-la-web-de-talento",
       comment:
-        "El CV a toques es una página aparte (RF-TAL-29, RF-TAL-27): no baja los textos de la web de Talento, ni su enrutador, sus rutas, sus piezas o su cliente. De la web usa solo lo suelto que no los trae: la apariencia, el contador, dónde queda su CV guardado y el pie, que recibe sus textos escritos.",
+        "El CV a toques es una página aparte (RF-TAL-29, RF-TAL-27): no baja los textos de la web de Talento, ni su enrutador, sus rutas, sus piezas o su cliente. De la web usa solo lo suelto que no los trae: la apariencia, el contador, dónde queda su CV guardado, a qué parte del inicio lleva su invitación y el pie, que recibe sus textos escritos.",
       severity: "error",
       from: { path: "^aplicaciones/talento/src/cv/", pathNot: "\\.test\\.[cm]?[jt]sx?$" },
       to: {
@@ -111,7 +111,7 @@ module.exports = {
         pathNot: [
           "^paquetes/textos/cv\\.ts$",
           "^aplicaciones/talento/src/cv/",
-          "^aplicaciones/talento/src/(apariencia|contador|cv-guardado)\\.ts$",
+          "^aplicaciones/talento/src/(ancla-de-los-trabajos|apariencia|contador|cv-guardado)\\.ts$",
           "^aplicaciones/talento/src/pie\\.tsx$",
           "^aplicaciones/talento/src/estilos\\.css$",
         ],

@@ -762,18 +762,24 @@ export const filaDeBotones = tv({
 
 /**
  * Una cosa con su ícono en un cuadro (EX-08), como «Cómo entra» en la maqueta: a la izquierda el cuadro y,
- * al lado, su nombre con peso y sus datos debajo, apagados. El ícono acompaña: no se anuncia ni se toca.
+ * al lado, su nombre con peso y sus datos debajo, apagados. El ícono acompaña: no se anuncia ni se toca. Con la letra
+ * del navegador grande, lo escrito baja debajo del cuadro antes que partir una palabra (EX-18).
  */
 export const conIcono = tv({
   slots: {
-    raiz: "flex items-start gap-3 min-w-0",
+    raiz: "flex flex-wrap items-start gap-3 min-w-0",
     icono: [
       "grid place-items-center size-control shrink-0 rounded-control bg-muted text-muted-foreground",
       "[&>svg]:size-icon-md",
     ],
-    cuerpo: "flex flex-col gap-1 min-w-0 wrap-anywhere",
-    titulo: "m-0 text-body font-medium text-foreground",
+    cuerpo: "flex flex-col gap-1 min-w-0 grow basis-32 wrap-anywhere",
+    titulo: "m-0 font-medium text-foreground",
   },
+  variants: {
+    // Si su nombre es el título de una parte de la página, se lee como tal: un paso más grande que sus datos.
+    esTitulo: { true: { titulo: "text-lead text-balance" }, false: { titulo: "text-body" } },
+  },
+  defaultVariants: { esTitulo: false },
 });
 
 /** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
@@ -1930,8 +1936,11 @@ export const pagina = tv({
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",
     },
+    // La que se abrió por un enlace a su ancla: tan alta como la ventana, para llegar a ella y quedarse antes de que
+    // llegue lo que muestra. Recibe el foco sin dibujarlo, como en una página común.
+    llena: { true: "min-h-dvh outline-none", false: "" },
   },
-  defaultVariants: { ancho: "ancha" },
+  defaultVariants: { ancho: "ancha", llena: false },
 });
 export type PropsDePagina = VariantProps<typeof pagina>;
 

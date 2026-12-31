@@ -166,7 +166,8 @@ function Disposicion() {
   const marco = useLoQueLlego(raiz.useLoaderData());
   const nombre = marco?.nombre ?? null;
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
-  // Bajo la portada, lo que llega después (la lista del inicio) es lo que empuja el pie.
+  // Bajo la portada, lo que llega después es lo que empuja el pie: la lista del inicio y, al saber quién mira, la puerta
+  // del CV.
   const listaEnCamino = useMatches({
     select: (m) => m.some((ruta) => ruta.status === "pending"),
   });
@@ -276,7 +277,7 @@ function Disposicion() {
             }
       }
       porLlegar={menu.porLlegar}
-      pieEnCamino={datos.portada === true && listaEnCamino}
+      pieEnCamino={datos.portada === true && (listaEnCamino || marco === null)}
       alNavegar={alNavegar}
       mensajesDe={cambiando ? "" : (marco?.huella ?? undefined)}
     >

@@ -16,6 +16,7 @@
     "03ade72da380": "[&>*]:min-w-0 gap-4 grid grid-cols-1 tablet:grid-cols-3",
     "03e5480cf3be": "align-middle px-3 py-3 tablet:last:pe-6 tablet:whitespace-nowrap",
     "04a4af0c4554": "[&>svg]:size-icon-sm font-medium gap-1 inline-flex items-center ms-auto text-body text-link",
+    "04dced8d745d": "font-medium m-0 text-balance text-foreground text-lead",
     "04f588f5c042": "flex flex-1 flex-col min-w-0",
     "05f5e892481d": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control text-foreground text-lead",
     "0631f66890c5": "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground duration-(--duration-hover-out) ease-ui focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium hover:bg-secondary hover:duration-(--duration-hover-in) hover:text-foreground inline-flex items-center min-h-control no-underline px-3 rounded-control text-body text-subtle-foreground transition-[background-color,color] whitespace-nowrap",
@@ -51,7 +52,6 @@
     "112364f530c3": "flex flex-col gap-3 min-w-0",
     "131cf7bcc988": "desktop:col-start-2 desktop:row-span-2 desktop:row-start-1 desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents min-w-0",
     "13a34a629501": "font-sans text-body text-muted-foreground",
-    "146646e4b608": "flex gap-3 items-start min-w-0",
     "151227c43595": "bg-card border-(length:--line-selected) border-link grid place-items-center rounded-pill shrink-0 size-3 text-background",
     "1534d6a2798b": "-my-3 after:absolute after:inset-0 flex focus-visible:outline-none items-center min-h-control no-underline text-foreground",
     "155bf8bb26fa": "desktop:col-start-2 desktop:row-span-2 desktop:row-start-1 desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents max-desktop:hidden min-w-0",
@@ -72,6 +72,7 @@
     "1c81a2e46af7": "align-bottom border-b border-border font-medium hidden px-1 py-3 tablet:table-cell text-center text-label text-muted-foreground w-1/4",
     "1e0558645cfb": "flex gap-1 items-center max-desktop:hidden",
     "1e135cb51f32": "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:not-empty:pt-2 @max-[theme(--breakpoint-tablet)]:p-0 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:w-auto @min-[theme(--breakpoint-tablet)]:whitespace-nowrap [&_button]:relative align-middle pe-3 px-1 py-3 text-right w-px",
+    "1e1520e43900": "flex flex-col gap-4 max-w-content-entry min-h-dvh mx-auto outline-none pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
     "1e3deaf08805": "desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents max-desktop:hidden min-w-0",
     "1e3e9099a01e": "@max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:pt-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 border-b border-border has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)] hover:bg-muted last:border-b-0 relative",
     "1e8d0b3a6b37": "@max-[theme(--breakpoint-table-short)]:block border-collapse text-left text-small w-full",
@@ -134,6 +135,7 @@
     "316b703a788e": "flex font-medium gap-2 items-baseline justify-between m-0 px-1 py-1 text-body text-foreground",
     "31b0613a1763": "[&_a]:relative [&_button]:relative desktop:flex-row desktop:items-center desktop:shrink-0 flex flex-col gap-2",
     "321c8798c0c2": "@max-[theme(--breakpoint-table-short)]:flex @max-[theme(--breakpoint-table-short)]:flex-col @max-[theme(--breakpoint-table-short)]:gap-1 @max-[theme(--breakpoint-table-short)]:py-3 @max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 border-b border-border has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)] hover:bg-muted last:border-b-0 relative",
+    "323146c63a0b": "flex flex-col gap-6 max-w-column min-h-dvh mx-auto outline-none px-4 py-6 w-full",
     "32fb090591d9": "sr-only",
     "331fc66aa304": "m-0 max-w-content-narrow text-body wrap-anywhere",
     "33ba8656e500": "align-bottom border-b border-border font-medium px-1 py-3 text-center text-label text-muted-foreground w-1/4 w-px",
@@ -228,6 +230,7 @@
     "56e0f339b756": "max-tablet:sr-only",
     "56fb44e63e3e": "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:w-auto align-middle font-regular hidden min-w-table-first pe-2 px-1 py-3 tablet:table-cell text-right w-1/2 w-px wrap-anywhere",
     "58561819e31c": "leading-small text-muted-foreground text-small wrap-anywhere",
+    "594658d691e0": "flex flex-col gap-4 max-w-content-narrow min-h-dvh mx-auto outline-none pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
     "5a5cf4bf6e40": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-foreground font-medium font-sans inline-grid place-items-center rounded-pill select-none shrink-0 size-control text-background text-lead",
     "5b0e18c4615c": "backdrop:bg-foreground backdrop:opacity-(--opacity-disabled) bg-card border border-border dark:backdrop:bg-background inset-x-gutter m-auto max-w-column p-0 rounded-panel scroll-pb-24 scroll-pt-16 text-foreground w-auto",
     "5dc9c996b736": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:w-icon-md flex gap-2 wrap-anywhere",
@@ -274,6 +277,7 @@
     "744c08393e3b": "-mx-4 bg-background border-border border-t bottom-0 desktop:border-t-0 desktop:mx-0 desktop:px-0 flex flex-wrap gap-x-3 gap-y-2 items-center max-desktop:bottom-tabbar max-desktop:order-last min-h-actionbar px-4 py-3 sticky tablet:-mx-6 tablet:px-6 z-1",
     "74c4a447e2f5": "border-b border-b-0 border-border last:border-b-0",
     "74ddaeab2abf": "font-medium relative shrink-0 tabular-nums text-body text-foreground",
+    "75415d1460a8": "flex flex-col gap-4 max-w-content-wide min-h-dvh mx-auto outline-none pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
     "779a383c929c": "border-b border-border duration-(--duration-hover-out) ease-ui first:rounded-t-card flex gap-x-4 gap-y-1 has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in) items-center justify-between last:border-b-0 last:rounded-b-card max-tablet:has-[time]:flex-col max-tablet:has-[time]:items-start px-4 py-4 relative tablet:px-6 transition-[background-color]",
     "78975e8a8735": "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)] gap-6 grid grid-cols-1 items-start tablet:gap-6 wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
     "78f1aecdde10": "desktop:bg-card desktop:border desktop:border-border desktop:max-h-dvh desktop:overflow-y-auto desktop:pb-6 desktop:pt-6 desktop:px-6 desktop:rounded-card desktop:sticky desktop:top-0 flex flex-col gap-4 max-desktop:hidden min-w-0",
@@ -340,7 +344,6 @@
     "92f5e153cb36": "flex flex-1 flex-col group-has-[[data-con-luz]:not([style*='none'])]/marco:pagina-con-luz",
     "92fb089fb51b": "desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents min-w-0",
     "931cf15f653d": "align-middle bg-card left-0 min-w-table-first px-1 py-3 sticky tablet:ps-6 text-right w-full w-px wrap-anywhere z-1",
-    "9373e9cc9968": "flex flex-col gap-1 min-w-0 wrap-anywhere",
     "939fec276a8d": "[&>input]:flex-1 [&>input]:min-w-0 [&>input]:rounded-s-none flex items-stretch",
     "94e2dce2120a": "desktop:sticky desktop:top-4 flex flex-col gap-6 max-desktop:contents max-desktop:hidden min-w-0",
     "94fa40349602": "flex flex-col gap-6 max-w-column mx-auto px-4 py-6 w-full",
@@ -532,6 +535,7 @@
     "e2b830598b61": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-medium font-sans gap-2 leading-body text-lead text-muted-foreground text-pretty wrap-anywhere",
     "e2efc998769b": "focus:outline-(length:--focus-ring-width) focus:outline-offset-(--focus-ring-offset) focus:outline-ring focus:outline-solid font-medium font-sans rounded-control text-balance text-card-title-wide text-foreground tracking-title wrap-break-word",
     "e33cec426df9": "focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid min-w-0",
+    "e35af3022b7f": "flex flex-wrap gap-3 items-start min-w-0",
     "e3b0c44298fc": "",
     "e4cc9a761e37": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-muted-foreground text-small",
     "e5507ec223dd": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-success-surface font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-small text-success",
@@ -554,6 +558,7 @@
     "eaf9817b7747": "font-mono leading-[1.1] text-[3.8cqw] wrap-anywhere",
     "eb017b104cf6": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-pill select-none shrink-0 size-control text-foreground text-lead",
     "eb0e02de4b23": "bg-transparent cursor-default focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-regular font-sans inline-flex items-center justify-center leading-body min-h-control px-1 rounded-button select-none tabular-nums text-body text-muted-foreground w-full",
+    "eb99fc5fa6fb": "basis-32 flex flex-col gap-1 grow min-w-0 wrap-anywhere",
     "ec7a9ddbb824": "bg-muted leading-body px-4 py-3 rounded-panel text-body text-foreground whitespace-pre-wrap wrap-anywhere",
     "ec96958ddcd9": "[&>svg]:size-icon-sm bg-card border-(length:--line-selected) border-border-control grid place-items-center rounded-pill shrink-0 size-icon-lg text-background",
     "ecac9f6ab2e4": "[&>svg]:size-icon-md border border-primary-foreground grid place-items-center rounded-control self-start shrink-0 size-control-md tablet:self-center",
@@ -568,6 +573,7 @@
     "f2dff9d96a06": "[&>svg]:shrink-0 [&>svg]:size-icon-sm flex gap-2 items-center text-small text-success",
     "f3431988f3dd": "flex flex-1 flex-col gap-1 min-w-0",
     "f35d8b3bedc5": "bg-background flex flex-col font-sans group/marco leading-body min-h-dvh text-body text-foreground",
+    "f3917ff5d9fb": "flex flex-col gap-4 max-w-content-reading min-h-dvh mx-auto outline-none pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
     "f3ad79560e3a": "flex flex-col gap-3 items-center px-4 py-12 text-center text-muted-foreground",
     "f3f4aec38972": "desktop:hidden",
     "f4cf94c2ce2a": "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:not-empty:pt-2 @max-[theme(--breakpoint-tablet)]:p-0 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:w-auto [&_button]:relative align-middle font-medium font-regular hidden min-w-table-first pe-2 pe-3 px-1 py-3 tablet:table-cell text-right w-1/2 w-px wrap-anywhere",
@@ -896,11 +902,18 @@
       "(de fábrica)": "3addeca138a8"
     },
     "conIcono": {
-      "(de fábrica)": {
+      "esTitulo=true": {
         "base": "e3b0c44298fc",
-        "cuerpo": "9373e9cc9968",
+        "cuerpo": "eb99fc5fa6fb",
         "icono": "6e16b18b4d1e",
-        "raiz": "146646e4b608",
+        "raiz": "e35af3022b7f",
+        "titulo": "04dced8d745d"
+      },
+      "esTitulo=false": {
+        "base": "e3b0c44298fc",
+        "cuerpo": "eb99fc5fa6fb",
+        "icono": "6e16b18b4d1e",
+        "raiz": "e35af3022b7f",
         "titulo": "0fcf486a178f"
       }
     },
@@ -2398,11 +2411,16 @@
       }
     },
     "pagina": {
-      "ancho=ancha": "10942578279c",
-      "ancho=angosta": "879d914e0018",
-      "ancho=lectura": "ea0ee9c8ad94",
-      "ancho=entrar": "fc20fccc62c6",
-      "ancho=columna": "94fa40349602"
+      "ancho=ancha llena=true": "75415d1460a8",
+      "ancho=ancha llena=false": "10942578279c",
+      "ancho=angosta llena=true": "594658d691e0",
+      "ancho=angosta llena=false": "879d914e0018",
+      "ancho=lectura llena=true": "f3917ff5d9fb",
+      "ancho=lectura llena=false": "ea0ee9c8ad94",
+      "ancho=entrar llena=true": "1e1520e43900",
+      "ancho=entrar llena=false": "fc20fccc62c6",
+      "ancho=columna llena=true": "323146c63a0b",
+      "ancho=columna llena=false": "94fa40349602"
     },
     "panelLateral": {
       "conPie=false": {

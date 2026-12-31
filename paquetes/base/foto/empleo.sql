@@ -1253,7 +1253,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.terminos_version FOR EACH ST
 
 -- tabla empleo.tipo_de_pagina (clase catalogo; seguridad por fila: no): Los tipos de página de Talento que cuenta el contador de visitas (RF-TAL-24). Lo más visto se cuenta por tipo de página, nunca por cada aviso: «Un aviso» suma las visitas a todos. Cambiar uno es cerrar su vigencia y abrir otra con el mismo código.
 create table empleo.tipo_de_pagina (
-  codigo text not null,  -- El código estable del tipo de página: portada, avisos, aviso, para_negocios, publicar_aviso u otra.
+  codigo text not null,  -- El código estable del tipo de página: portada, avisos, aviso, para_negocios, publicar_aviso, cv (el CV a toques, RF-TAL-29) u otra.
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos: lo lee el equipo en sus cifras.
   orden smallint not null,  -- En qué orden se muestran cuando empatan.
   es_el_resto boolean not null default false,  -- Si es el tipo de toda página que no es de otro: a lo sumo uno vigente. Así el código no nombra cuál es.

@@ -194,20 +194,24 @@ export function Pila({ espacio, children }: { readonly children: ReactNode } & P
 export function ConIcono({
   icono,
   titulo: nombre,
+  nivel,
   children,
 }: {
   readonly icono: ReactNode;
   readonly titulo: ReactNode;
+  /** Si su nombre es el título de una parte de la página: así también se llega a ella por sus títulos (EX-18). */
+  readonly nivel?: 2 | 3 | undefined;
   readonly children: ReactNode;
 }) {
-  const s = conIcono();
+  const s = conIcono({ esTitulo: nivel !== undefined });
+  const Nombre = nivel === undefined ? "p" : (`h${nivel}` as const);
   return (
     <div className={s.raiz()}>
       <span aria-hidden="true" className={s.icono()}>
         {icono}
       </span>
       <div className={s.cuerpo()}>
-        <p className={s.titulo()}>{nombre}</p>
+        <Nombre className={s.titulo()}>{nombre}</Nombre>
         {children}
       </div>
     </div>

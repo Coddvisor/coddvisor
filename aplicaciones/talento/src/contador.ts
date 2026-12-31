@@ -44,6 +44,7 @@ const TIPOS: readonly (readonly [RegExp, string])[] = [
   [/^\/trabajos\/[^/]+$/, "aviso"],
   [/^\/aviso\/[^/]+$/, "aviso"],
   [/^\/avisos\/nuevo$/, "publicar_aviso"],
+  [/^\/cv$/, "cv"],
 ];
 
 /**
