@@ -46,6 +46,8 @@ export const elegirOficio = (page: Page, oficio = "otro") =>
 /** Del paso 1 al 2, con «Siguiente», como lo hace la persona; si no tocó un oficio, toca «Otro oficio». */
 export async function alPago(page: Page) {
   const oficios = page.getByRole("group", { name: texto("talento.editor.oficio"), exact: true });
+  // Las sugerencias del puesto se abren al escribir y tapan los oficios: se cierran, como lo haría una persona.
+  await campo(page, "talento.editor.puesto").press("Escape");
   if ((await oficios.getByRole("radio", { checked: true }).count()) === 0) await elegirOficio(page);
   await siguiente(page, "talento.editor.siguiente_pago");
 }

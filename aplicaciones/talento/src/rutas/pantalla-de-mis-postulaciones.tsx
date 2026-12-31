@@ -4,13 +4,14 @@
 // postulación (una-postulacion.tsx). Baja aparte: la ruta y lo que carga están en
 // mis-postulaciones.tsx (RF-TAL-27).
 import type { MiPostulacionEnLista, MisPostulaciones } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/cuenta";
 import {
   AvisoDeError,
   AvisoFijo,
   BarraDeAvance,
   Boton,
   Encabezado,
+  IconoBuscar,
   IconoEnviar,
   ListaDeFilas,
   Pastilla,
@@ -112,7 +113,7 @@ export function Lista() {
         bajada={texto("talento.mis_postulaciones.cupo_ayuda")}
         acciones={
           filas.length === 0 ? null : (
-            <BotonALaPagina to="/" intent="secundario">
+            <BotonALaPagina to="/" intent="secundario" icono={<IconoBuscar />}>
               {texto("talento.mis_postulaciones.buscar")}
             </BotonALaPagina>
           )

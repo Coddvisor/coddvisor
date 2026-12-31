@@ -1,5 +1,5 @@
-// Los textos de «Mi negocio» y del cambio de nombre o de frase que lee el equipo de
-// Coddvisor (RF-TAL-54), y los de «Su equipo» (RF-TAL-18, desde R52): @coddvisor/textos/negocio.
+// Los textos de las pantallas del negocio (Mi negocio, Su equipo, Mis avisos, Postulantes y el registro) y del equipo
+// de Coddvisor (la revisión y las cifras): @coddvisor/textos/negocio (RF-TAL-54, RF-TAL-18).
 // Son de pantallas que bajan aparte: quien busca trabajo no los descarga (RF-TAL-27). Lo que el
 // aviso dice de un negocio, los nombres del menú y lo que no es de esas pantallas salen del
 // catálogo de la web, y también las frases con fecha: las busca ahí el formateador (conFecha).

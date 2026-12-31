@@ -2,7 +2,7 @@
 // Chromium a 375 px. Sin esto la cuenta ofrecía registrarlo otra vez, con un
 // RUC que ya tiene dueño.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";

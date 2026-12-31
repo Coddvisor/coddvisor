@@ -6,7 +6,7 @@ import { Suspense, use, useState } from "react";
 import gato from "../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
 import { AvisoDeError } from "./AvisoDeError.tsx";
-import { Boton } from "./Boton.tsx";
+import { Boton, EnlaceEnFrase } from "./Boton.tsx";
 import { ListaDeDatos, Tarjeta } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
 import {
@@ -27,7 +27,7 @@ import {
 import { Marco, type PropsDelMarco } from "./Marco.tsx";
 import { useMensajePasajero } from "./MensajePasajero.tsx";
 import { Pagina } from "./Pagina.tsx";
-import { Parrafo } from "./Texto.tsx";
+import { Parrafo, Resaltado } from "./Texto.tsx";
 
 const BASE = {
   nombre: "Coddvisor Talento",
@@ -39,7 +39,16 @@ const BASE = {
   textoSaltar: "Ir al contenido",
   hrefInicio: "#inicio",
   nombreDelMenu: "Menú",
-  enlacesDelPie: [{ texto: "Libro de reclamaciones", href: "#libro", icono: <IconoLibro /> }],
+  fraseDelPie: (
+    <>
+      <Resaltado>Talento</Resaltado>, trabajo cerca de su casa. Una parte de{" "}
+      <EnlaceEnFrase href="#coddvisor">Coddvisor</EnlaceEnFrase>.
+    </>
+  ),
+  enlacesDelPie: [
+    { texto: "Para negocios", href: "#para-negocios", deLaMismaWeb: true },
+    { texto: "Libro de reclamaciones", href: "#libro", icono: <IconoLibro /> },
+  ],
 } as const;
 
 /** El marco con lo que se elige en su menú escrito en la página: así se ve que navega sin recargar. */

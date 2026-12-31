@@ -144,6 +144,7 @@ export {
   type CampanaDelMarco,
   type CuentaDelMarco,
   type EnlaceDelPie,
+  type EnlaceDelPieDelMarco,
   Marco,
   type PestanaDelMarco,
   type PropsDelMarco,

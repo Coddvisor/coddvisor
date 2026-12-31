@@ -218,3 +218,29 @@ describe("RF-TAL-17: el caso de un reporte dice lo que se reportó", () => {
     assert.notInclude(h, "a la vista");
   });
 });
+
+describe("RF-TAL-47, RF-TAL-62: de qué es un mensaje, en la cola del equipo", () => {
+  it("RF-TAL-47, RF-TAL-62: también nombra el asunto que no se elige en «Escríbanos»; el que ya no está dice «Mensaje»", async () => {
+    const { nombreDelAsunto } = await import("./revision-del-equipo.tsx");
+    const cat: Catalogos = {
+      ...CAT,
+      escribanos: {
+        asuntos: [{ codigo: "una_consulta", clave: "talento.escribanos.asuntos.una_consulta" }],
+        asuntosAparte: [{ codigo: "aparte", clave: "talento.planes.contrata_seguido" }],
+        largos: [],
+      },
+    };
+    const consulta = texto("talento.escribanos.asuntos.una_consulta");
+    assert.strictEqual(nombreDelAsunto(cat, "una_consulta"), consulta);
+    assert.strictEqual(nombreDelAsunto(cat, "aparte"), texto("talento.planes.contrata_seguido"));
+    assert.strictEqual(
+      nombreDelAsunto(cat, "uno_retirado"),
+      texto("talento.equipo.mensaje.nombre"),
+    );
+    // Un servidor de antes no manda la lista aparte.
+    assert.strictEqual(
+      nombreDelAsunto({ ...cat, escribanos: { asuntos: [], largos: [] } }, "aparte"),
+      texto("talento.equipo.mensaje.nombre"),
+    );
+  });
+});

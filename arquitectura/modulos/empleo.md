@@ -97,6 +97,7 @@ Del plano de control:
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`), y el `op_id`, para no contarlo otra vez si se repite. Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
 | `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
+| `control.respuesta_del_negocio` | Cómo responde cada negocio (RF-TAL-65): el porcentaje, los días y si es «Responde rápido», una fila por negocio. La cifra la pone solo el trabajo `medir_respuestas`; borrar la dirección la vacía. No guarda cuántas personas. La aplicación no la lee: con un RUC de persona, el número es de su dueño |
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada cuenta o local olvidado y cuál de los dos es, para volver a olvidarlo después de restaurar una copia. Solo se anexa. Hoy vive solo dentro de la base: guardarla también fuera llega con el resto de R21 |
@@ -282,12 +283,13 @@ responde 503 y dice que Talento está cerrado por ahora. También cierra la func
 quitándolo.
 
 La cola de la base (el esquema `cola`, encima de pgmq) queda solo para
-`revisar_ruc` y `anonimizar_vencidos`, con argumentos que son solo
-identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
+`revisar_ruc`, `anonimizar_vencidos` y `medir_respuestas` (R58), con argumentos
+que son solo identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
 
 **Los trabajos, en la base (R9, 14-dic-2026).** El reloj de la base (pg_cron,
 `aplicaciones/servidor/src/programar-trabajos.ts`) encola cada hora
-`planear_revision_de_ruc` y `anonimizar_vencidos`, y cada minuto, solo si
+`planear_revision_de_ruc` y `anonimizar_vencidos`, cada día
+`medir_respuestas`, y cada minuto, solo si
 hay pendientes, despierta la función `trabajos` (pg_net), con su propio
 secreto. (Cambio del 30-dic-2026, R44: antes, cada 5 minutos. Encola también los
 dos de identidad, `cuidar_el_equipo` cada hora y `enviar_correos` cada minuto,
@@ -296,8 +298,8 @@ hora.) La función corre una corrida de 100 s: toma un mensaje a la vez,
 oculto 180 s, lo corre y lo termina. Lo que un trabajo encola mientras corre
 entra al terminarlo, en la misma transacción que borra su mensaje. Un trabajo
 con clave fija corre uno a la vez: mientras corre no se encola otro, y lo que
-falta lo encola él mismo al terminar (`anonimizar_vencidos` sigue así desde
-su cursor, una vuelta por mensaje). Si un trabajo falla, se reintenta; al
+falta lo encola él mismo al terminar (`anonimizar_vencidos` y
+`medir_respuestas` siguen así desde su cursor, una vuelta por mensaje). Si un trabajo falla, se reintenta; al
 tercer intento, se abandona y su clave queda libre. El id que recibe cada
 trabajo sale del número de su mensaje: es el mismo en cada reintento, así
 `revisar_ruc` no anota dos veces. Nada de esto cambia el puerto
@@ -1472,6 +1474,62 @@ de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
 - **Dos reglas en un solo lugar:** cuándo se puede responder una entrevista
   (`empleo.entrevista_se_puede_responder`) y cuándo se avisa de un mensaje
   (`empleo.la_persona_conversa`). Las usan Mis postulaciones y Novedades.
+
+## Lo que se decidió en R55 (los planes, 30-dic-2026)
+
+(RF-TAL-62. Plan: `../talento/rondas/r55-planes/`. La página y los botones llegan en
+sus solicitudes 2 y 3.)
+
+- **Los planes se piden a `configuracion.planes_del_negocio(derechos)`**, que da los
+  activos y el del negocio, con cuánto trae cada uno. `empleo` no lee sus tablas.
+- **`GET /api/talento/negocio/planes`** la llama con los derechos que Talento ya hace
+  cumplir, solo para quien publica en algún local. La lista está en
+  `servidor/rutas-de-planes.ts`: un derecho nuevo se suma ahí cuando su pantalla lo
+  respeta. No lleva precios ni lo usado, que es otra cuenta.
+- **El último día que vale un plan es el del local.** La base guarda el instante en que
+  termina, sin incluirlo. Con locales en varias zonas, se dice el día que llega antes.
+- **Un asunto puede no estar en la lista de «Escríbanos».** La columna `es_elegible` de
+  `empleo.asunto_de_mensaje` lo dice, y los catálogos lo mandan en `asuntosAparte`. El
+  plan la llamó `se_elige`; lleva el prefijo que pide BD-08 para un sí o no.
+- **Lo que dejó la revisión adversaria.** La función va en las dos bases, como las demás
+  de los planes: el plan decía que en una. El plan de fábrica no vence aunque su tramo
+  tenga fin, y sin uno activo la función falla con CV041, igual que publicar. Se aceptó
+  que, si el plan cambia justo mientras se lee, salga el de antes hasta recargar.
+
+## Lo que se decidió en R58 (cómo responde el negocio, 30-dic-2026)
+
+La cumple RF-TAL-65. El plan: `../talento/rondas/r58-responde-y-valoraciones/`.
+Esta es su primera solicitud, la base y el servidor: todavía ninguna pantalla la
+muestra.
+
+- **La definición vive en una sola función,** `empleo.medir_respuesta`. Una
+  postulación cuenta cuando se cumplen sus días, respondida o no. Vale la primera
+  respuesta, que sale de `empleo.postulacion_evento`: `respondida_en` es la última.
+- **Lo que pasó primero manda.** Quien se retira o bloquea antes de cumplirse sus
+  días y de que el aviso termine no cuenta; después, cuenta como sin respuesta. Los
+  dos pesan igual: por la cifra no se sabe quién bloqueó. Para eso, bloquear deja
+  escrito que un aviso ya había terminado, como ya lo hacía retirarse
+  (`empleo.fijar_al_bloquear`).
+- **Falta una pieza de R8.** Renovar un aviso que terminó todavía no fija lo que se
+  leía cerrado (RF-TAL-23, su tarea T28). Hasta entonces, si el negocio lo renueva y
+  responde dentro de los 10 días, esa respuesta cuenta; la persona sí la recibió.
+- **Riesgo aceptado: un olvido se puede notar.** La olvidada deja de contar aunque
+  estuviera respondida (RF-TAL-65), y la retirada no. Con pocos casos, la cifra se
+  mueve distinto.
+- **La mide el trabajo `medir_respuestas`,** cada día a las 8:15 UTC, 500 negocios
+  por mensaje, y sigue desde su cursor. El que ya se midió hoy no se toca. La vigía
+  avisa si se abandonó. Medido con cien mil negocios y un millón de postulaciones:
+  127 segundos en total, 1 segundo la peor vuelta.
+- **El público la lee por una puerta,** `empleo.respuesta_del_aviso`, que quita el
+  porcentaje y los días si no se sabe que el RUC es de una empresa. No se copia a
+  `empleo.aviso_publicado`: un RUC que pasa a ser de una persona dejaría su número a
+  la vista. Si leerla falla, el aviso se muestra sin ella.
+- **El negocio la lee por la suya,** `empleo.mi_respuesta`: lo mismo que el público,
+  con qué se mide y, solo para quien revisa postulantes en todos los locales, la
+  cifra completa, que usará Inicio.
+- **Al borrar la dirección del negocio se vacía** (`empleo.olvidar_la_respuesta`), y
+  lo postulado hasta entonces no vuelve a contar.
+- **No ordena nada,** ni a quien postula ni los avisos.
 
 ## Lo que no hace
 

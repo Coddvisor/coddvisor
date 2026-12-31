@@ -3,7 +3,7 @@
 // El sueldo viaja como texto exacto («1300.50»), nunca como número.
 import { z } from "@hono/zod-openapi";
 import { Escribanos } from "./escribanos.ts";
-import { GiroDelNegocio, NegocioDelAviso } from "./ficha-del-negocio.ts";
+import { ComoResponde, GiroDelNegocio, NegocioDelAviso } from "./ficha-del-negocio.ts";
 import { TerminosQueRigen } from "./terminos.ts";
 import { horasCabenEnLosDias, LIMITES_DE_OPCION } from "./valores.ts";
 
@@ -281,6 +281,8 @@ export const FichaPublica = AvisoPublico.extend({
   rucActivoYHabido: z.boolean(),
   /** Desde R46: lo que el negocio cuenta de sí mismo (RF-TAL-54). null si no llenó nada. */
   negocio: NegocioDelAviso.nullable().optional(),
+  /** Desde R58: cómo responde el negocio (RF-TAL-65). null si no hay nada que decir. */
+  comoResponde: ComoResponde.nullable().optional(),
 }).openapi("FichaPublica");
 export type FichaPublica = z.infer<typeof FichaPublica>;
 

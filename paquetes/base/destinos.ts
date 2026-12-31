@@ -45,7 +45,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
     dueno: "cuentas",
     tablas: {
       migracion_aplicada: "comun",
-      // Las 16 tablas de control de Talento: solo las usa el rol de sus puertas,
+      // Las 18 tablas de control de Talento: solo las usa el rol de sus puertas,
       // por tabla o, en visita_por_hora, por columna. En acceso_retirado anotan
       // también las de identidad, que quitan el acceso de un integrante (R21).
       acceso_retirado: "talento-comunidad",
@@ -61,6 +61,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
       reporte_contado_de_cuenta: "talento-comunidad",
       reporte_de_aviso: "talento-comunidad",
       reportes_del_dia: "talento-comunidad",
+      respuesta_del_negocio: "talento-comunidad",
       revision_del_equipo: "talento-comunidad",
       verificacion_negocio: "talento-comunidad",
       version_del_caso: "talento-comunidad",
@@ -109,6 +110,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
 export const FUNCIONES: Readonly<Record<string, Dueno>> = {
   "configuracion.derecho_del_negocio": "cuentas",
   "configuracion.plan_vigente": "cuentas",
+  "configuracion.planes_del_negocio": "cuentas",
   "configuracion.anotar_modulo": "gestion",
   "configuracion.modulos_del_negocio": "gestion",
   "configuracion.modulos_del_plan": "gestion",

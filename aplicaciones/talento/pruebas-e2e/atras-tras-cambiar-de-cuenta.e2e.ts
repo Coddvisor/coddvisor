@@ -1,7 +1,8 @@
 // Si en otra pestaña entra otra cuenta, lo que leyó la anterior no vuelve a la vista con «Atrás»
 // (RF-TAL-10): la memoria del enrutador se vacía al cambiar quién mira.
-import { texto } from "@coddvisor/textos";
+
 import { texto as delNegocio } from "@coddvisor/textos/negocio";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import {
   type ElencoDelEscenario,

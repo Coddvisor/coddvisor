@@ -5,7 +5,7 @@
 // cuando demora, no llega o ya no existe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import { api, entrarComo, perfilDe } from "./escenario.ts";
 import { retenerLaLectura } from "./mientras-carga.ts";

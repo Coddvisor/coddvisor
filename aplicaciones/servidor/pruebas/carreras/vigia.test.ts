@@ -67,9 +67,10 @@ async function cargar(dias: number): Promise<void> {
 }
 
 /** Un mensaje en la cola, listo desde hace tantas horas. */
-async function pendiente(horas: number): Promise<void> {
+async function pendiente(horas: number, nombre = "anonimizar_vencidos"): Promise<void> {
   await b.dueno.unsafe(
-    `select pgmq.send('trabajos', '{"nombre":"anonimizar_vencidos","datos":{}}'::jsonb)`,
+    "select pgmq.send('trabajos', jsonb_build_object('nombre', $1::text, 'datos', '{}'::jsonb))",
+    [nombre],
   );
   await b.dueno.unsafe("update pgmq.q_trabajos set vt = now() - make_interval(hours => $1)", [
     horas,
@@ -102,6 +103,14 @@ describe("la vigía de cada día", () => {
     await b.dueno.unsafe("select pgmq.archive('trabajos', msg_id) from pgmq.q_trabajos");
     expect(await revisar()).toEqual([
       "Vaciados de lo vencido abandonados en los últimos 2 días: 1.",
+    ]);
+  });
+
+  it("RF-TAL-65: una medida de cómo responden los negocios abandonada, lo dice", async () => {
+    await pendiente(0, "medir_respuestas");
+    await b.dueno.unsafe("select pgmq.archive('trabajos', msg_id) from pgmq.q_trabajos");
+    expect(await revisar()).toEqual([
+      "Medidas de cómo responden los negocios abandonadas en los últimos 2 días: 1.",
     ]);
   });
 

@@ -87,5 +87,7 @@
   "20270210080000_las_puertas_del_equipo_en_las_dos_bases.sql": "651969a088fa14311c2d73042f3ecaed2c5052f4b332cf151d015f60d0a0d100",
   "20270213120000_lo_que_lee_quien_invita_al_equipo.sql": "32020a18761f1c3c25defe6451cd6269b9f3f9c7e02d403dfffd1b55915e08fb",
   "20270213122000_los_roles_que_se_dan_al_invitar.sql": "44fb74109c9c738147570522585ffba1bdb20b53e438228e3e9fc6aef8b7c232",
-  "20270213124000_de_que_lado_esta_una_cuenta.sql": "ca56f735656924ebd47e4e356c36d7636bf4590c18cec7460103211103e04d0a"
+  "20270213124000_de_que_lado_esta_una_cuenta.sql": "ca56f735656924ebd47e4e356c36d7636bf4590c18cec7460103211103e04d0a",
+  "20270213180500_los_planes_del_negocio.sql": "d1114ba67dac1aa2662bd1284ea718b82c25597d3f3d142b1ad4637f41a488cb",
+  "20270213181000_quien_puede_en_todo_el_negocio.sql": "a0485de0e6379cfaeb8e22c706f89420f5a3eb32496a3dfd8e3562deca7e095a"
 }

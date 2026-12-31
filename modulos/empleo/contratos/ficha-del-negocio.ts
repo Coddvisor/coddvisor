@@ -19,6 +19,18 @@ export const NegocioDelAviso = z.object({
 });
 export type NegocioDelAviso = z.infer<typeof NegocioDelAviso>;
 
+/**
+ * Cómo responde el negocio a quienes postulan (RF-TAL-65, R58). Con RUC de persona, o si no se sabe de quién es, solo
+ * `rapido`: el porcentaje y los días van en null (RF-TAL-04). `dias` también es null si nadie recibió respuesta.
+ */
+export const ComoResponde = z.object({
+  porcentaje: z.number().int().min(0).max(100).nullable(),
+  dias: z.number().int().min(1).nullable(),
+  /** Si gana «Responde rápido». */
+  rapido: z.boolean(),
+});
+export type ComoResponde = z.infer<typeof ComoResponde>;
+
 /** Las opciones de la ficha. `sePublica` en falso: el aviso no lo muestra, y la vista previa tampoco. */
 export const GiroDelNegocio = z.object({
   codigo: z.string(),
@@ -70,6 +82,12 @@ export const FichaDelNegocio = z
     /** Los largos que rigen hoy, en letras. */
     letrasDelNombre: z.number().int(),
     letrasDeLaFrase: z.number().int(),
+    /** Desde R58: cómo responde, igual que lo lee el público en sus avisos. null si no se dice nada. */
+    comoResponde: ComoResponde.nullable().optional(),
+    /** Desde R58: con qué se mide, para decir por qué todavía no sale. */
+    medicion: z
+      .object({ minimoDePersonas: z.number().int(), diasParaResponder: z.number().int() })
+      .optional(),
   })
   .openapi("FichaDelNegocio");
 export type FichaDelNegocio = z.infer<typeof FichaDelNegocio>;

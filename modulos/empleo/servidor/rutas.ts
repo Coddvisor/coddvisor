@@ -50,7 +50,7 @@ import {
   MensajeRecibido,
   MensajeRespondido,
 } from "../contratos/escribanos.ts";
-import type { NegocioDelAviso } from "../contratos/ficha-del-negocio.ts";
+import type { ComoResponde, NegocioDelAviso } from "../contratos/ficha-del-negocio.ts";
 import {
   CorreccionDelIdentificador,
   CorregirIdentificador,
@@ -81,6 +81,7 @@ import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./p
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
 import { rutasDeNovedades } from "./rutas-de-novedades.ts";
+import { rutasDePlanes } from "./rutas-de-planes.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 import { rutasDelInicio } from "./rutas-del-inicio.ts";
@@ -757,6 +758,29 @@ function negocioDelAviso(f: {
   return Object.values(negocio).some((v) => v !== null) ? negocio : null;
 }
 
+/**
+ * Cómo responde el negocio de un aviso (RF-TAL-65), ya sin los números si es de una persona: los quita la base. Va en su
+ * propia transacción: si falla, el aviso se muestra igual, sin ella.
+ */
+async function comoResponde(base: BaseDeEmpleo, aviso: string): Promise<ComoResponde | null> {
+  try {
+    const [r] = await base.enTransaccion((tx) =>
+      tx.consultar<{ porcentaje: number | null; dias: number | null; es_rapida: boolean }>(
+        "select porcentaje, dias, es_rapida from empleo.respuesta_del_aviso($1)",
+        [aviso],
+      ),
+    );
+    return r ? { porcentaje: r.porcentaje, dias: r.dias, rapido: r.es_rapida } : null;
+  } catch (e) {
+    // Queda dicho en el registro, solo con su código: si fallara siempre, nadie lo notaría en el aviso.
+    const codigo = (e as { code?: unknown } | null)?.code;
+    console.error(
+      `[servidor] cómo responde un negocio: ${typeof codigo === "string" ? codigo : "falló"}`,
+    );
+    return null;
+  }
+}
+
 /** Si un mensaje que la base rechazó es muy corto o muy largo, y cuánto pide la política; si no fue por eso, null. */
 function falloDelLargo(texto: string, pais: string, largos: Escribanos["largos"]): Fallo | null {
   const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
@@ -805,13 +829,23 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         tx.consultar<{ codigo: string; clave: string }>(
           `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' order by orden, codigo`,
         );
+      // De una sola lectura: cada asunto sale en una lista y solo en una (RF-TAL-47, RF-TAL-62).
+      const asuntos = await tx.consultar<{ codigo: string; clave: string; seElige: boolean }>(
+        `select codigo, clave_de_texto as clave, es_elegible as "seElige"
+           from empleo.asunto_de_mensaje where estado = 'activo' order by orden, codigo`,
+      );
+      const losAsuntos = (seElige: boolean) =>
+        asuntos
+          .filter((a) => a.seElige === seElige)
+          .map(({ codigo, clave }) => ({ codigo, clave }));
       return {
         unidades: await leer("empleo.unidad_de_pago"),
         oficios: await leer("empleo.oficio"),
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
         motivosDeReporte: await leer("empleo.motivo_de_reporte"),
         escribanos: {
-          asuntos: await leer("empleo.asunto_de_mensaje"),
+          asuntos: losAsuntos(true),
+          asuntosAparte: losAsuntos(false),
           largos: await largosDelMensaje(tx),
         },
         giros: await tx.consultar<{ codigo: string; clave: string; sePublica: boolean }>(
@@ -1036,6 +1070,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         razonSocial: f.razon_social,
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
         negocio: negocioDelAviso(f),
+        comoResponde: await comoResponde(d.base, f.id),
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
         direccion: f.direccion,
@@ -1800,6 +1835,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.route("/", rutasDePostulaciones(d));
   app.route("/", rutasParaPublicar(d));
+  app.route("/", rutasDePlanes(d));
   app.route("/", rutasDeTerminos(d));
   // De qué lado está la cuenta (R53).
   app.route("/", rutasDelLado(d));

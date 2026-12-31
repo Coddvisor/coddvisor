@@ -22,7 +22,7 @@
 // siembra para todas las pruebas del archivo (van en serie, en una base común).
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil } from "./escenario.ts";
 import { yaCargo } from "./mientras-carga.ts";
@@ -262,12 +262,10 @@ async function revisarPortada(page: Page, conPortada: boolean, donde: string) {
     ),
   );
   expect(loPrimero, `${donde}: la portada empieza en el borde de la página`).toBe(comun);
-  for (const [cual, elemento] of [
-    ["la firma", page.getByRole("banner").getByRole("link").first()],
-    ["la página", page.locator("main > [data-portada] + div")],
-    ["el libro", page.getByRole("contentinfo").getByRole("link").first()],
-  ] as const)
-    expect(await borde(elemento), `${donde}: ${cual} empieza donde la portada`).toBe(comun);
+  expect(
+    await borde(page.locator("main > [data-portada] + div")),
+    `${donde}: la página empieza donde la portada`,
+  ).toBe(comun);
 }
 
 /** Dónde empiezan la firma y el pie, y dónde termina la cabecera, en la primera página que se abrió a cada ancho. */
@@ -285,9 +283,16 @@ async function revisarQueNoSeMueva(page: Page, ancho: number, donde: string) {
       caja("header a")?.left ?? -1,
       cabecera?.left ?? -1,
       cabecera?.right ?? -1,
-      caja("footer a")?.left ?? -1,
+      caja("footer p")?.left ?? -1,
     ];
   });
+  // De lado a lado de la pantalla, y el pie empieza donde la firma (RF-TAL-66, EX-33).
+  expect(bordes, `${donde}: la cabecera y el pie, de lado a lado`).toEqual([
+    bordes[0],
+    0,
+    ancho,
+    bordes[0],
+  ]);
   const primera = DEL_MARCO.get(ancho);
   if (!primera) return void DEL_MARCO.set(ancho, { donde, bordes });
   expect(bordes, `${donde}: la cabecera y el pie, donde en «${primera.donde}»`).toEqual(

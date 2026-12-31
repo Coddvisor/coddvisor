@@ -116,6 +116,7 @@ CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territor
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER olvidado_en_talento AFTER UPDATE OF olvidado_en ON nucleo.establecimiento FOR EACH ROW WHEN (((old.olvidado_en IS NULL) AND (new.olvidado_en IS NOT NULL))) EXECUTE FUNCTION empleo.al_olvidar_un_local();
 CREATE TRIGGER olvidado_no_cambia BEFORE UPDATE ON nucleo.establecimiento FOR EACH ROW WHEN ((old.olvidado_en IS NOT NULL)) EXECUTE FUNCTION nucleo.local_olvidado_no_cambia();
+CREATE TRIGGER olvidado_y_su_respuesta AFTER UPDATE OF olvidado_en ON nucleo.establecimiento FOR EACH ROW WHEN (((old.olvidado_en IS NULL) AND (new.olvidado_en IS NOT NULL))) EXECUTE FUNCTION empleo.olvidar_la_respuesta();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.establecimiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();

@@ -114,6 +114,7 @@
   --spacing-column: var(--size-column);
   --spacing-content-entry: var(--size-content-entry);
   --spacing-content-narrow: var(--size-content-narrow);
+  --spacing-content-reading: var(--size-content-reading);
   --spacing-content-wide: var(--size-content-wide);
   --spacing-control: var(--size-control);
   --spacing-control-md: var(--size-control-md);

@@ -70,11 +70,12 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre diez puertas: la web, los correos, el CV, publicar un aviso, Mi negocio, Mi perfil, la app, la web del sistema, las pruebas y los documentos legales", () => {
+  it("FR-01: el paquete abre once puertas: la web, los correos, la cuenta, el CV, publicar un aviso, Mi negocio, Mi perfil, la app, la web del sistema, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       // Los escribe el servidor: la web no los baja (RF-TAL-55).
       "./correo": "./correo.ts",
+      "./cuenta": "./cuenta.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
       "./negocio": "./negocio.ts",
@@ -119,9 +120,11 @@ describe("EX-19: las tres entradas de textos", () => {
     assert.isTrue(pruebas.existe("talento.cv.pdf.celular"));
   });
 
-  it("RF-TAL-19: el marco del CV dice lo mismo que el de Talento: el nombre, la línea de servicio privado y el libro", () => {
-    const delMarco = Object.entries(cv.todas()).filter(([c]) => c.startsWith("talento.cv.marco."));
-    assert.isAtLeast(delMarco.length, 6);
+  it("RF-TAL-19: el marco del CV dice lo mismo que el de Talento: el nombre, la línea de servicio privado, el pie y el libro", () => {
+    const delMarco = Object.entries(cv.todas()).filter(([c]) =>
+      /^talento\.cv\.(marco|menu)\./.test(c),
+    );
+    assert.isAtLeast(delMarco.length, 11);
     for (const [clave, frase] of delMarco)
       assert.strictEqual(frase, web.texto(clave.replace("talento.cv.", "talento.")), clave);
   });

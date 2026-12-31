@@ -81,12 +81,13 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo diez puertas, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo once puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
   olvidar a una persona (la puerta, que reconoce su pedido repetido, y el núcleo
   que vacía lo suyo), volver a olvidar después de restaurar una copia y la que
   comprueba si quedó algo, anonimizar lo vencido, borrar el
-  perfil de la dueña de un negocio pasada su fecha, el trabajo que revisa el RUC,
+  perfil de la dueña de un negocio pasada su fecha, el trabajo que revisa el RUC, el
+  que mide cómo responde cada negocio (R58, RF-TAL-65: solo guarda sumas),
   las cifras del equipo de Coddvisor y la que reconoce un pedido ya hecho por
   su `op_id`. El trabajo del RUC busca los negocios
   con alguien en Me interesa y devuelve solo ids de negocios (R8,
@@ -1424,17 +1425,19 @@ regla, en la misma solicitud.
   `configuracion.situacion_de_la_empresa`) y lo que se ofrece al registrarse
   (`configuracion.pais_ofrecido`, `configuracion.plan_en_el_registro` y
   `configuracion.situacion_en_el_registro`), con sus funciones
-  `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
+  `configuracion.plan_vigente()`, `configuracion.planes_del_negocio()` y
+  `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  17 tablas de control de Talento, `control.acceso_retirado`,
+  18 tablas de control de Talento, `control.acceso_retirado`,
   `control.aviso_publicado_de`,
   `control.cambio_de_ficha`, `control.cancelacion_del_negocio`,
   `control.direccion_verificada`,
   `control.intento_de_revisar_ruc`, `control.lectura_del_equipo`,
   `control.mensaje_a_coddvisor`, `control.olvido`, `control.postulacion_vista`,
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
-  `control.reportes_del_dia`, `control.revision_del_equipo`,
+  `control.reportes_del_dia`, `control.respuesta_del_negocio`,
+  `control.revision_del_equipo`,
   `control.verificacion_negocio`, `control.version_del_caso` y
   `control.visita_por_hora`. Su rol de puertas es `coddvisor_puertas_empleo`. El
   rol `coddvisor_olvidos` ejecuta las funciones de volver a olvidar después de
@@ -2005,6 +2008,14 @@ desde aquí nombra también el cambio. Uno solo espera por negocio, y resuelto
 solo se vacía su texto, a su plazo o al olvidar (plan de R46, decisión 1).
 Pendiente de la aprobación de un administrador.
 
+Con R58 de Talento (30-dic-2026) entra a la lista de control
+`control.respuesta_del_negocio`: qué parte de quienes postularon a un negocio
+recibió respuesta a tiempo y en cuántos días, una fila por negocio. La cifra la
+pone solo el trabajo de cada día, y borrar la dirección la vacía (RF-TAL-65). La aplicación no la lee porque, con un
+RUC de persona, el número es un dato de su dueño y permitiría unir sus avisos:
+el público lo pide por una puerta que lo quita. No guarda cuántas personas (plan
+de R58, decisión 1). Pendiente de la aprobación de un administrador.
+
 Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
 `control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día
 del país, por tipo de página, origen y equipo. No es de un negocio ni de una
@@ -2109,7 +2120,8 @@ archivo desde el primero) y sigue con el registro de tablas; y lo de las
 cuentas, que llega vacío con lo ya despachado. No lleva las tablas de control
 de Talento: el retiro le quita 13 (BD-15), y las que nacieron después,
 `control.mensaje_a_coddvisor`, `control.cambio_de_ficha`,
-`control.acceso_retirado` y `control.version_del_caso`, nunca llegaron a ella.
+`control.acceso_retirado`, `control.version_del_caso` y
+`control.respuesta_del_negocio`, nunca llegaron a ella.
 Las reglas son las mismas
 en las dos, y el verificador da cero faltas en cada una
 (`paquetes/base/pruebas/verificador-por-base.test.ts`). Qué tablas de las

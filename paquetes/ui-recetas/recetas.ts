@@ -148,10 +148,12 @@ export const papelesDeLaFranja = [
 ] as const;
 
 /**
- * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es uno solo, el de la página ancha,
- * sea cual sea la página que llevan: así la firma y el menú no se mueven al ir de una a otra (EX-33).
+ * Lo que va de lado a lado de la pantalla: la cabecera y el pie (R59, como la maqueta de Talento). Su aire es uno
+ * solo, sea cual sea la página que llevan: así la firma y el menú no se mueven al ir de una a otra (EX-33).
  */
-const DE_LADO_A_LADO = "mx-auto w-full max-w-content-wide";
+const DE_LADO_A_LADO = "w-full px-4 tablet:px-6 wide:px-12";
+/** El ancho de una portada: el de la página ancha, para que todo lo de la página empiece en el mismo borde. */
+const DE_LA_PORTADA = "mx-auto w-full max-w-content-wide";
 
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
@@ -171,13 +173,13 @@ export const marco = tv({
       FOCO,
     ],
     cabecera: "bg-card text-foreground",
-    privada: [DE_LADO_A_LADO, "px-4 pt-2 tablet:px-6 wide:px-8"],
+    privada: [DE_LADO_A_LADO, "pt-2"],
     lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
     cabeceraDentro: [
       DE_LADO_A_LADO,
       // Si la firma y los botones no caben en una fila, como con la letra grande, los botones bajan.
       "flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
-      "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
+      "min-h-masthead-phone tablet:min-h-masthead max-tablet:pe-2",
     ],
     firma: [
       // En el teléfono cede sitio: el nombre baja de línea, y los botones pasan abajo solo si no entra
@@ -209,8 +211,8 @@ export const marco = tv({
       FOCO,
     ],
     fin: "ms-auto flex items-center gap-2",
-    // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
-    accion: "",
+    // La acción de la cabecera tiene la forma del botón secundario (EX-10). En el teléfono va solo su ícono: menos aire.
+    accion: "max-tablet:min-w-control max-tablet:px-3",
     // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
     // en rojo: no es la acción principal ni un error.
     campana: [
@@ -240,9 +242,17 @@ export const marco = tv({
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
       DE_LADO_A_LADO,
-      "px-4 py-6 tablet:px-6 wide:px-8",
-      "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
-      "text-small text-subtle-foreground",
+      "py-6 flex flex-col gap-4 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
+      "text-small text-foreground",
+    ],
+    // Qué es el producto; a su derecha, desde la tableta, los enlaces.
+    frase: "m-0 min-w-0",
+    enlacesDelPie: "m-0 p-0 list-none flex flex-wrap gap-x-4 tablet:ms-auto",
+    // Un enlace suelto, en el azul de los enlaces y subrayado, con ícono o sin él (EX-18).
+    enlaceDelPie: [
+      "inline-flex items-center gap-2 min-h-control rounded-control",
+      "text-link underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
+      FOCO,
     ],
   },
   variants: {
@@ -256,11 +266,6 @@ export const marco = tv({
       true: { raiz: "max-desktop:pb-tabbar" },
       false: {},
     },
-    // Sin cuenta, la acción es la última pestaña del teléfono: en la cabecera, solo desde la computadora.
-    accionEnLaBarra: {
-      true: { accion: "max-desktop:hidden" },
-      false: { accion: "" },
-    },
     // Mientras falta lo que lo empuja, el pie guarda su alto y no se muestra: sale una vez, donde queda.
     pieEnCamino: {
       true: { pie: "invisible" },
@@ -270,7 +275,6 @@ export const marco = tv({
   defaultVariants: {
     conLogotipo: false,
     conBarra: false,
-    accionEnLaBarra: false,
     pieEnCamino: false,
   },
 });
@@ -417,7 +421,14 @@ export const titulo = tv({
   // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18).
   base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
   variants: {
-    nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
+    // «tarjeta»: el nombre de una tarjeta, más chico que el de una sección de la página (R59).
+    // Una sección, en el teléfono, es más chica que el título de la página, que ahí mide lo de «h2» (R59).
+    nivel: {
+      1: "text-h1",
+      2: "text-card-title-wide tablet:text-h2",
+      3: "text-lead",
+      tarjeta: "text-card-title-wide",
+    },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
     // lo enfoca el programa, así que su anillo se ve con cualquier foco, también
     // después de un toque o un clic.
@@ -853,11 +864,11 @@ export const grupo = tv({
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
         cuenta: "ms-1",
-        opciones: "flex flex-row flex-wrap gap-2",
+        opciones: "flex flex-row flex-wrap gap-1",
         // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
         fila: "relative items-center rounded-pill px-4 py-2 border border-border-control bg-card text-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
         control: "absolute inset-0 size-full m-0 opacity-0",
-        texto: "font-medium text-inherit",
+        texto: "text-small font-medium text-inherit",
       },
       // Las píldoras que filtran la lista de abajo (R43): más juntas y con la letra chica. Lo que filtran ya se
       // ve, así que su leyenda solo la oye quien no las ve. Cada una sigue midiendo lo que un control (EX-18).
@@ -1798,7 +1809,7 @@ export const encabezado = tv({
     // bloque para que su línea siga el modo de la página.
     bloque: "bg-card text-foreground",
     dentro: [
-      DE_LADO_A_LADO,
+      DE_LA_PORTADA,
       "px-4 tablet:px-6 wide:px-8",
       "desktop:flex desktop:items-center desktop:gap-12",
     ],
@@ -1828,6 +1839,8 @@ export const encabezado = tv({
     persona: "flex flex-col min-w-0",
     pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
+    // El título y su bajada, juntos: la acción queda al lado de los dos (R59).
+    textos: "flex flex-col min-w-0",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
     bajada: "m-0 text-pretty wrap-anywhere",
     bajadaAparte: "block",
@@ -1836,7 +1849,10 @@ export const encabezado = tv({
   },
   variants: {
     portada: {
-      no: { titulo: "text-h1", bajada: "text-body leading-body text-muted-foreground" },
+      no: {
+        titulo: "text-h2 tablet:text-h1",
+        bajada: "text-body leading-body text-muted-foreground",
+      },
       baja: {
         dentro: "pt-2 pb-3 tablet:pt-4 tablet:pb-6",
         cuerpo: "gap-1 tablet:gap-2",
@@ -1886,10 +1902,10 @@ export const lema = tv({
  */
 export const pildorasDeEnlaces = tv({
   slots: {
-    raiz: "flex flex-row flex-wrap gap-2",
+    raiz: "flex flex-row flex-wrap gap-1",
     enlace: [
       "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
-      "bg-card text-body font-medium text-foreground no-underline",
+      "bg-card text-small font-medium text-foreground no-underline",
       "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background",
       "forced-colors:aria-[current=page]:border-4",
       FOCO,
@@ -1899,7 +1915,8 @@ export const pildorasDeEnlaces = tv({
 
 /**
  * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
- * listas con su detalle al lado y para toda página con portada; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
+ * listas con su detalle al lado y para toda página con portada; la angosta, para llenar algo; la de lectura, una
+ * columna para leer de corrido, como un aviso; y la de entrar, para una tarjeta
  * centrada. La columna es la de hoy, solo mientras dura la ronda R12: la de cada página que todavía no
  * tiene su par en la maqueta.
  */
@@ -1909,6 +1926,7 @@ export const pagina = tv({
     ancho: {
       ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
       angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
+      lectura: ["max-w-content-reading", ...ESPACIO_DE_PAGINA],
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",
     },

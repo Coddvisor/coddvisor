@@ -1,13 +1,15 @@
 // El reloj de los trabajos (R9, T16; plan de R9, decisiones 4 y 12), en la
 // imagen de Supabase: el guion de plataforma prende pg_cron y pg_net, guarda
-// en Vault la dirección y el secreto de la función trabajos y deja siete
-// tareas con su hora: encolar los cinco trabajos que la declaran
+// en Vault la dirección y el secreto de la función trabajos y deja ocho
+// tareas con su hora: encolar los seis trabajos que la declaran
 // (trabajosDeTalento), despertar la función cada minuto solo si hay
 // pendientes, y limpiar cada semana el registro del reloj. Corre con el
 // «postgres» de Supabase, que no es superusuario. Repetido, no duplica nada.
 //
 // La hora de cada tarea la pone pg_cron; aquí se corre el comando de cada
-// una, sin esperar su hora.
+// una, sin esperar su hora. Por eso el reloj de esta base no lanza nada solo:
+// si el minuto cambiaba con algo pendiente, su pedido llegaba en medio de la
+// prueba siguiente, que fallaba según el segundo en que corría.
 import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { CLAVE_DE_ANONIMIZAR } from "@coddvisor/empleo/servidor";
@@ -42,6 +44,8 @@ beforeAll(async () => {
   red = await new Network().start();
   b = await baseDeSupabase(entornoDePrueba(), red);
   postgresDeSupabase = await conectar(`postgres://postgres:postgres@${b.base}`);
+  await b.dueno.unsafe("alter system set cron.launch_active_jobs = off");
+  await b.dueno.unsafe("select pg_reload_conf()");
 }, 300_000);
 
 afterAll(async () => {
@@ -62,7 +66,7 @@ const programar = (secreto = SECRETO) =>
 
 const tareas = () =>
   b.dueno.unsafe<{ jobname: string; schedule: string }[]>(
-    "select jobname, schedule from cron.job order by jobname",
+    "select jobname, schedule from cron.job where active order by jobname",
   );
 
 /** Corre el comando de una tarea como lo correría pg_cron: con su usuario. */
@@ -91,7 +95,7 @@ async function esperarPedidos(cuantos: number, ms = 10_000) {
 }
 
 describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
-  it("RF-TAL-04, RF-TAL-20, RF-TAL-52, RF-TAL-55: deja siete tareas con su hora, y repetido no duplica nada", async () => {
+  it("RF-TAL-04, RF-TAL-20, RF-TAL-52, RF-TAL-55, RF-TAL-65: deja ocho tareas con su hora, y repetido no duplica nada", async () => {
     await programar();
     await programar(`${SECRETO}-otro`);
     await programar();
@@ -102,6 +106,7 @@ describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
       { jobname: TAREAS_DEL_RELOJ.enviar_correos, schedule: "* * * * *" },
       { jobname: TAREAS_DEL_RELOJ.limpiar_codigos, schedule: "15 * * * *" },
       { jobname: TAREAS_DEL_RELOJ.limpiar, schedule: expect.stringMatching(/^\d+ \d+ \* \* \d$/) },
+      { jobname: TAREAS_DEL_RELOJ.medir_respuestas, schedule: "15 8 * * *" },
       { jobname: TAREAS_DEL_RELOJ.planear_revision_de_ruc, schedule: "0 * * * *" },
     ]);
     const secretos = await b.dueno.unsafe<{ name: string; n: number }[]>(

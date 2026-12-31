@@ -8,31 +8,31 @@ necesitan la 1. La 3 necesita además que R51 esté completa en `main`.
 
 ## Solicitud 1: la base y el servidor
 
-- [ ] T1 Los cinco datos con fecha y sus topes. Cumple: RF-TAL-65. Hecho cuando: un
+- [x] T1 Los cinco datos con fecha y sus topes. Cumple: RF-TAL-65. Hecho cuando: un
   porcentaje de 101 o un mínimo de 0 se rechaza, y la ventana larga no puede pasar del
-  plazo de vaciado.
-- [ ] T2 La tabla de la cifra, sus listas y el inventario. Cumple: RF-TAL-65, RNF-PRI-06.
-  Hecho cuando: la aplicación no puede leerla y el inventario nombra sus columnas.
-- [ ] T3 El índice por negocio y fecha. Cumple: RF-TAL-65. Hecho cuando: la consulta de un
-  negocio lo usa en PostgreSQL.
-- [ ] T4 El cálculo: quién cuenta y quién no. Necesita: T1, T2. Cumple: RF-TAL-65. Hecho
+  plazo de vaciado. (hecha por FA, 2026-12-30)
+- [x] T2 La tabla de la cifra, sus listas y el inventario. Cumple: RF-TAL-65, RNF-PRI-06.
+  Hecho cuando: la aplicación no puede leerla y el inventario nombra sus columnas. (hecha por FA, 2026-12-30)
+- [x] T3 El índice por negocio y fecha. Cumple: RF-TAL-65. Hecho cuando: la consulta de un
+  negocio lo usa en PostgreSQL. (hecha por FA, 2026-12-30)
+- [x] T4 El cálculo: quién cuenta y quién no. Necesita: T1, T2. Cumple: RF-TAL-65. Hecho
   cuando: pasan las pruebas de base de 93, 12 y 0, de los minutos, de retirarse y
-  bloquear, de los excluidos, del mínimo y de las dos ventanas.
-- [ ] T5 Las tandas, la repetición y la cifra que se vacía. Necesita: T4. Cumple:
+  bloquear, de los excluidos, del mínimo y de las dos ventanas. (hecha por FA, 2026-12-30)
+- [x] T5 Las tandas, la repetición y la cifra que se vacía. Necesita: T4. Cumple:
   RF-TAL-65. Hecho cuando: repetirlo no cambia nada y quien baja del mínimo queda sin
-  cifra.
-- [ ] T6 El trabajo diario, su hora, su aviso si falla, y la medida. Necesita: T3, T5.
+  cifra. (hecha por FA, 2026-12-30)
+- [x] T6 El trabajo diario, su hora, su aviso si falla, y la medida. Necesita: T3, T5.
   Cumple: RF-TAL-65. Hecho cuando: dos a la vez dejan una fila en PostgreSQL, y queda
-  anotado cuánto tarda con cien mil negocios y un millón de postulaciones.
-- [ ] T7 La página del aviso dice cómo responde. Necesita: T4. Cumple: RF-TAL-65,
+  anotado cuánto tarda con cien mil negocios y un millón de postulaciones. (hecha por FA, 2026-12-30)
+- [x] T7 La página del aviso dice cómo responde. Necesita: T4. Cumple: RF-TAL-65,
   RF-TAL-04, RF-TAL-07, RF-TAL-21. Hecho cuando: con RUC de persona o sin saberlo no sale
-  ningún número, y las dos listas responden igual que antes.
-- [ ] T8 La ficha del negocio la trae, con qué se mide y quién ve la cifra completa.
+  ningún número, y las dos listas responden igual que antes. (hecha por FA, 2026-12-30)
+- [x] T8 La ficha del negocio la trae, con qué se mide y quién ve la cifra completa.
   Necesita: T4. Cumple: RF-TAL-54, RF-TAL-18. Hecho cuando: pasan las pruebas de la dueña,
-  el encargado y uno ajeno.
-- [ ] T9 La revisión adversaria y `empleo.md`. Necesita: T6, T7, T8. Cumple: RF-TAL-65,
+  el encargado y uno ajeno. (hecha por FA, 2026-12-30)
+- [x] T9 La revisión adversaria y `empleo.md`. Necesita: T6, T7, T8. Cumple: RF-TAL-65,
   RNF-PRI-06. Hecho cuando: cada hallazgo está corregido o anotado con su motivo, y
-  `pnpm verificar` pasa.
+  `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: el aviso y Mi negocio
 

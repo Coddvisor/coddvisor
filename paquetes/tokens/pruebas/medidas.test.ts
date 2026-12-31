@@ -168,6 +168,7 @@ describe("EX-17: los cortes y los anchos con nombre", () => {
     const anchos: Record<string, number> = {
       "size.content-wide": 1240,
       "size.content-narrow": 880,
+      "size.content-reading": 560,
       "size.content-entry": 520,
       "size.aside": 360,
       "size.aside-narrow": 320,

@@ -12,7 +12,7 @@ import type {
   PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MisPermisos } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,
@@ -367,8 +367,12 @@ export function ListaDeMisAvisos({
         acciones={
           // Sin avisos, «Publicar» es el primer paso de la pantalla vacía: una sola acción principal (EX-10, EX-14).
           publica && !sinNinguno ? (
-            <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
-              <IconoMas />
+            <BotonALaPagina
+              to="/avisos/nuevo"
+              intent="principal"
+              ancho="completo"
+              icono={<IconoMas />}
+            >
               {texto("talento.avisos.nuevo")}
             </BotonALaPagina>
           ) : null
@@ -384,8 +388,12 @@ export function ListaDeMisAvisos({
           )}
         >
           {publica ? (
-            <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
-              <IconoMas />
+            <BotonALaPagina
+              to="/avisos/nuevo"
+              intent="principal"
+              ancho="completo"
+              icono={<IconoMas />}
+            >
               {texto("talento.avisos.nuevo")}
             </BotonALaPagina>
           ) : null}
