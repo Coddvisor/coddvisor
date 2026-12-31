@@ -2,12 +2,13 @@
 // un renglón y un botón por cosa (EX-07, EX-15). Todo lo cuenta el servidor en un solo pedido; aquí solo se escribe.
 // Lo que a la persona no le toca ver llega vacío y no se dibuja: nunca un cero (RF-TAL-18). Baja aparte: la ruta y lo
 // que carga están en inicio-del-negocio.tsx (RF-TAL-27).
-import type { InicioDelNegocio } from "@coddvisor/empleo/contratos";
+import type { InicioDelNegocio, PublicacionesDelMes } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos/negocio";
 import {
   Accesos,
   BandaDeCifras,
+  BarraDeAvance,
   Cifra,
   type CifraDeLaBanda,
   DosColumnas,
@@ -32,6 +33,7 @@ import {
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { diasDesde, fecha, momento, numero } from "../formato.ts";
 import { zonaDelDia } from "../pais.ts";
+import { usoDelPlan, VerPlanes } from "../piezas/uso-del-plan.tsx";
 import { claveSegunCantidad } from "../plural.ts";
 import { horasDelSaludo, saludo } from "../saludo.ts";
 
@@ -42,6 +44,8 @@ export interface LoCargadoDelInicio {
   /** Si publica avisos en algún local. */
   readonly publica: boolean;
   readonly inicio: InicioDelNegocio;
+  /** Lo que usó de su plan (RF-TAL-62), o null si no publica o no se pudo leer: no se inventa un cero. */
+  readonly uso: PublicacionesDelMes | null;
 }
 
 /** Una frase que cambia con la cantidad: «1 persona…» o «{n} personas…». */
@@ -305,7 +309,7 @@ function SinNadaQueContar({ publica, inicio }: Pick<LoCargadoDelInicio, "publica
   );
 }
 
-export function LoDelInicio({ nombre, negocio, publica, inicio }: LoCargadoDelInicio) {
+export function LoDelInicio({ nombre, negocio, publica, inicio, uso }: LoCargadoDelInicio) {
   const { avisos, revisa } = inicio;
   const zona = inicio.zonaHoraria ?? zonaDelDia();
   const [local] = negocio.locales;
@@ -381,6 +385,11 @@ export function LoDelInicio({ nombre, negocio, publica, inicio }: LoCargadoDelIn
                       }),
                     )}
                   />
+                  {uso && uso.delMes > 0 ? (
+                    <BarraDeAvance valor={uso.usadas} maximo={uso.delMes}>
+                      {usoDelPlan(uso)} <VerPlanes />
+                    </BarraDeAvance>
+                  ) : null}
                 </Tarjeta>
               }
             >

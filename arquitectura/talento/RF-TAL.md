@@ -4023,7 +4023,7 @@ que trae cada uno. Lo que trae sale de los derechos del plan (RF-PLA-02), y solo
 muestra lo que Talento ya hace cumplir.
 
 Mientras Talento no pueda cobrar, los demás planes dicen que todavía no se pueden
-contratar y no muestran un precio. Pedir uno manda un mensaje a Coddvisor (RF-TAL-47)
+contratar y no muestran un precio. El de fábrica no lo dice ni se pide: se tiene solo. Pedir uno manda un mensaje a Coddvisor (RF-TAL-47)
 con su propio asunto y el nombre del plan. No cambia el plan del negocio, y la pantalla
 lo dice antes de enviar.
 
@@ -4045,8 +4045,8 @@ administrador del repositorio, no el negocio.
   nuevo sin tocar el programa.
 - Dado un plan que se desactivó, entonces no sale entre los demás, y quien lo tiene lo
   sigue viendo como el suyo.
-- Dado cualquier plan que no es el suyo, entonces dice que todavía no se puede contratar
-  y la página no muestra ningún precio.
+- Dado cualquier plan que no es el suyo ni el de fábrica, entonces dice que todavía no
+  se puede contratar. La página no muestra ningún precio.
 - Dado quien publica, cuando pide un plan y envía, entonces el equipo recibe el mensaje
   con ese asunto y el nombre del plan, y el plan del negocio no cambia.
 - Dado que se corta la red al enviar y vuelve a tocar, entonces llega un solo mensaje.
@@ -4057,7 +4057,9 @@ administrador del repositorio, no el negocio.
 - Dado que lo usado no carga, entonces Mis avisos, Postulantes e Inicio se ven igual, sin
   la frase ni el botón.
 
-(Escrito el 30-dic-2026 con R55, desde la maqueta de `prototipos/talento/`.)
+(Escrito el 30-dic-2026 con R55, desde la maqueta de `prototipos/talento/`. Cambio del
+31-dic-2026: el plan de fábrica no dice que «todavía no se puede contratar», porque quien
+tiene otro vuelve a él solo.)
 
 ## RF-TAL-63 La campana y Novedades
 

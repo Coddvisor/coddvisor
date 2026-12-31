@@ -67,6 +67,7 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   inicio: <IconoCasa />,
   mis_avisos: <IconoMaletin />,
   postulantes: <IconoBandeja />,
+  planes: <IconoLista />,
   cifras: <IconoLista />,
   revision: <IconoMaletin />,
 };
@@ -81,6 +82,7 @@ const ICONOS_DE_LA_CUENTA: Readonly<Record<FilaDeLaCuenta["icono"], ReactNode>> 
   ajustes: <IconoAjustes />,
   tienda: <IconoTienda />,
   usuarios: <IconoUsuarios />,
+  lista: <IconoLista />,
   buscar: <IconoBuscar />,
 };
 
@@ -222,6 +224,7 @@ function Disposicion() {
         href: p.href,
         icono: ICONOS_DE_PESTANA[p.clave],
         marcada: p.marcada,
+        soloEnLaComputadora: p.soloEnLaComputadora,
       }))}
       campana={
         menu.campana
@@ -252,6 +255,7 @@ function Disposicion() {
                     href: f.href,
                     icono: ICONOS_DE_LA_CUENTA[f.icono],
                     actual: f.href === camino,
+                    soloEnElCelular: f.soloEnElCelular,
                     alTocar: alTocar(f.pasaA),
                   })),
                 ),

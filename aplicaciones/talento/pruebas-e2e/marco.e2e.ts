@@ -244,7 +244,7 @@ test("RF-TAL-19, EX-26: la encargada de un local ve el menú del negocio sin su 
     expect(
       await abrirElMenuDeLaCuenta(suya),
       `la encargada no ve Su equipo, a ${ancho.width}`,
-    ).toEqual(["/negocio", "/cuenta"]);
+    ).toEqual(["/negocio", "/negocio/planes", "/cuenta"]);
   }
   await suya.context().close();
 });
@@ -266,7 +266,7 @@ test("RF-TAL-19, EX-26: quien es del equipo de Coddvisor ve el menú del equipo"
 /** La fila de Mi cuenta que pasa al otro lado. */
 const filaDelPaso = (page: Page, clave: "ir_a_mi_negocio" | "buscar_trabajo") =>
   page.getByRole("main").getByRole("link", { name: texto(`talento.menu.${clave}`), exact: true });
-const DEL_NEGOCIO = ["/negocio", "/negocio/equipo", "/cuenta"];
+const DEL_NEGOCIO = ["/negocio", "/negocio/equipo", "/negocio/planes", "/cuenta"];
 const DE_LA_PERSONA = ["/perfil", "/cuenta"];
 
 test("RF-TAL-59: el menú de la dueña lleva solo lo de su negocio, también en Mi cuenta y al recargar, y desde ahí pasa al otro lado y vuelve", async ({

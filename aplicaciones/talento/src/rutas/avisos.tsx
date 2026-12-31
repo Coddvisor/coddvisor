@@ -7,7 +7,12 @@ import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { aLoMas } from "../a-lo-mas.ts";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
-import { type LoCargado, rutaDeMisAvisos, tomarLeido } from "../avisos-del-negocio.ts";
+import {
+  ESPERA_DEL_USO_DEL_PLAN,
+  type LoCargado,
+  rutaDeMisAvisos,
+  tomarLeido,
+} from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { misPermisos, sinNegocio } from "../negocio.ts";
 import { grupoPedido } from "../vuelta-a-mis-avisos.ts";
@@ -27,9 +32,6 @@ const Lista = lazyRouteComponent(
   siYaNoEsta(() => import("./lista-de-mis-avisos.tsx")),
   "ListaDeMisAvisos",
 );
-
-/** Cuánto se espera, en milisegundos, por la frase del plan: la lista no se queda esperándola. */
-const ESPERA_DEL_USO_DEL_PLAN = 2_000;
 
 const avisos_ = createRoute({
   getParentRoute: () => raiz,

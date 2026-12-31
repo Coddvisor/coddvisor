@@ -1,6 +1,6 @@
 // Lo que dice el Inicio del negocio en cada caso (RF-TAL-58, R51), dibujado como HTML, sin navegador: los que el recorrido
 // de inicio-del-negocio.e2e.ts no abre.
-import type { InicioDelNegocio } from "@coddvisor/empleo/contratos";
+import type { InicioDelNegocio, PublicacionesDelMes } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos/negocio";
 import type { ReactNode } from "react";
@@ -11,7 +11,7 @@ vi.mock("../enlaces.ts", () => {
   const Falso = ({ to, children }: { to: string; children: ReactNode }) => (
     <a href={to}>{children}</a>
   );
-  return { BotonALaPagina: Falso, EnlaceALaPagina: Falso };
+  return { BotonALaPagina: Falso, EnlaceALaPagina: Falso, EnlaceEnFraseALaPagina: Falso };
 });
 const { LoDelInicio } = await import("./lo-del-inicio.tsx");
 
@@ -41,13 +41,18 @@ const VACIO: InicioDelNegocio = {
   revisa: REVISA,
   porResolver: { filas: [], total: 0 },
 };
-const dibujar = (inicio: Partial<InicioDelNegocio>, publica = true) =>
+const dibujar = (
+  inicio: Partial<InicioDelNegocio>,
+  publica = true,
+  uso: PublicacionesDelMes | null = null,
+) =>
   renderToStaticMarkup(
     <LoDelInicio
       nombre="Rosa"
       negocio={NEGOCIO}
       publica={publica}
       inicio={{ ...VACIO, ...inicio }}
+      uso={uso}
     />,
   );
 const de = (clave: string, datos?: Record<string, string>) =>
@@ -81,6 +86,24 @@ describe("RF-TAL-58: la próxima entrevista", () => {
     });
     assert.include(h, "30/12/2026, 15:40");
     assert.include(h, de("sin_avisos_titulo"));
+  });
+});
+
+describe("RF-TAL-62, RF-TAL-51: «Ver planes» junto a lo que usó de su plan", () => {
+  const uso = { plan: "talento.planes.gratis", usadas: 2, delMes: 3, vuelven: "2027-01-01" };
+  const lograron = { revisa: { ...REVISA, postularon: 4 } };
+  it("RF-TAL-62: dice cuántas usó y lleva a sus planes", () => {
+    const h = dibujar(lograron, true, uso);
+    assert.include(h, "usó 2 de 3 publicaciones de este mes");
+    assert.include(h, 'href="/negocio/planes"');
+  });
+  it("RF-TAL-62: si el dato falla, o su plan no trae publicaciones, ni la frase ni el botón", () => {
+    for (const nada of [null, { ...uso, delMes: 0 }]) {
+      const h = dibujar(lograron, true, nada);
+      assert.include(h, de("lograron"));
+      assert.notInclude(h, "publicaciones de este mes");
+      assert.notInclude(h, "/negocio/planes");
+    }
   });
 });
 

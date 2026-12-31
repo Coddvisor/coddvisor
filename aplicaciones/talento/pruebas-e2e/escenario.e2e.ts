@@ -58,6 +58,16 @@ test("RF-TAL-12 y EX-08: el escenario deja el aviso largo, una postulación en c
     delNegocio(`talento.inicio_del_negocio.${clave}`, datos);
   const cifras = page.getByRole("list", { name: inicio("cifras") }).getByRole("listitem");
   const cosas = page.getByRole("list", { name: inicio("por_resolver") }).getByRole("listitem");
+  // RF-TAL-62, RF-TAL-51: después de publicar, Mis avisos y Planes dicen lo mismo, contado por la base.
+  await page.goto("/avisos");
+  const enMisAvisos = await page.getByText(/usó \d+ de \d+ publicaciones/u).textContent();
+  const [, usadas, delMes] = /usó (\d+) de (\d+)/u.exec(enMisAvisos ?? "") ?? [];
+  expect(Number(usadas)).toBeGreaterThan(0);
+  await page.goto("/negocio/planes");
+  await expect(
+    page.getByRole("region", { name: delNegocio("talento.planes.su_plan_hoy") }),
+  ).toContainText(new RegExp(`${usadas}\\s*de ${delMes} publicaciones usadas`, "u"));
+
   await page.goto("/negocio/inicio");
   await expect(cifras.nth(0)).toContainText(`${inicio("abiertos")}1`);
   await expect(cifras.nth(1)).toContainText(`${inicio("nuevos")}1`);

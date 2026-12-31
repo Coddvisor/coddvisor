@@ -301,7 +301,7 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
   it("RF-TAL-19, EX-26: el negocio ve Inicio, Mis avisos y, si su papel lo deja, Postulantes y «Publicar»", () => {
     const d = menuDeLaRuta(ruta("negocio"), duena);
     expect(d.lado).toBe("negocio");
-    expect(hrefs(d)).toEqual(["/negocio/inicio", "/avisos", "/postulantes"]);
+    expect(hrefs(d)).toEqual(["/negocio/inicio", "/avisos", "/postulantes", "/negocio/planes"]);
     expect(d.accion?.href).toBe("/avisos/nuevo");
     const e = menuDeLaRuta(ruta("negocio"), encargada);
     expect(hrefs(e)).toEqual(["/negocio/inicio", "/avisos", "/postulantes"]);
@@ -309,6 +309,24 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     // Quien no revisa postulantes no ve la fila (RF-TAL-49).
     const soloPublica = menuDeLaRuta(ruta("negocio"), { ...encargada, revisaPostulantes: false });
     expect(hrefs(soloPublica)).toEqual(["/negocio/inicio", "/avisos"]);
+  });
+
+  it("RF-TAL-59, RF-TAL-18, EX-22, EX-26: «Planes» es de quien publica: la última pestaña en la computadora y una fila de la cuenta en el celular", () => {
+    const m = menuDeLaRuta(ruta("negocio", "planes"), duena);
+    expect(m.pestanas.at(-1)).toMatchObject({
+      href: "/negocio/planes",
+      marcada: true,
+      soloEnLaComputadora: true,
+    });
+    expect(m.cuenta.flat().filter((f) => f.soloEnElCelular)).toMatchObject([
+      { href: "/negocio/planes" },
+    ]);
+    // Con el mismo nombre en los dos lados.
+    expect(m.cuenta.flat().find((f) => f.soloEnElCelular)?.texto).toBe(PESTANAS.planes.texto);
+    // Quien solo revisa no la ve en ninguno.
+    const e = menuDeLaRuta(ruta("negocio"), encargada);
+    expect(hrefs(e)).not.toContain("/negocio/planes");
+    expect(e.cuenta.flat().map((f) => f.href)).not.toContain("/negocio/planes");
   });
 
   it("RF-TAL-59: con negocio se ve el del negocio, también en lo que vale para los dos; quien pasó a buscar trabajo ve el otro", () => {
@@ -409,8 +427,11 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
   it("RF-TAL-59, EX-22: el menú de la cuenta lleva solo lo del lado de quien mira, y ninguno ofrece el otro", () => {
     const negocio = ["talento.negocio.titulo", "/negocio"];
     const suEquipo = ["talento.integrantes.titulo", "/negocio/equipo"];
+    const planes = ["talento.planes.titulo", "/negocio/planes"];
     for (const lado of ["negocio", "ninguno"] as const) {
-      expect(filas(menuDeLaRuta(ruta(lado), duena))).toEqual([[negocio, suEquipo, MI_CUENTA]]);
+      expect(filas(menuDeLaRuta(ruta(lado), duena))).toEqual([
+        [negocio, suEquipo, planes, MI_CUENTA],
+      ]);
       // Sin el papel, Su equipo no se ofrece.
       expect(filas(menuDeLaRuta(ruta(lado), encargada))).toEqual([[negocio, MI_CUENTA]]);
     }
@@ -437,14 +458,17 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(m.cuenta[1]?.map((f) => f.pasaA)).toEqual(["persona", undefined]);
   });
 
-  it("EX-22: ninguna página sale a la vez en las pestañas y en el menú de la cuenta", () => {
+  it("EX-22: ninguna página sale a la vez en las pestañas y en el menú de la cuenta, en ningún ancho", () => {
     for (const lado of LADOS)
       for (const quien of [persona, duena, encargada, revisora])
         for (const paso of [false, true]) {
           const m = menuDeLaRuta(ruta(lado), quien, paso);
-          const suyas = m.cuenta[0]?.map((f) => f.href) ?? [];
-          expect(suyas.filter((h) => hrefs(m).includes(h))).toEqual([]);
-          expect(new Set(suyas).size).toBe(suyas.length);
+          const suyas = m.cuenta[0] ?? [];
+          const enComputadora = suyas.filter((f) => !f.soloEnElCelular).map((f) => f.href);
+          expect(enComputadora.filter((h) => hrefs(m).includes(h))).toEqual([]);
+          const barra = m.pestanas.filter((p) => !p.soloEnLaComputadora).map((p) => p.href);
+          expect(suyas.map((f) => f.href).filter((h) => barra.includes(h))).toEqual([]);
+          expect(new Set(suyas.map((f) => f.href)).size).toBe(suyas.length);
         }
   });
 
@@ -465,12 +489,14 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
       const despues = menuDeLaRuta(ruta("persona", "avisos"), de);
       return despues.pestanas.length + 1;
     };
+    const enLaBarra = (m: ReturnType<typeof menuDeLaRuta>) =>
+      m.pestanas.filter((p) => !p.soloEnLaComputadora).length;
     for (const quien of [VISITA, persona, revisora])
       expect(m.pestanas.length + m.porLlegar).toBe(lugares(quien));
     // En una página que vale para los dos lados, a quien publica y no revisa tampoco le salta nada. A quien revisa
     // postulantes le llega una pestaña más: son cuatro con Inicio (R51), y guardar cuatro movería la de los demás.
     const deLosDos = { ...ruta("persona", "avisos"), valeParaLosDos: true } as const;
-    const delNegocio = (de: Quien) => menuDeLaRuta(deLosDos, de).pestanas.length + 1;
+    const delNegocio = (de: Quien) => enLaBarra(menuDeLaRuta(deLosDos, de)) + 1;
     const soloPublica = { ...duena, revisaPostulantes: false };
     expect(m.pestanas.length + m.porLlegar).toBe(delNegocio(soloPublica));
     expect(m.pestanas.length + m.porLlegar + 1).toBe(delNegocio(duena));

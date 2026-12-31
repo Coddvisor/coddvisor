@@ -1475,8 +1475,8 @@ de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
 
 ## Lo que se decidió en R55 (los planes, 30-dic-2026)
 
-(RF-TAL-62. Plan: `../talento/rondas/r55-planes/`. La página y los botones llegan en
-sus solicitudes 2 y 3.)
+(RF-TAL-62. Plan: `../talento/rondas/r55-planes/`. La página y los botones «Ver planes»
+llegaron juntos en su segunda solicitud.)
 
 - **Los planes se piden a `configuracion.planes_del_negocio(derechos)`**, que da los
   activos y el del negocio, con cuánto trae cada uno. `empleo` no lee sus tablas.
@@ -1493,6 +1493,14 @@ sus solicitudes 2 y 3.)
   de los planes: el plan decía que en una. El plan de fábrica no vence aunque su tramo
   tenga fin, y sin uno activo la función falla con CV041, igual que publicar. Se aceptó
   que, si el plan cambia justo mientras se lee, salga el de antes hasta recargar.
+- **Pedir otro plan es un mensaje con el asunto `otro_plan`.** La página lo ofrece solo si
+  los catálogos lo traen en `asuntosAparte`: con una base de antes, el botón no sale. El
+  nombre del plan y el del negocio los pone la web al comienzo del mensaje, y no cambia el
+  plan de nadie.
+- **Cuál es el plan de fábrica lo dice `configuracion.plan_de_fabrica()`.** Ese no se pide
+  ni dice que todavía no se puede contratar: se tiene solo.
+- **Cada derecho tiene su texto en la web** (`TEXTOS_DEL_DERECHO`, en
+  `aplicaciones/talento/src/planes-del-negocio.ts`). El que no está ahí no se muestra.
 
 ## Lo que no hace
 

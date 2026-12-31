@@ -559,9 +559,7 @@ for (const ancho of [360, 1280])
   });
 
 const usoDelMes = (page: Page, clave: string, datos: Record<string, string>) =>
-  page.getByText(texto(clave, { plan: texto("talento.planes.gratis"), total: "3", ...datos }), {
-    exact: true,
-  });
+  page.getByText(texto(clave, { plan: texto("talento.planes.gratis"), total: "3", ...datos }));
 /** Cualquier frase del plan, diga lo que diga. */
 const fraseDelPlan = (page: Page) => page.getByRole("main").getByText(/publicaciones de este mes/);
 
@@ -593,6 +591,11 @@ test("RF-TAL-51, RF-TAL-05: con publicaciones por usar dice cuántas usó, tambi
   await page.goto("/avisos");
   const dice = usoDelMes(page, "talento.avisos.uso_del_plan", { usadas: "2" });
   await expect(dice).toBeVisible();
+  // «Ver planes» va en la misma frase (RF-TAL-62).
+  await expect(dice.getByRole("link", { name: "Ver planes" })).toHaveAttribute(
+    "href",
+    "/negocio/planes",
+  );
   await filtro(page, "cerrados", 2).check();
   await expect(page.getByRole("link", { name: "Hornero" })).toBeVisible();
   await expect(dice).toBeVisible();

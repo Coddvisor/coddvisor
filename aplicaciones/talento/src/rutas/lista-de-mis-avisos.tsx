@@ -9,7 +9,6 @@ import type {
   CuentasDeAvisos,
   GrupoDeAvisos,
   MisAvisos,
-  PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos/negocio";
@@ -45,7 +44,7 @@ import { quienMira } from "../al-volver.ts";
 import { dejarLeido, type LoCargado, rutaDeMisAvisos } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { diaEnPalabras, fechaEnPalabras, numero } from "../formato.ts";
+import { diaEnPalabras, numero } from "../formato.ts";
 import {
   CON_POSTULACIONES,
   estadoDelAviso,
@@ -54,6 +53,7 @@ import {
 } from "../lo-que-dice-un-aviso.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { usoDelPlan, VerPlanes } from "../piezas/uso-del-plan.tsx";
 import { claveSegunCantidad } from "../plural.ts";
 import { vioElGrupo } from "../vuelta-a-mis-avisos.ts";
 
@@ -209,22 +209,6 @@ function opciones(a: AvisoEnMisAvisos, permisos: MisPermisos, alCopiar: () => vo
   ];
 }
 
-/** Cuántas publicaciones usó y cuántas trae su plan; si no le queda ninguna, el día en que vuelven (RF-TAL-51). */
-function usoDelPlan(uso: PublicacionesDelMes): string {
-  const datos = {
-    plan: texto(uso.plan),
-    usadas: numero(uso.usadas),
-    total: numero(uso.delMes),
-  };
-  return uso.usadas >= uso.delMes
-    ? texto("talento.avisos.uso_del_plan_completo", {
-        ...datos,
-        // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
-        fecha: fechaEnPalabras(`${uso.vuelven}T12:00:00Z`, "UTC"),
-      })
-    : texto("talento.avisos.uso_del_plan", datos);
-}
-
 const GRUPOS = [
   { valor: "abiertos", cuenta: "abiertos", clave: "talento.avisos.abiertos" },
   { valor: "por_vencer", cuenta: "porVencer", clave: "talento.avisos.por_vencer" },
@@ -363,7 +347,13 @@ export function ListaDeMisAvisos({
     <>
       <Encabezado
         titulo={texto("talento.avisos.titulo")}
-        bajada={dicho}
+        bajada={
+          dicho ? (
+            <>
+              {dicho} <VerPlanes />
+            </>
+          ) : undefined
+        }
         acciones={
           // Sin avisos, «Publicar» es el primer paso de la pantalla vacía: una sola acción principal (EX-10, EX-14).
           publica && !sinNinguno ? (

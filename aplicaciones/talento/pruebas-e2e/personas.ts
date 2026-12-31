@@ -43,6 +43,9 @@ export const PERSONAS = {
     correo: "duena-del-inicio-sin-red@example.com",
     nombre: "Rosa de Prueba",
   },
+  // R55: los planes del negocio (planes.e2e.ts), con su negocio y con quien le responde.
+  duenaDeLosPlanes: { correo: "duena-de-los-planes@example.com", nombre: "Rosa de Prueba" },
+  equipoDeLosPlanes: { correo: "equipo-de-los-planes@example.com", nombre: "Equipo de Prueba" },
   // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
   portadaSinEsperar: {
     correo: "persona-con-la-portada-demorada@example.com",

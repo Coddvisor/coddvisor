@@ -226,7 +226,10 @@ describe("RF-TAL-47, RF-TAL-62: de qué es un mensaje, en la cola del equipo", (
       ...CAT,
       escribanos: {
         asuntos: [{ codigo: "una_consulta", clave: "talento.escribanos.asuntos.una_consulta" }],
-        asuntosAparte: [{ codigo: "aparte", clave: "talento.planes.contrata_seguido" }],
+        asuntosAparte: [
+          { codigo: "aparte", clave: "talento.planes.contrata_seguido" },
+          { codigo: "uno_nuevo", clave: "talento.planes.que_esta_web_no_conoce" },
+        ],
         largos: [],
       },
     };
@@ -237,6 +240,8 @@ describe("RF-TAL-47, RF-TAL-62: de qué es un mensaje, en la cola del equipo", (
       nombreDelAsunto(cat, "uno_retirado"),
       texto("talento.equipo.mensaje.nombre"),
     );
+    // Uno que la base trae y esta web todavía no sabe nombrar no tumba la cola.
+    assert.strictEqual(nombreDelAsunto(cat, "uno_nuevo"), texto("talento.equipo.mensaje.nombre"));
     // Un servidor de antes no manda la lista aparte.
     assert.strictEqual(
       nombreDelAsunto({ ...cat, escribanos: { asuntos: [], largos: [] } }, "aparte"),

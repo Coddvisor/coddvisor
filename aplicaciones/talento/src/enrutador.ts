@@ -19,6 +19,7 @@ import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { novedades } from "./rutas/novedades.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
+import { planes } from "./rutas/planes.tsx";
 import {
   postulacion,
   postulacionDeAntes,
@@ -58,6 +59,7 @@ export const router = createRouter({
     postulacionDeAntes,
     integrantes,
     miNegocio,
+    planes,
     invitacion,
   ]),
   // Al cambiar de página, la página sube al principio (desplazamiento.ts).

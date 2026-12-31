@@ -33,6 +33,8 @@ export interface Pestana {
   readonly href: string;
   /** La clave de su nombre en el catálogo: el mismo de la fila, el título y el buscador (EX-22). */
   readonly texto: string;
+  /** En el celular no va en la barra de abajo, que ya está llena: es una fila del menú de la cuenta. */
+  readonly soloEnLaComputadora?: true;
 }
 
 export const PESTANAS = {
@@ -46,6 +48,12 @@ export const PESTANAS = {
   inicio: { lado: "negocio", href: "/negocio/inicio", texto: "talento.inicio_del_negocio.titulo" },
   mis_avisos: { lado: "negocio", href: "/avisos", texto: "talento.avisos.titulo" },
   postulantes: { lado: "negocio", href: "/postulantes", texto: "talento.postulantes.titulo" },
+  planes: {
+    lado: "negocio",
+    href: "/negocio/planes",
+    texto: "talento.planes.titulo",
+    soloEnLaComputadora: true,
+  },
   cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
   revision: { lado: "equipo", href: "/equipo", texto: "talento.equipo.titulo" },
 } as const satisfies Readonly<Record<string, Pestana>>;
@@ -169,7 +177,9 @@ export interface FilaDeLaCuenta {
   /** La clave de su texto. */
   readonly texto: string;
   /** Su ícono, por nombre. */
-  readonly icono: "usuario" | "ajustes" | "tienda" | "usuarios" | "buscar";
+  readonly icono: "usuario" | "ajustes" | "tienda" | "usuarios" | "lista" | "buscar";
+  /** En la computadora no sale: ahí es una pestaña (EX-22). */
+  readonly soloEnElCelular?: true;
   /** Tocarla pasa a quien tiene negocio al otro lado: la página a la que lleva vale para los dos. */
   readonly pasaA?: "persona";
 }
@@ -179,6 +189,12 @@ const FILAS = {
   mi_cuenta: { href: "/cuenta", texto: "talento.menu.mi_cuenta", icono: "ajustes" },
   mi_negocio: { href: "/negocio", texto: "talento.negocio.titulo", icono: "tienda" },
   su_equipo: { href: "/negocio/equipo", texto: "talento.integrantes.titulo", icono: "usuarios" },
+  planes: {
+    href: PESTANAS.planes.href,
+    texto: PESTANAS.planes.texto,
+    icono: "lista",
+    soloEnElCelular: true,
+  },
 } as const satisfies Readonly<Record<string, FilaDeLaCuenta>>;
 
 /** A dónde lleva el logo en cada lado: su primera página. */
@@ -203,7 +219,14 @@ export const PASOS = {
 function cuentaDe(lado: LadoConMenu, quien: Quien): readonly (readonly FilaDeLaCuenta[])[] {
   if (!quien.entro) return [];
   if (lado === "negocio")
-    return [[FILAS.mi_negocio, ...(quien.veSuEquipo ? [FILAS.su_equipo] : []), FILAS.mi_cuenta]];
+    return [
+      [
+        FILAS.mi_negocio,
+        ...(quien.veSuEquipo ? [FILAS.su_equipo] : []),
+        ...(quien.publica ? [FILAS.planes] : []),
+        FILAS.mi_cuenta,
+      ],
+    ];
   const suyo = [FILAS.mi_perfil, FILAS.mi_cuenta];
   if (lado === "persona") return [suyo];
   return [suyo, [PASOS.persona, ...(quien.tieneNegocio ? [PASOS.negocio] : [])]];
@@ -250,7 +273,13 @@ export function ladoDelMenu(datos: LadoDeLaRuta, quien: Quien, buscaTrabajo: boo
 
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
   if (lado === "negocio")
-    return ["inicio", "mis_avisos", ...(quien.revisaPostulantes ? (["postulantes"] as const) : [])];
+    return [
+      "inicio",
+      "mis_avisos",
+      ...(quien.revisaPostulantes ? (["postulantes"] as const) : []),
+      // Lo usado y lo que trae su plan son de quien publica (RF-TAL-62).
+      ...(quien.publica ? (["planes"] as const) : []),
+    ];
   if (lado === "equipo")
     return [
       ...(quien.veCifras ? (["cifras"] as const) : []),

@@ -27,6 +27,7 @@ const APARTE = [
   { que: "Mis avisos", archivo: "lista-de-mis-avisos" }, // R43, T11
   { que: "Postulantes", archivo: "pantalla-de-postulantes" }, // R41, T11
   { que: "Su equipo", archivo: "integrantes" }, // R43, T11
+  { que: "los planes", archivo: "pantalla-de-planes" }, // R55, T10
   { que: "Mi negocio", archivo: "la-ficha-del-negocio" }, // R46, T20
   { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26, y los mensajes de R39
   { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26

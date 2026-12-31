@@ -30,7 +30,7 @@ import type {
 } from "@coddvisor/empleo/contratos";
 import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos/negocio";
+import { existe, texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,
@@ -326,9 +326,9 @@ function ElPanel({
 export const nombreDelAsunto = (cat: Catalogos, codigo: string) => {
   // También los que no se eligen en «Escríbanos», como pedir otro plan (RF-TAL-62).
   const asuntos = [...(cat.escribanos?.asuntos ?? []), ...(cat.escribanos?.asuntosAparte ?? [])];
-  return asuntos.some((a) => a.codigo === codigo)
-    ? nombre(asuntos, codigo)
-    : texto("talento.equipo.mensaje.nombre");
+  // Uno que esta web todavía no sabe nombrar no tumba la cola (R55).
+  const suyo = asuntos.find((a) => a.codigo === codigo);
+  return suyo && existe(suyo.clave) ? texto(suyo.clave) : texto("talento.equipo.mensaje.nombre");
 };
 
 const CAMBIO = {

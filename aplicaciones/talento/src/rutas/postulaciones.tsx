@@ -16,12 +16,15 @@ import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { Encabezado, hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
+import { aLoMas } from "../a-lo-mas.ts";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
+import { ESPERA_DEL_USO_DEL_PLAN } from "../avisos-del-negocio.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
 import type { Fallo } from "../fallo.ts";
 import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { misPermisos } from "../negocio.ts";
+import { abrePorDia } from "../planes-del-negocio.ts";
 import {
   avisosDelSelector,
   type DeLaPortada,
@@ -105,19 +108,22 @@ export const postulacionesDelAviso = createRoute({
     leido: LoLeido | null;
     /** A qué otros avisos se puede cambiar desde aquí. */
     avisos: Awaited<ReturnType<typeof avisosDelSelector>>;
+    /** Cuántas deja abrir por día su plan, a quien publica (RF-TAL-62); null si no se sabe: no se inventa. */
+    porDia: number | null;
   }> => {
     const conLista = hayLadoALado() || /\/postulaciones\/?$/u.test(location.pathname);
-    const [aviso, lista, avisos] = await Promise.all([
+    const [aviso, lista, avisos, porDia] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${params.id}`),
       conLista ? leerLista(params.id, seVenTodas()) : null,
       avisosDelSelector(),
+      aLoMas(abrePorDia(), ESPERA_DEL_USO_DEL_PLAN),
     ]);
     if (!aviso.ok) {
       await aOtraPagina(aviso);
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
-    const conLeido = (leido: LoLeido | null) => ({ aviso: aviso.datos, leido, avisos });
+    const conLeido = (leido: LoLeido | null) => ({ aviso: aviso.datos, leido, avisos, porDia });
     if (!lista) return conLeido(null);
     if (lista.ok) {
       const publicadas = await opcionesPublicadas(aviso.datos);

@@ -22,6 +22,9 @@ export const ultimoALaVista = (avisos: readonly AvisoEnMisAvisos[]): AvisoEnMisA
       null,
     );
 
+/** Cuánto se espera, en milisegundos, por lo que dice el plan: la página no se queda esperándolo. */
+export const ESPERA_DEL_USO_DEL_PLAN = 2_000;
+
 export interface LoCargado {
   readonly lista: MisAvisos;
   readonly permisos: MisPermisos;

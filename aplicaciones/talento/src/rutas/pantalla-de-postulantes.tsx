@@ -81,6 +81,8 @@ import { dia, diasDesde, fecha, frase, numero } from "../formato.ts";
 import { RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { LoQueCuenta, QuienEs } from "../piezas/ficha-de-la-persona.tsx";
+import { VerPlanes } from "../piezas/uso-del-plan.tsx";
+import { claveSegunCantidad } from "../plural.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import {
   type DeLaPortada,
@@ -686,12 +688,27 @@ function Lista({
           <Parrafo tono="suave" icono={<IconoCandado />}>
             {[
               texto("talento.postulantes.texto"),
+              // Con cuántas por día, lo dice la frase que sigue.
+              datos.porDia === null &&
               filasCargadas(lista).some((p) => !p.vistaPrimeraEn && !p.esSuya)
                 ? texto("talento.postulantes.gasta")
                 : "",
             ]
               .join(" ")
               .trim()}
+            {datos.porDia === null ? null : (
+              <>
+                {" "}
+                {texto(
+                  claveSegunCantidad(datos.porDia, {
+                    una: "talento.planes.por_dia.una",
+                    varias: "talento.planes.por_dia.varias",
+                  }),
+                  { n: numero(datos.porDia) },
+                )}{" "}
+                <VerPlanes />
+              </>
+            )}
           </Parrafo>
         ) : !errorDeLaLista && !hayFicha ? (
           <Cargando />
