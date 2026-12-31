@@ -191,7 +191,7 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "De quien le escribió a Coddvisor desde «Mi cuenta».",
+      "de_quien": "De quien le escribió a Coddvisor desde «Mi cuenta» o, para pedir otro plan, desde «Planes».",
       "para": "Que el equipo que revisa sepa a quién responderle (su nombre y su correo) y contar el tope de mensajes del día.",
       "plazo": {
         "regla": "180 días desde que el equipo lo marca como respondido (talento.dias_de_mensajes_respondidos) o 365 desde que llegó, si nadie lo respondió (talento.dias_de_mensajes_sin_responder); lo vacía el trabajo anonimizar_vencidos."
@@ -203,7 +203,7 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "De quien le escribió a Coddvisor desde «Mi cuenta».",
+      "de_quien": "De quien le escribió a Coddvisor desde «Mi cuenta» o, para pedir otro plan, desde «Planes».",
       "para": "Que el equipo que revisa lea lo que le escribieron y lo responda.",
       "plazo": {
         "regla": "180 días desde que el equipo lo marca como respondido (talento.dias_de_mensajes_respondidos) o 365 desde que llegó, si nadie lo respondió (talento.dias_de_mensajes_sin_responder); lo vacía el trabajo anonimizar_vencidos."

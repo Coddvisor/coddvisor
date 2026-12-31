@@ -63,6 +63,7 @@ describe("RF-TAL-62: los planes que ve el negocio", () => {
       { derecho: "talento.lecturas_al_dia", cuanto: 30 },
       { derecho: "talento.dias_publicado", cuanto: 30 },
     ]);
+    expect(filas.map((p) => p.esDeFabrica)).toEqual([true, false, false]);
     // Su nombre está en el catálogo de textos.
     for (const p of filas) expect(todas()[p.clave], p.clave).toBeTruthy();
   });
@@ -70,7 +71,7 @@ describe("RF-TAL-62: los planes que ve el negocio", () => {
   it("RF-TAL-62: nunca llega un precio ni un campo que no sea del plan", async () => {
     const [p] = await planes(await negocio(e));
     expect(Object.keys(p ?? {}).toSorted()).toEqual(
-      ["codigo", "clave", "esElSuyo", "trae", "valeHasta"].toSorted(),
+      ["codigo", "clave", "esDeFabrica", "esElSuyo", "trae", "valeHasta"].toSorted(),
     );
     const cuerpo = JSON.stringify(await planes(await negocio(e)));
     expect(cuerpo).not.toMatch(/S\/|precio|monto|moneda/i);
@@ -103,6 +104,24 @@ describe("RF-TAL-62: los planes que ve el negocio", () => {
     const [gratis] = await suyo(g);
     expect(gratis?.trae[0]).toEqual({ derecho: "talento.publicaciones_al_mes", cuanto: 5 });
     expect(gratis?.trae.map((t) => t.derecho)).not.toContain("talento.dias_publicado");
+  });
+
+  it("RF-TAL-62, RF-TAL-47: pedir otro plan le llega a Coddvisor y no cambia el del negocio", async () => {
+    const g = await negocio(e);
+    await hasta(g, "2099-02-01T00:00:00-05:00");
+    const antes = await planes(g);
+    const r = await g.n.pedir("/api/talento/mensajes", {
+      method: "POST",
+      body: JSON.stringify({
+        opId: crypto.randomUUID(),
+        pais: "PE",
+        asunto: "otro_plan",
+        texto: "Me interesa el plan Varios locales.",
+      }),
+    });
+    expect(r.status, await r.clone().text()).toBe(201);
+    expect(await planes(g)).toEqual(antes);
+    expect(antes.find((p) => p.esElSuyo)?.codigo).toBe("contrata_seguido");
   });
 
   it("RF-TAL-62: el plan de un negocio no cambia lo que ve otro", async () => {

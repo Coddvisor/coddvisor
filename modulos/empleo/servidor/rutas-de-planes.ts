@@ -39,10 +39,12 @@ export function rutasDePlanes(d: Parameters<typeof crearContextos>[0]) {
         codigo: string;
         clave: string;
         es_el_suyo: boolean;
+        es_de_fabrica: boolean;
         vale_hasta: string | null;
         derechos: Record<string, number>;
       }>(
         `select p.codigo, p.clave_de_texto as clave, p.es_el_suyo, p.derechos,
+                p.codigo = configuracion.plan_de_fabrica() as es_de_fabrica,
                 (select min(((p.vigente_hasta - interval '1 microsecond') at time zone z.zona)::date)::text
                    from unnest(l.zonas) z(zona)) as vale_hasta
            from (select array_agg(distinct e.zona_horaria) as zonas
@@ -64,6 +66,7 @@ export function rutasDePlanes(d: Parameters<typeof crearContextos>[0]) {
           codigo: p.codigo,
           clave: p.clave,
           esElSuyo: p.es_el_suyo,
+          esDeFabrica: p.es_de_fabrica,
           valeHasta: p.vale_hasta,
           trae: DERECHOS.flatMap((derecho) => {
             const cuanto = p.derechos[derecho];

@@ -52,6 +52,7 @@ negocios que se abren después.
 | Puerta | Qué hace | Quién |
 |---|---|---|
 | `configuracion.plan_vigente(fecha)` | El plan del negocio abierto, desde cuándo, y cuál es el de fábrica. Otro módulo lo pide aquí, sin leer las tablas | Todo integrante y las puertas de tesorería |
+| `configuracion.plan_de_fabrica()` | El plan que se tiene sin pedir ninguno, al que se vuelve solo (RF-TAL-62) | Todo integrante |
 | `configuracion.planes_del_negocio(derechos)` | Los planes activos y el del negocio abierto, con cuánto trae cada uno de los derechos pedidos y hasta cuándo vale el suyo (RF-TAL-62). No revisa el permiso: lo hace la ruta | Todo integrante |
 | `configuracion.modulos_del_negocio(fecha)` | Los módulos del negocio, con la versión que pide encenderlos o apagarlos. De aquí sale el menú | Todo integrante |
 | `configuracion.sembrar_modulos()` | Le da al negocio los módulos de su plan. Repetirla no cambia nada. La llama el servidor al abrir el negocio, al elegirlo y al aceptar una invitación | Todo integrante |

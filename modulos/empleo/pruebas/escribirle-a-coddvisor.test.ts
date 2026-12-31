@@ -69,21 +69,23 @@ describe("RF-TAL-47: enviar un mensaje a Coddvisor", () => {
     assert.deepStrictEqual(c.escribanos?.largos, [{ pais: null, minimo: 5, maximo: 1000 }]);
   });
 
-  it("RF-TAL-47, RF-TAL-62: un asunto aparte no sale en la lista de Escríbanos, se puede enviar y el equipo lo recibe", async () => {
-    await s.pg.query(
-      "insert into empleo.asunto_de_mensaje (codigo, clave_de_texto, orden, es_elegible) values ('de_otra_pantalla', 'x.y', 9, false)",
-    );
+  it("RF-TAL-47, RF-TAL-62: pedir otro plan no sale en la lista de Escríbanos, repetirlo guarda uno y el equipo lo recibe", async () => {
     const c = (await (await s.pedir("/api/talento/publico/catalogos")).json()) as Catalogos;
-    assert.notInclude(c.escribanos?.asuntos.map((a) => a.codigo) ?? [], "de_otra_pantalla");
+    assert.notInclude(c.escribanos?.asuntos.map((a) => a.codigo) ?? [], "otro_plan");
     assert.deepStrictEqual(c.escribanos?.asuntosAparte, [
-      { codigo: "de_otra_pantalla", clave: "x.y" },
+      { codigo: "otro_plan", clave: "talento.planes.asunto" },
     ]);
     const quien = await s.persona();
-    const r = await enviar(quien, { asunto: "de_otra_pantalla" });
-    assert.strictEqual(r.status, 201, await r.clone().text());
-    const [id] = await guardados(quien);
+    const deUna = { asunto: "otro_plan", opId: crypto.randomUUID() };
+    for (const _vez of [1, 2]) {
+      const r = await enviar(quien, deUna);
+      assert.strictEqual(r.status, 201, await r.clone().text());
+    }
+    const pedidos = await guardados(quien);
+    assert.lengthOf(pedidos, 1);
+    const [id] = pedidos;
     const abierto = (await (await s.pedir(`${EQUIPO}/${id}`, revisa)).json()) as MensajeACoddvisor;
-    assert.strictEqual(abierto.asunto, "de_otra_pantalla");
+    assert.strictEqual(abierto.asunto, "otro_plan");
   });
 
   it("RF-TAL-47: un país con su propio largo lo dice, y lo que no cambia sigue el de todo país", async () => {

@@ -12,6 +12,8 @@ export const PlanesDelNegocio = z
         /** La clave de su nombre en el catálogo de textos. */
         clave: z.string(),
         esElSuyo: z.boolean(),
+        /** El que se tiene sin pedirlo: ese no se contrata. */
+        esDeFabrica: z.boolean(),
         /** El último día que vale el suyo, AAAA-MM-DD, a la hora de sus locales. Vacío si no vence, y en los demás. */
         valeHasta: z.string().nullable(),
         /** En el orden en que se muestran. El que un plan no tiene no viene: nunca un cero inventado. */

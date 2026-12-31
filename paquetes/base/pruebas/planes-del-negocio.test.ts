@@ -135,6 +135,32 @@ describe("RF-TAL-62, RF-PLA-02: los planes del negocio", () => {
     assert.strictEqual(codigo, "CV041");
   });
 
+  it("RF-TAL-62, RF-PLA-02: cuál es el de fábrica lo dice su dato, no su nombre ni lo que trae", async () => {
+    let dice: (string | null)[] = [];
+    await enTransaccion(db, async () => {
+      const leer = async () => {
+        await comoRol(db, "coddvisor_app");
+        const { rows } = await db.query<{ p: string | null }>(
+          "select configuracion.plan_de_fabrica() as p",
+        );
+        await db.query("reset role");
+        dice = [...dice, rows[0]?.p ?? null];
+      };
+      await leer();
+      await comoRol(db, MIGRADOR);
+      await db.query("update configuracion.plan set es_de_fabrica = false where es_de_fabrica");
+      await db.query("reset role");
+      await leer();
+      await comoRol(db, MIGRADOR);
+      await db.query(
+        "update configuracion.plan set es_de_fabrica = true where codigo = 'varias_sedes'",
+      );
+      await db.query("reset role");
+      await leer();
+    });
+    assert.deepStrictEqual(dice, ["gratis", null, "varias_sedes"]);
+  });
+
   it("RF-TAL-62: un plan inactivo no sale, salvo a quien lo tiene, que lo ve como el suyo", async () => {
     const apagar = () =>
       db.query("update configuracion.plan set estado = 'inactivo' where codigo = 'varias_sedes'");
