@@ -2,9 +2,10 @@
 // Solo los de los locales donde la cuenta publica o revisa (RF-TAL-18); si ya no es parte del negocio, se dice.
 // Lo que se ve está en lista-de-mis-avisos.tsx, que baja aparte: lo pide solo un negocio, y así quien busca
 // trabajo no lo descarga (RF-TAL-27).
-import type { GrupoDeAvisos, MisAvisos } from "@coddvisor/empleo/contratos";
+import type { GrupoDeAvisos, MisAvisos, PublicacionesDelMes } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
+import { aLoMas } from "../a-lo-mas.ts";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { type LoCargado, rutaDeMisAvisos, tomarLeido } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
@@ -27,6 +28,9 @@ const Lista = lazyRouteComponent(
   "ListaDeMisAvisos",
 );
 
+/** Cuánto se espera, en milisegundos, por la frase del plan: la lista no se queda esperándola. */
+const ESPERA_DEL_USO_DEL_PLAN = 2_000;
+
 const avisos_ = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos",
@@ -40,12 +44,21 @@ const avisos_ = createRoute({
     const leido = tomarLeido(grupo);
     if (leido) return leido;
     const lista = await misAvisos(grupo);
-    // Sin los nombres de los locales, la lista se ve igual, solo que sin decirlos.
-    const [permisos, negocio] = await Promise.all([
+    // Sin los nombres de los locales o sin lo que usó de su plan, la lista se ve igual, solo que sin decirlos.
+    const [permisos, negocio, uso] = await Promise.all([
       misPermisos(),
       pedir<MiNegocio>("/api/negocio"),
+      aLoMas(
+        pedir<PublicacionesDelMes>("/api/talento/publicaciones-del-mes"),
+        ESPERA_DEL_USO_DEL_PLAN,
+      ),
     ]);
-    return { lista, permisos, locales: negocio.ok ? negocio.datos.locales : [] };
+    return {
+      lista,
+      permisos,
+      locales: negocio.ok ? negocio.datos.locales : [],
+      uso: uso?.ok ? uso.datos : null,
+    };
   },
   component: conSuPantalla(Lista, function Avisos() {
     const datos = avisos_.useLoaderData();

@@ -1,3 +1,5 @@
 {
-  "formato.dato.falta": "—"
+  "formato.dato.falta": "—",
+  "formato.fecha.en_palabras": "{semana} {dia} de {mes}",
+  "formato.fecha.en_palabras_con_anio": "{semana} {dia} de {mes} de {anio}"
 }

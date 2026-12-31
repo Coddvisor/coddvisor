@@ -1768,3 +1768,32 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(h, "bg-primary");
   });
 });
+
+describe("EX-08, EX-18, EX-21: las piezas de Mis avisos (R43)", () => {
+  it("EX-08: con acciones, la bajada va con el título y antes de ellas; con pregunta, va después de la pregunta", () => {
+    const acciones = <Boton>Publicar</Boton>;
+    const h = html(<Encabezado titulo="Mis avisos" bajada="Usó 2 de 3" acciones={acciones} />);
+    assert.match(h, /<h1[^>]*>Mis avisos<\/h1><p[^>]*>Usó 2 de 3<\/p><\/div>.*Publicar/s);
+    const conPregunta = html(
+      <Encabezado titulo="Aviso" pregunta="¿Qué puesto?" bajada="Lo primero" acciones={acciones} />,
+    );
+    assert.match(conPregunta, /¿Qué puesto\?<\/h2><p[^>]*>Lo primero/);
+  });
+
+  it("EX-21: la barra sin su texto no deja un párrafo vacío, y no se lee", () => {
+    const h = html(<BarraDeAvance valor={2} maximo={3} />);
+    assert.notInclude(h, "<p");
+    assert.match(h, /aria-hidden="true".*width:67%/s);
+  });
+
+  it("EX-18: la pastilla lleva un solo ícono: el que se le pide, o el de su tono", () => {
+    const iconos = (h: string) => [...h.matchAll(/data-icono="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(iconos(html(<Pastilla tono="aviso">Vence hoy</Pastilla>)), ["alerta"]);
+    const conReloj = (
+      <Pastilla tono="aviso" icono={<catalogo.IconoReloj />}>
+        Vence hoy
+      </Pastilla>
+    );
+    assert.deepEqual(iconos(html(conReloj)), ["reloj"]);
+  });
+});
