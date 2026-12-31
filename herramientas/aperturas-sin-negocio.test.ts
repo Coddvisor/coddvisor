@@ -20,6 +20,7 @@ const NUMEROS = [
   "ocho",
   "nueve",
   "diez",
+  "once",
 ];
 
 describe("02 BD-14: las puertas que abren sin negocio", () => {
