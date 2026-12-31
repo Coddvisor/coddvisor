@@ -50,7 +50,7 @@ import {
   MensajeRecibido,
   MensajeRespondido,
 } from "../contratos/escribanos.ts";
-import type { NegocioDelAviso } from "../contratos/ficha-del-negocio.ts";
+import type { ComoResponde, NegocioDelAviso } from "../contratos/ficha-del-negocio.ts";
 import {
   CorreccionDelIdentificador,
   CorregirIdentificador,
@@ -758,6 +758,29 @@ function negocioDelAviso(f: {
   return Object.values(negocio).some((v) => v !== null) ? negocio : null;
 }
 
+/**
+ * Cómo responde el negocio de un aviso (RF-TAL-65), ya sin los números si es de una persona: los quita la base. Va en su
+ * propia transacción: si falla, el aviso se muestra igual, sin ella.
+ */
+async function comoResponde(base: BaseDeEmpleo, aviso: string): Promise<ComoResponde | null> {
+  try {
+    const [r] = await base.enTransaccion((tx) =>
+      tx.consultar<{ porcentaje: number | null; dias: number | null; es_rapida: boolean }>(
+        "select porcentaje, dias, es_rapida from empleo.respuesta_del_aviso($1)",
+        [aviso],
+      ),
+    );
+    return r ? { porcentaje: r.porcentaje, dias: r.dias, rapido: r.es_rapida } : null;
+  } catch (e) {
+    // Queda dicho en el registro, solo con su código: si fallara siempre, nadie lo notaría en el aviso.
+    const codigo = (e as { code?: unknown } | null)?.code;
+    console.error(
+      `[servidor] cómo responde un negocio: ${typeof codigo === "string" ? codigo : "falló"}`,
+    );
+    return null;
+  }
+}
+
 /** Si un mensaje que la base rechazó es muy corto o muy largo, y cuánto pide la política; si no fue por eso, null. */
 function falloDelLargo(texto: string, pais: string, largos: Escribanos["largos"]): Fallo | null {
   const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
@@ -1047,6 +1070,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         razonSocial: f.razon_social,
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
         negocio: negocioDelAviso(f),
+        comoResponde: await comoResponde(d.base, f.id),
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
         direccion: f.direccion,

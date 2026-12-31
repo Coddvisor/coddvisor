@@ -125,6 +125,9 @@ describe("RF-TAL-54: guardar la ficha", () => {
       ruc: { numero: g.ruc, razonSocial: null, situacion: null, esDePersona: false },
       letrasDelNombre: 120,
       letrasDeLaFrase: 160,
+      // Desde R58 (RF-TAL-65): todavía sin cifra, y con qué se mide.
+      comoResponde: null,
+      medicion: { minimoDePersonas: 5, diasParaResponder: 10 },
     });
   });
 
