@@ -178,6 +178,87 @@ describe("RF-TAL-60: una cuenta para cada lado, por sus rutas", () => {
     });
   });
 
+  interface Lugares {
+    negocios: {
+      id: string;
+      nombre: string;
+      situacion: string;
+      principal: boolean;
+      version: number;
+      roles: string[];
+    }[];
+  }
+  const NEGOCIOS = "/api/cuenta/negocios";
+  const dejar = (p: Persona, id: string, version: number, opId = crypto.randomUUID()) =>
+    p.n.pedir(`${NEGOCIOS}/${id}/dejar`, {
+      method: "POST",
+      headers: { [ENCABEZADO_DE_LA_CUENTA]: p.cuenta },
+      body: JSON.stringify({ opId, version }),
+    });
+
+  it("RF-TAL-60, RF-TAL-18: un integrante ve dónde trabaja y lo deja: su sesión ya no abre ese negocio, el equipo lo ve de baja y puede postular", async () => {
+    const p = await invitada(e, g, "encargado", g.localId);
+    const { negocios } = await leer<Lugares>(p, NEGOCIOS);
+    expect(negocios).toEqual([
+      {
+        id: g.negocioId,
+        nombre: expect.any(String),
+        situacion: "activa",
+        principal: false,
+        version: expect.any(Number),
+        roles: ["identidad.roles.encargado"],
+      },
+    ]);
+    const version = negocios[0]?.version ?? 0;
+    expect((await p.n.pedir("/api/negocio/permisos")).status).toBe(200);
+    const opId = crypto.randomUUID();
+    const r = await dejar(p, g.negocioId, version, opId);
+    expect(r.status, await r.clone().text()).toBe(200);
+    const quedo = await r.json();
+    expect((await p.n.pedir("/api/negocio/permisos")).status).toBe(404);
+    expect(await leer(p, "/api/cuenta")).toMatchObject({
+      negocioActivo: null,
+      trabajaEnUnNegocio: false,
+    });
+    expect(await leer(p, NEGOCIOS)).toEqual({ negocios: [] });
+    // Se perdió la respuesta y lo repite: lo mismo.
+    expect(await (await dejar(p, g.negocioId, version, opId)).json()).toEqual(quedo);
+    const equipo = await leer<{ integrantes: { cuentaId: string; situacion: string }[] }>(
+      g,
+      "/api/negocio/integrantes",
+    );
+    expect(equipo.integrantes.find((i) => i.cuentaId === p.cuenta)?.situacion).toBe("de_baja");
+    expect((await guardarPerfil(p)).status).toBe(200);
+  });
+
+  it("RF-TAL-60, RF-NEG-04, EX-04: la dueña principal, 403; donde nunca estuvo o no existe, 404; con lo que vio ya cambiado, 409", async () => {
+    const [suyo] = (await leer<Lugares>(g, NEGOCIOS)).negocios;
+    expect(suyo).toMatchObject({ id: g.negocioId, principal: true });
+    expect(await problema(await dejar(g, g.negocioId, suyo?.version ?? 0))).toMatchObject({
+      status: 403,
+      clave: "identidad.errores.la_principal_no_deja",
+    });
+    for (const id of [otro.negocioId, crypto.randomUUID()])
+      expect(await problema(await dejar(g, id, 1))).toMatchObject({
+        status: 404,
+        clave: "identidad.errores.no_encontrado",
+      });
+    const p = await invitada(e, g, "vendedor", g.localId);
+    const version = (await leer<Lugares>(p, NEGOCIOS)).negocios[0]?.version ?? 0;
+    expect(await problema(await dejar(p, g.negocioId, version + 5))).toMatchObject({
+      status: 409,
+      clave: "identidad.errores.equipo_cambio",
+    });
+    // Sin decir quién es la pestaña no se deja, y con la de otra persona tampoco.
+    const sinDecir = {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID(), version }),
+    };
+    expect((await p.n.pedir(`${NEGOCIOS}/${g.negocioId}/dejar`, sinDecir)).status).toBe(400);
+    expect((await dejar({ ...p, cuenta: otro.cuenta }, g.negocioId, version)).status).toBe(409);
+    expect((await leer<Lugares>(p, NEGOCIOS)).negocios).toHaveLength(1);
+  });
+
   it("RF-TAL-60: sin sesión, nada; y con la pestaña de otra cuenta, su lado no se dice", async () => {
     const nadie = new Navegador(e.app);
     expect((await nadie.pedir("/api/talento/mi-lado")).status).toBe(403);

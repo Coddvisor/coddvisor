@@ -121,9 +121,12 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta trabaja hoy en algún negocio, activa o suspendida: su perfil sin uso no se olvida. (Cambio del 30-dic-2026, R53: antes, a quien estaba suspendido sí se le olvidaba.) |
 | `identidad.trabaja_en_un_negocio` | Las puertas de `empleo` | Lo mismo, y puede dejar fuera la membresía que está naciendo (R53 de Talento, RF-TAL-60). No dice en cuál |
 | `identidad.es_duena_de_alguno` | Las puertas de `empleo` | Si es la dueña principal de algún negocio donde trabaja. Abre cada uno para mirarlo y deja el contexto como estaba (R53) |
+| `identidad.mis_lugares` | El servidor, en `GET /api/cuenta/negocios`, con la persona abierta y sin negocio | Dónde trabaja, también suspendida: el nombre, si es la dueña principal, sus roles y la versión que pide dejarlo (R53). Solo lo suyo. Solo en la base pública |
+| `identidad.dejar_negocio` | El servidor, en `POST /api/cuenta/negocios/{id}/dejar`, con la persona abierta y sin negocio | La persona deja de trabajar ahí, activa o suspendida: queda de baja, sin roles, y se cancelan las invitaciones que mandó. Con su `op_id` y la versión que vio (CV057): un pedido atrasado no saca a quien volvió. La dueña principal no puede (CV483); donde nunca estuvo, CV090. Si la persona está ocupada, 55P03 sin esperarla (R53). Solo en la base pública |
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
+`GET /api/cuenta/negocios` y `POST /api/cuenta/negocios/{id}/dejar` (R53),
 `GET /api/negocios`, `POST /api/sesion/negocio`, `POST /api/negocios`, las del
 segundo paso, las de integrantes e invitaciones («Integrantes (R6)») y, con «La
 web arranca», `GET /api/menu` («El menú de la persona»). Las reglas de todas

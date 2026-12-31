@@ -104,6 +104,8 @@ describe("RF-NEG-01: lo que el sistema no tiene, y lo que da sin sesión", () =>
         "/api/talento/publico/avisos?pais=PE",
         "/api/talento/mis-postulaciones?pais=PE",
         "/api/talento/negocio/avisos",
+        // Dejar un negocio es de Talento (RF-TAL-60): sus puertas no están en la base del sistema.
+        "/api/cuenta/negocios",
       ])
         expect((await n.pedir(ruta)).status, ruta).toBe(404);
     }

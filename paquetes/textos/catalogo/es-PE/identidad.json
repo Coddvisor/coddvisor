@@ -68,6 +68,7 @@
   "identidad.errores.invitacion_en_pausa": "Esta invitación está en pausa por ahora. Guárdela e inténtelo otra vez más tarde.",
   "identidad.errores.caso_ya_resuelto": "Otra persona del equipo ya resolvió esto. Recargue la página para ver cómo quedó.",
   "identidad.errores.solo_el_principal": "Esto solo lo puede hacer el dueño principal del negocio.",
+  "identidad.errores.la_principal_no_deja": "Usted es la dueña o el dueño principal: su negocio no puede quedar sin nadie a cargo. Si quiere dejarlo, escríbanos.",
   "identidad.errores.ya_es_integrante": "Esa persona ya es parte de su equipo o ya tiene una invitación.",
   "identidad.errores.paso_no_permitido": "Ese cambio no se puede hacer ahora. Revise cómo está la persona en su equipo.",
   "identidad.errores.negocio_con_otra_persona": "En su negocio hay otra persona, así que la dirección no se borra. Si ya no es parte de su equipo, dele de baja primero.",

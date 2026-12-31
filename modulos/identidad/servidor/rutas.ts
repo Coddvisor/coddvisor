@@ -46,6 +46,11 @@ export interface DependenciasDeIdentidad {
    */
   readonly abreNegocios?: boolean;
   /**
+   * Si la persona ve dónde trabaja y puede dejar un negocio (Talento, RF-TAL-60).
+   * Sus puertas están solo en la base pública. Si falta, las rutas no existen.
+   */
+  readonly dejaNegocios?: boolean;
+  /**
    * Verdadero donde nadie elige su negocio en una pantalla (Talento): a la
    * sesión sin negocio se le pone, al leer la cuenta, el único donde trabaja;
    * con dos o más no se elige (plan de R16, decisión F). Vale también para la
@@ -348,6 +353,25 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       where: [{ field: "token", value: token }],
     });
     return fila?.negocioActivo ?? null;
+  };
+  /**
+   * Deja sin negocio las sesiones de la cuenta que tienen abierto ese, y solo
+   * esas: lo que eligió mientras tanto en otra pestaña no se pisa.
+   */
+  const soltarNegocioActivo = async (headers: Headers, cuenta: string, negocio: string) => {
+    const { adapter } = await d.auth.$context;
+    try {
+      await adapter.updateMany({
+        model: "session",
+        where: [
+          { field: "userId", value: cuenta },
+          { field: "negocioActivo", value: negocio },
+        ],
+        update: { negocioActivo: null },
+      });
+    } finally {
+      olvidarLoLeido(d.auth, headers);
+    }
   };
   /**
    * Entra al único negocio de la cuenta y lo anota en su sesión. Es la única
@@ -716,6 +740,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       sesion: leer,
       sesionConNegocio: leerConNegocio,
       anotarNegocioActivo,
+      soltarNegocioActivo,
+      dejaNegocios: d.dejaNegocios ?? false,
       entrar,
       antesDeAceptar: d.antesDeAceptar,
       falloDeLaAplicacion: d.falloDeLaAplicacion,

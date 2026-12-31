@@ -797,6 +797,8 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
     "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
   "empleo.quienes_ven_el_panel":
     "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz y su rechazo los prueban panel-del-equipo.test.ts y roles-del-equipo.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.dejar_negocio":
+    "RF-TAL-60: responde solo a quien trabaja en ese negocio sin ser su dueña principal, y con la persona abierta sin negocio; el barrido abre a la dueña (CV483) o a quien no es de ahí (CV090). Su camino feliz, sus rechazos y su repetición los prueba una-cuenta-por-lado.test.ts. Devuelve solo la versión de su propia membresía.",
   "identidad.olvidar_locales":
     "RF-TAL-16 (R21): solo la responde la única persona del negocio que ya pidió que la olviden, y el recorrido no olvida a sus dueñas: el resto del barrido las necesita. Su camino feliz, su rechazo a quien no es la única, su repetición y que no toca los locales de otro negocio los prueban olvidar-locales.test.ts y olvidar-locales-sin-rastro.test.ts. Devuelve solo cuántos locales olvidó en el negocio abierto.",
   "identidad.responder_pedido":

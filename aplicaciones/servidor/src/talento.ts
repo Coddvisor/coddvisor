@@ -83,6 +83,8 @@ export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
   { metodo: "GET", camino: /^\/api\/talento\/mi-lado$/ },
   { metodo: "GET", camino: /^\/api\/talento\/al-aceptar\// },
   { metodo: "POST", camino: /^\/api\/talento\/perfil\/aviso-de-borrado$/ },
+  // Dónde trabaja, y dejar un negocio.
+  { camino: /^\/api\/cuenta\/negocios(\/|$)/ },
 ];
 
 /**

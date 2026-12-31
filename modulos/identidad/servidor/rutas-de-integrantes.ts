@@ -18,6 +18,7 @@ import {
   InvitacionVista,
   Invitar,
   LocalesOlvidados,
+  MisNegocios,
   MisPermisos,
   PaginaDeIntegrantes,
   SumarLocal,
@@ -43,6 +44,14 @@ export interface DependenciasDeIntegrantes {
   readonly sesionConNegocio: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
   /** Anota el negocio activo en la sesión, al aceptar una invitación. */
   readonly anotarNegocioActivo: (headers: Headers, token: string, negocio: string) => Promise<void>;
+  /** Deja sin negocio las sesiones de la cuenta que tienen abierto ese. */
+  readonly soltarNegocioActivo: (
+    headers: Headers,
+    cuenta: string,
+    negocio: string,
+  ) => Promise<void>;
+  /** Si existen las rutas para ver dónde trabaja y dejarlo: sus puertas están solo en la base pública. */
+  readonly dejaNegocios: boolean;
   /** Abre el negocio y corre lo que hace la aplicación al entrar. */
   readonly entrar: (tx: Transaccion, cuenta: string, negocio: string) => Promise<boolean>;
   /** Lo que la aplicación deja en la transacción antes de aceptar, si la persona mandó lo que leyó. */
@@ -105,6 +114,9 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
       return (e as { detail?: unknown }).detail === "de_baja"
         ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
         : { status: 409, clave: "identidad.errores.paso_no_permitido" };
+    case "CV483":
+      // Dejar el negocio: sin su dueña principal quedaría sin nadie (RF-TAL-60).
+      return { status: 403, clave: "identidad.errores.la_principal_no_deja" };
     case "CV195":
       // Con otra persona en el negocio, la dirección no es solo de quien se va.
       return { status: 403, clave: "identidad.errores.negocio_con_otra_persona" };
@@ -327,6 +339,29 @@ const rutaOlvidarLocales = createRoute({
     409: problema(
       "Falta pedir antes que olviden sus datos, la pestaña está en otro negocio, o el op_id con otra operación",
     ),
+  },
+});
+
+const rutaMisNegocios = createRoute({
+  method: "get",
+  path: "/api/cuenta/negocios",
+  responses: {
+    200: json(MisNegocios, "Dónde trabaja la persona, también suspendida"),
+    401: problema("Sin sesión"),
+    404: problema("La cuenta ya no está activa"),
+  },
+});
+const rutaDejar = createRoute({
+  method: "post",
+  path: "/api/cuenta/negocios/{id}/dejar",
+  request: { params: Id, ...cuerpo(CambiarSituacion) },
+  responses: {
+    200: json(IntegranteCambiado, "Queda de baja. Repetirlo responde lo mismo"),
+    401: problema("Sin sesión"),
+    403: problema("Es la dueña principal"),
+    404: problema("Nunca trabajó en ese negocio, o no existe"),
+    409: problema("Cambió desde que lo vio, o el op_id ya se usó con otros datos"),
+    503: problema("La persona está ocupada en otra operación: se repite con el mismo op_id"),
   },
 });
 
@@ -609,6 +644,60 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ version: r.ok }, 200);
   });
+
+  if (d.dejaNegocios) {
+    app.openapi(rutaMisNegocios, async (c) => {
+      const r = await enPersona(c.req.raw.headers, (tx) =>
+        tx.consultar<{
+          negocio_id: string;
+          nombre: string;
+          situacion: "activa" | "suspendida";
+          es_principal: boolean;
+          version: number;
+          roles: string[];
+        }>("select * from identidad.mis_lugares()"),
+      );
+      if ("fallo" in r) return fallar(r.fallo);
+      const negocios = r.ok.map((l) => ({
+        id: l.negocio_id,
+        nombre: l.nombre,
+        situacion: l.situacion,
+        principal: l.es_principal,
+        version: l.version,
+        roles: l.roles,
+      }));
+      return c.json({ negocios }, 200);
+    });
+
+    app.openapi(rutaDejar, async (c) => {
+      const { id } = c.req.valid("param");
+      const p = c.req.valid("json");
+      const r = await enPersona(c.req.raw.headers, async (tx, s) => {
+        const [f] = await tx.consultar<{ version: number }>(
+          "select identidad.dejar_negocio($1, $2, $3) as version",
+          [p.opId, id, p.version],
+        );
+        if (!f) throw new Error("identidad.dejar_negocio no dijo la versión en que quedó");
+        // Un pedido repetido puede llegar cuando ya volvió con otra invitación: sigue ahí.
+        const [l] = await tx.consultar<{ sigue: boolean }>(
+          "select exists (select 1 from identidad.mis_lugares() where negocio_id = $1) as sigue",
+          [id],
+        );
+        return { version: f.version, sigue: l?.sigue ?? true, cuenta: s.cuenta };
+      });
+      if ("fallo" in r)
+        // «Alguien cambió a esta persona» es para quien administra el equipo: aquí es ella misma.
+        return fallar(
+          r.fallo.clave === "identidad.errores.integrante_cambio"
+            ? { ...r.fallo, clave: "identidad.errores.equipo_cambio" }
+            : r.fallo,
+        );
+      // Sus sesiones dejan de tener ese negocio abierto: el portero ya no lo abriría.
+      if (!r.ok.sigue)
+        await d.soltarNegocioActivo(c.req.raw.headers, r.ok.cuenta, id.toLowerCase());
+      return c.json({ version: r.ok.version }, 200);
+    });
+  }
 
   app.openapi(rutaSumarLocal, async (c) => {
     const p = c.req.valid("json");

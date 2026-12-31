@@ -323,6 +323,137 @@ describe("RF-TAL-02: lo que no pasa las reglas al registrar", () => {
   });
 });
 
+describe("RF-TAL-60, RF-TAL-18: dejar un negocio", () => {
+  interface Lugar {
+    negocio_id: string;
+    nombre: string;
+    situacion: string;
+    es_principal: boolean;
+    version: number;
+    roles: string[];
+  }
+  const misLugares = (cuenta: string) =>
+    enPersona(
+      db,
+      cuenta,
+      async () => (await db.query<Lugar>("select * from identidad.mis_lugares()")).rows,
+    );
+  const versionDe = async (cuenta: string, g: Negocio) =>
+    (await misLugares(cuenta)).find((l) => l.negocio_id === g.negocio)?.version ?? 0;
+  const dejar = (cuenta: string, g: Negocio, version: number, op = crypto.randomUUID()) =>
+    enPersona(db, cuenta, () =>
+      uno<number>("select identidad.dejar_negocio($1, $2, $3) as v", [op, g.negocio, version]),
+    );
+
+  it("RF-TAL-60, RF-TAL-18: queda de baja, activo o suspendido, y sin sus roles ni las invitaciones que mandó", async () => {
+    for (const situacion of ["activa", "suspendida"]) {
+      const g = await negocioNuevo(db);
+      const cuenta = await integrante(db, g, "encargado");
+      if (situacion === "suspendida") await cambiar(g, cuenta, "suspendida");
+      const [lugar] = await misLugares(cuenta);
+      assert.deepInclude(lugar, {
+        negocio_id: g.negocio,
+        situacion,
+        es_principal: false,
+        roles: ["identidad.roles.encargado"],
+      });
+      await db.query(
+        `insert into identidad.invitacion (tenant_id, id, correo, token_resumen, rol_codigo, vence_en, invito_membresia_id)
+           select $1, nucleo.uuid_nuevo(), 'otra@ejemplo.com', $3, 'vendedor', now() + interval '7 days', m.id
+             from identidad.membresia m where m.tenant_id = $1 and m.cuenta_id = $2`,
+        [g.negocio, cuenta, resumen(crypto.randomUUID())],
+      );
+      await dejar(cuenta, g, lugar?.version ?? 0);
+      assert.equal(await membresiaDe(g, cuenta), "de_baja");
+      assert.deepEqual(await misLugares(cuenta), []);
+      assert.equal(
+        await uno<number>(
+          `select (select count(*)::int from identidad.asignacion a join identidad.membresia m on m.tenant_id = a.tenant_id and m.id = a.membresia_id
+                    where m.tenant_id = $1 and m.cuenta_id = $2 and a.estado = 'activo')
+                + (select count(*)::int from identidad.invitacion i where i.tenant_id = $1 and i.situacion = 'pendiente')`,
+          [g.negocio, cuenta],
+        ),
+        0,
+      );
+      // Los sellos dicen que fue ella.
+      assert.equal(
+        await uno<string>(
+          "select actualizado_por from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+          [g.negocio, cuenta],
+        ),
+        cuenta,
+      );
+    }
+  });
+
+  it("RF-TAL-60, RF-NEG-04: la dueña principal no puede, y sigue siéndolo", async () => {
+    const g = await negocioNuevo(db);
+    const [lugar] = await misLugares(g.cuenta);
+    assert.isTrue(lugar?.es_principal);
+    assert.equal(await codigoDe(() => dejar(g.cuenta, g, lugar?.version ?? 0)), "CV483");
+    assert.equal(await membresiaDe(g, g.cuenta), "activa");
+  });
+
+  it("RF-TAL-60: repetirlo da lo mismo, con el mismo número o con otro", async () => {
+    const g = await negocioNuevo(db);
+    const cuenta = await integrante(db, g, "encargado");
+    const version = await versionDe(cuenta, g);
+    const op = crypto.randomUUID();
+    const quedo = await dejar(cuenta, g, version, op);
+    assert.isAbove(quedo, version);
+    assert.equal(await dejar(cuenta, g, version, op), quedo);
+    assert.equal(await dejar(cuenta, g, version), quedo);
+    assert.equal(await codigoDe(() => dejar(cuenta, g, version + 1, op)), "CV051");
+  });
+
+  it("RF-TAL-60: un pedido atrasado no saca a quien volvió", async () => {
+    const g = await negocioNuevo(db);
+    const cuenta = await integrante(db, g, "encargado");
+    const version = await versionDe(cuenta, g);
+    const op = crypto.randomUUID();
+    await dejar(cuenta, g, version, op);
+    await aceptar(cuenta, g, await invitar(g, cuenta), null);
+    // El mismo pedido, repetido, y otro que vio el negocio antes de irse.
+    await dejar(cuenta, g, version, op);
+    assert.equal(await codigoDe(() => dejar(cuenta, g, version)), "CV057");
+    assert.equal(await membresiaDe(g, cuenta), "activa");
+  });
+
+  it("RF-TAL-60: de baja del único negocio vuelve su perfil; con dos, no", async () => {
+    const [g, h] = [await negocioNuevo(db), await negocioNuevo(db)];
+    const cuenta = await personaConPerfil(db);
+    await aceptar(cuenta, g, await invitar(g, cuenta), null);
+    await aceptar(cuenta, h, await invitar(h, cuenta), null);
+    assert.lengthOf(await misLugares(cuenta), 2);
+    const aviso2 = await avisoVisible(db, otro, t);
+    await dejar(cuenta, g, await versionDe(cuenta, g));
+    assert.equal(await falla(cuenta, () => postular(db, aviso2)), "CV480");
+    await dejar(cuenta, h, await versionDe(cuenta, h));
+    assert.deepInclude(await miLado(cuenta), { trabaja: false, tienePerfil: true });
+    assert.isString(await postularComo(db, cuenta, aviso2));
+  });
+
+  it("RF-TAL-60: de un negocio donde nunca estuvo o que no existe, lo mismo; y nunca saca a otra persona", async () => {
+    const g = await negocioNuevo(db);
+    const suya = await integrante(db, g, "encargado");
+    const ajena = await cuentaDePrueba(db);
+    assert.equal(await codigoDe(() => dejar(ajena, g, 1)), "CV090");
+    assert.equal(
+      await codigoDe(() => dejar(ajena, { ...g, negocio: crypto.randomUUID() }, 1)),
+      "CV090",
+    );
+    assert.deepEqual(await misLugares(ajena), []);
+    assert.equal(await membresiaDe(g, suya), "activa");
+    // Con un negocio abierto no se llama: es de la persona.
+    assert.equal(
+      await codigoDe(() =>
+        enNegocio(db, g, () => db.query("select * from identidad.mis_lugares()")),
+      ),
+      "CV090",
+    );
+  });
+});
+
 describe("RF-TAL-60, RF-TAL-18: aceptar una invitación", () => {
   /** Una persona con su postulación al negocio que la invita y a otros dos. */
   async function invitada() {
