@@ -65,13 +65,13 @@ la pantalla como el modelo (T20 a T25).
   Necesita: T14, T15, T16. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: el
   recorrido pasa, la web no supera su techo, y cada hallazgo está corregido o
   anotado con su motivo. (hecha por FA, 2026-12-28)
-- [ ] T18 La lista dice los toques posibles y, de lo ya abierto, el distrito y la
+- [x] T18 La lista dice los toques posibles y, de lo ya abierto, el distrito y la
   experiencia. Necesita: T3. Cumple: RF-TAL-10, RF-TAL-12, RF-TAL-49. Hecho
   cuando: los toques son los de la ficha en cada situación, y sin abrir, retirada,
-  bloqueada u olvidada no trae ningún dato de la persona.
-- [ ] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
+  bloqueada u olvidada no trae ningún dato de la persona. (hecha por FA, 2026-12-30)
+- [x] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
   Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: la web publicada sigue igual con el
-  servidor nuevo, y cada hallazgo está corregido o anotado.
+  servidor nuevo, y cada hallazgo está corregido o anotado. (hecha por FA, 2026-12-30)
 - [ ] T20 La maqueta del rediseño muestra Postulantes como el modelo. Cumple:
   RF-TAL-49. Hecho cuando: su prueba en `sistema/` pasa.
 - [ ] T21 `Tablero` con el color de cada columna, en claro y en oscuro. Cumple:

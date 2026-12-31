@@ -59,6 +59,7 @@ export interface Postulante {
   cuenta: string;
   correo: string;
   nombre: string;
+  distrito: string;
   presentacion: string;
   experiencia: string;
   celular: string;
@@ -72,6 +73,7 @@ export async function postulante(db: PGlite): Promise<Postulante> {
     cuenta,
     correo,
     nombre: nombreConMarca(),
+    distrito: marca("Distrito"),
     presentacion: marca("Presentacion"),
     experiencia: marca("Experiencia"),
     celular: celularNuevo(),
@@ -80,6 +82,7 @@ export async function postulante(db: PGlite): Promise<Postulante> {
     guardarPerfil(db, {
       ...PERFIL_COMPLETO,
       nombre: p.nombre,
+      distrito: p.distrito,
       presentacion: p.presentacion,
       experiencia: p.experiencia,
       celular: p.celular,
@@ -93,6 +96,7 @@ export const marcasDe = (p: Postulante, ...mas: string[]) => [
   p.cuenta,
   p.correo,
   p.nombre,
+  p.distrito,
   primerNombre(p.nombre),
   apellido(p.nombre),
   p.presentacion,

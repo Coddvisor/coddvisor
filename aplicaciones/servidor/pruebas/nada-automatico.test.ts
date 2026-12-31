@@ -139,9 +139,19 @@ describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula"
     expect(postulaciones.map((p) => p.id)).toEqual([tercera, segunda, primera]);
     const [claves, ...otras] = postulaciones.map((p) => Object.keys(p).sort());
     for (const c of otras) expect(c).toEqual(claves);
-    expect(JSON.stringify(postulaciones)).not.toMatch(
+    // Nadie las abrió: el campo de la experiencia va vacío en las tres, y nada más la nombra (RF-TAL-10).
+    expect(postulaciones.map((p) => p.experiencia)).toEqual([null, null, null]);
+    expect(JSON.stringify(postulaciones.map(({ experiencia: _, ...p }) => p))).not.toMatch(
       /secundaria|freidora|sanidad|experiencia|puede(Empezar|Trabajar)|avance/i,
     );
+    // Abiertas, la lista dice los años de cada una, y su orden sigue siendo el de llegada.
+    for (const id of [primera, segunda, tercera]) expect((await leer(g, id)).status).toBe(200);
+    const abiertas = (await listaDelAviso(g, aviso)).postulaciones;
+    expect(abiertas.map((p) => [p.id, p.experiencia])).toEqual([
+      [tercera, "Sin experiencia"],
+      [segunda, null],
+      [primera, expect.stringMatching(/5 años/)],
+    ]);
   });
 
   it("RF-TAL-21: la que la persona retiró ya no está, y las demás siguen en su orden", async () => {

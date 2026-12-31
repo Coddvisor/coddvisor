@@ -229,15 +229,33 @@ describe("RF-TAL-10: el nombre, solo de lo que el negocio ya abrió", () => {
     const antes = await vistas();
     for (const query of ["", "?etapa=nuevos"])
       expect((await pagina(socio, aviso, query)).postulaciones).toMatchObject([
-        { id: cerrada, nombre: null, sePuedeResponder: false },
-        { id: abierta, nombre: PERFIL_COMPLETO.nombre, sePuedeResponder: true },
+        {
+          id: cerrada,
+          nombre: null,
+          distrito: null,
+          experiencia: null,
+          sePuedeResponder: false,
+          pasos: [],
+        },
+        {
+          id: abierta,
+          nombre: PERFIL_COMPLETO.nombre,
+          // No los eligió de una lista: lo que escribió a mano no sale aquí.
+          distrito: null,
+          experiencia: null,
+          sePuedeResponder: true,
+          pasos: [
+            { toque: "esta_vez_no", requiereMotivo: true },
+            { toque: "me_interesa", requiereMotivo: false },
+            { toque: "para_la_proxima", requiereMotivo: false },
+          ],
+        },
       ]);
     const porEtapa = await (await pedirLista(socio, aviso, "?por=etapa")).text();
     expect(porEtapa).toContain(PERFIL_COMPLETO.nombre);
-    // De la persona, solo el nombre.
+    // De la persona, solo el nombre, el distrito y los años de experiencia que eligió.
     for (const dato of [
       "Ana Torres",
-      PERFIL_COMPLETO.distrito,
       PERFIL_COMPLETO.celular,
       PERFIL_COMPLETO.presentacion,
       PERFIL_COMPLETO.experiencia,
@@ -274,6 +292,9 @@ describe("RF-TAL-10: el nombre, solo de lo que el negocio ya abrió", () => {
       etapa: "nuevos",
       nombre: null,
       sePuedeResponder: false,
+      pasos: [],
+      distrito: null,
+      experiencia: null,
     });
   });
 });
