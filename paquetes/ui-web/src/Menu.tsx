@@ -36,6 +36,8 @@ export type ElementoDelMenu =
       /** Al tocarlo para ir ahí, antes de navegar; no con Ctrl, que abre otra pestaña. */
       readonly alTocar?: (() => void) | undefined;
       readonly icono?: ReactNode;
+      /** En la computadora no sale: ahí es una pestaña de la cabecera, y nada va dos veces (EX-22). */
+      readonly soloEnElCelular?: boolean | undefined;
     }
   | {
       readonly texto: string;
@@ -267,7 +269,10 @@ export function PanelDelMenu({
           {i > 0 ? <hr className={s.separador()} /> : null}
           <ul className={s.lista()}>
             {grupo.map((e) => (
-              <li key={e.texto}>
+              <li
+                key={e.texto}
+                className={"href" in e && e.soloEnElCelular ? s.sitioDelCelular() : s.sitio()}
+              >
                 {"href" in e ? (
                   <EnlaceDeLaPagina
                     href={e.href}

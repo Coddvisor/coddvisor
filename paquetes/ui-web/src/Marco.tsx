@@ -41,6 +41,8 @@ export interface PestanaDelMarco {
   readonly icono?: ReactNode;
   /** La de la página donde está la persona; una sola. */
   readonly marcada?: boolean | undefined;
+  /** No va en la barra de abajo: en el celular es una fila del menú de la cuenta, y su página marca esa. */
+  readonly soloEnLaComputadora?: boolean | undefined;
 }
 
 /** La acción de la cabecera, secundaria: «Publicar» o «Entrar». */
@@ -152,8 +154,11 @@ export function Marco({
   const s = marco({ conLogotipo, conBarra, accionEnLaBarra, pieEnCamino });
   // Una sola marcada: la de la página; en el teléfono, si no hay, la campana o la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
-  const ultimaMarcada = marcada === -1 && !campana?.marcada;
-  const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
+  // La barra lleva sus propias pestañas, y su marca se busca entre ellas.
+  const deLaBarra = pestanas.filter((p) => !p.soloEnLaComputadora);
+  const marcadaEnLaBarra = deLaBarra.findIndex((p) => p.marcada);
+  const ultimaMarcada = marcadaEnLaBarra === -1 && !campana?.marcada;
+  const enLaBarra = [...deLaBarra.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
   const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
   const salida = salidasAparte ? { target: "_blank", rel: "noreferrer" } : undefined;
   return (
@@ -270,11 +275,11 @@ export function Marco({
               data-nombres-largos={letras > LETRAS_QUE_CABEN ? "" : undefined}
               className={s.barra()}
             >
-              {pestanas.map((p, i) => (
+              {deLaBarra.map((p, i) => (
                 <EnlaceDeLaPagina
                   key={p.href}
                   href={p.href}
-                  aria-current={i === marcada ? "page" : undefined}
+                  aria-current={i === marcadaEnLaBarra ? "page" : undefined}
                   className={s.pestana()}
                 >
                   {p.icono}

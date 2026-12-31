@@ -64,6 +64,8 @@ export type PropsDelEncabezado = LoDeTodoEncabezado &
           readonly bajada?: ReactNode;
           readonly lado?: undefined;
           readonly negocio?: undefined;
+          /** Con la firma de siete tonos y la luz de arriba, como la página de un negocio, sin sus iniciales (R55). */
+          readonly conLuz?: true;
         })
     | (SinPasos & {
         /** El nombre del negocio de quien es la página: va con sus iniciales, la firma de la marca y la luz de arriba. */
@@ -114,7 +116,9 @@ export function Encabezado({
   persona,
   negocio,
   lado,
+  ...resto
 }: PropsDelEncabezado) {
+  const conLuz = "conLuz" in resto && resto.conLuz === true;
   const s = encabezado({ portada, dePersona: persona !== undefined });
   const idDeLosPasos = useId();
   const elVolver = volver ? (
@@ -160,6 +164,11 @@ export function Encabezado({
       <>
         {elVolver}
         {pasos ? <div id={idDeLosPasos}>{pasos}</div> : null}
+        {conLuz ? (
+          <div aria-hidden="true" className={s.firma()}>
+            <Papeles />
+          </div>
+        ) : null}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
           {conElTitulo ? (
@@ -207,7 +216,7 @@ export function Encabezado({
 
   if (!portada)
     return (
-      <div className={s.raiz()} data-con-luz={negocio === undefined ? undefined : ""}>
+      <div className={s.raiz()} data-con-luz={negocio === undefined && !conLuz ? undefined : ""}>
         {cuerpo}
       </div>
     );

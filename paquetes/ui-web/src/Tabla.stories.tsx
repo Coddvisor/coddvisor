@@ -215,3 +215,26 @@ export const EnUnaTarjeta: Historia = {
     </div>
   ),
 };
+
+/** Tres que se comparan, con la de quien mira destacada (R55). */
+export const ConUnaColumnaDestacada: Historia = {
+  args: {
+    nombre: "Comparación de los planes",
+    enTarjeta: true,
+    columnas: [
+      { clave: "que", titulo: "Qué trae" },
+      { clave: "uno", titulo: "Uno, su plan", destacada: true },
+      { clave: "dos", titulo: "Dos" },
+      { clave: "tres", titulo: "Tres" },
+    ],
+    filas: [
+      { id: "avisos", celdas: { que: "Publicaciones al mes", uno: "3", dos: "12", tres: "30" } },
+      { id: "personas", celdas: { que: "Personas con acceso", uno: "1", dos: "3", tres: "10" } },
+    ],
+  },
+  render: (args) => (
+    <Tarjeta titulo="Qué trae cada plan">
+      <Tabla {...args} />
+    </Tarjeta>
+  ),
+};

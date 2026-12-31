@@ -8,6 +8,7 @@ import {
   filaDeBotones,
   listaDeDatos,
   type PropsDePila,
+  type PropsDeTarjeta,
   pila,
   rotulo,
   tarjetaConExtras,
@@ -31,6 +32,8 @@ export function Tarjeta({
   juntoAlTitulo,
   enRotulo = false,
   paso,
+  tono,
+  pie,
   children,
 }: {
   /** El título de la tarjeta: se ve y nombra la región, el mismo para todos. */
@@ -50,11 +53,15 @@ export function Tarjeta({
   readonly enRotulo?: boolean;
   /** El número de su paso, en un círculo antes del título, en un formulario por pasos. */
   readonly paso?: number;
+  /** Cómo se distingue de sus vecinas: oscura, elegida o suave. No dice nada solo: lo dice su texto. */
+  readonly tono?: PropsDeTarjeta["tono"];
+  /** Lo último, como su botón: en una fila de tarjetas de alto distinto, queda al pie de todas. */
+  readonly pie?: ReactNode;
   readonly children: ReactNode;
 }) {
   const id = useId();
   const enfocable = refDelTitulo !== undefined;
-  const s = tarjetaConExtras({ conIcono: icono !== undefined });
+  const s = tarjetaConExtras({ conIcono: icono !== undefined, tono });
   const encabezado = tituloVisible ? (
     <h2
       ref={refDelTitulo}
@@ -92,6 +99,7 @@ export function Tarjeta({
     ) : (
       encabezado
     );
+  const elPie = pie ? <div className={s.pie()}>{pie}</div> : null;
   const contenido =
     icono !== undefined ? (
       <>
@@ -99,21 +107,26 @@ export function Tarjeta({
         <div className={s.cuerpo()}>
           {cabeza}
           {children}
+          {elPie}
         </div>
       </>
     ) : (
       <>
         {cabeza}
         {children}
+        {elPie}
       </>
     );
   const clase = s.raiz();
+  const tema = tono === "oscura" ? "oscuro" : undefined;
   return tituloVisible ? (
-    <section aria-labelledby={id} className={clase}>
+    <section aria-labelledby={id} data-tema={tema} className={clase}>
       {contenido}
     </section>
   ) : (
-    <div className={clase}>{contenido}</div>
+    <div data-tema={tema} className={clase}>
+      {contenido}
+    </div>
   );
 }
 

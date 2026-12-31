@@ -254,6 +254,37 @@ export const ElNegocio: StoryObj<typeof Marco> = {
   ),
 };
 
+/** Una página que es pestaña de la cabecera y, en el celular, fila de la cuenta: cada ancho marca la suya (R55). */
+export const EnUnaPestanaDeLaComputadora: StoryObj<typeof Marco> = {
+  render: () => (
+    <ConNavegacion
+      pestanas={[
+        { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin /> },
+        { texto: "Planes", href: "#planes", marcada: true, soloEnLaComputadora: true },
+      ]}
+      cuenta={{
+        nombre: "Rosa Quispe",
+        etiqueta: "Su cuenta",
+        pestana: "Cuenta",
+        icono: <IconoUsuario />,
+        grupos: [
+          [
+            {
+              texto: "Planes",
+              href: "#planes",
+              icono: <IconoLista />,
+              actual: true,
+              soloEnElCelular: true,
+            },
+            { texto: "Mi cuenta", href: "#cuenta", icono: <IconoAjustes /> },
+          ],
+          [salir],
+        ],
+      }}
+    />
+  ),
+};
+
 function PedirMensaje() {
   const avisar = useMensajePasajero();
   return (

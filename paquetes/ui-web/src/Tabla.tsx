@@ -14,6 +14,8 @@ export interface ColumnaDeTabla {
   readonly secundaria?: boolean;
   /** La columna de los botones de la fila: angosta, y su título solo lo oye quien no la ve. */
   readonly accion?: boolean;
+  /** La que es de quien mira, entre varias que se comparan: va con fondo, y su título lo dice. */
+  readonly destacada?: boolean;
 }
 
 export interface FilaDeTabla {
@@ -84,7 +86,15 @@ export function Tabla({
   const enAngosto = filasEnAngosto ? "filas" : "deslizar";
   const s = tabla({ enAngosto, enTarjeta });
   const de = (c: ColumnaDeTabla, i: number) =>
-    tabla({ primera: i === 0, secundaria: c.secundaria, accion: c.accion, enAngosto, enTarjeta });
+    tabla({
+      primera: i === 0,
+      secundaria: c.secundaria,
+      accion: c.accion,
+      destacada: c.destacada,
+      seComparan: columnas.length > 3 ? "tres" : "dos",
+      enAngosto,
+      enTarjeta,
+    });
   // Las dos que pueden ir en filas: ahí cada dato lleva delante el título de su columna.
   const puedeIrEnFilas = filasEnAngosto || enTarjeta;
   // En filas, las cajas dejan de ser de tabla y algunos navegadores pierden con eso lo que son: se les dice.

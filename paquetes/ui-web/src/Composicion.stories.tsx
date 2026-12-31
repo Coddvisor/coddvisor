@@ -2,6 +2,7 @@
 // un formulario por pasos, los bloques sin caja y un formulario con sus campos uno debajo de otro. Los
 // textos de las historias son de muestra: las pantallas usan el catálogo.
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { BarraDeAvance } from "./BarraDeAvance.tsx";
 import { Boton } from "./Boton.tsx";
 import { CampoDeTexto } from "./Campos.tsx";
 import { Apartado, ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
@@ -181,5 +182,27 @@ export const UnFormulario: StoryObj<typeof Formulario> = {
         Guardar
       </Boton>
     </Formulario>
+  ),
+};
+
+/** Lo que es de quien mira, en oscuro también de día (R55): su botón y su barra toman los colores del oscuro. */
+export const UnaTarjetaOscura: StoryObj<typeof Tarjeta> = {
+  render: () => (
+    <Tarjeta
+      tono="oscura"
+      enRotulo
+      titulo="Su plan hoy"
+      pie={
+        <FilaDeBotones>
+          <Boton intent="principal">Publicar un aviso</Boton>
+        </FilaDeBotones>
+      }
+    >
+      <Parrafo tono="suave">Sus publicaciones vuelven el 1 de enero.</Parrafo>
+      <ListaDePuntos puntos={["Vuelven solas cada mes"]} icono={<IconoLista />} />
+      <BarraDeAvance valor={2} maximo={3} tono="marca">
+        Usó 2 de 3 publicaciones de este mes.
+      </BarraDeAvance>
+    </Tarjeta>
   ),
 };

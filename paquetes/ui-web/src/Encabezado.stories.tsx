@@ -62,3 +62,8 @@ export const DeUnNegocio: Historia = {
     bajada: "Lo que lee de su negocio quien busca trabajo, en cada uno de sus avisos.",
   },
 };
+
+/** Con la firma y la luz de arriba, sin ser la página de un negocio (R55). */
+export const ConLuz: Historia = {
+  args: { titulo: "Planes", bajada: "Texto de muestra.", conLuz: true },
+};

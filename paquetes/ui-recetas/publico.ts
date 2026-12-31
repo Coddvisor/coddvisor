@@ -111,6 +111,7 @@ export {
   type PropsDeParrafo,
   type PropsDePastilla,
   type PropsDePila,
+  type PropsDeTarjeta,
   type PropsDeTarjetaDeCifra,
   type PropsDeTitulo,
   pagina,

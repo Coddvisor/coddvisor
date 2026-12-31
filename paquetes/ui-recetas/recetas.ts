@@ -601,14 +601,14 @@ export const sugerencias = tv({
 
 /** La caja de una tarjeta, sin cómo acomoda lo de adentro. */
 const CAJA_DE_TARJETA = [
-  "rounded-card border border-border bg-card p-6",
+  "rounded-card border p-6",
   // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
   // adentro: no es una sombra en reposo (EX-17).
   "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
 ];
 
 export const tarjeta = tv({
-  base: ["flex flex-col gap-4", ...CAJA_DE_TARJETA],
+  base: ["flex flex-col gap-4 border-border bg-card", ...CAJA_DE_TARJETA],
 });
 
 /**
@@ -632,8 +632,19 @@ export const tarjetaConExtras = tv({
       "grid place-items-center size-icon-xl shrink-0 rounded-full",
       "bg-foreground text-background text-small font-medium tabular-nums",
     ],
+    // Lo último de la tarjeta: en una fila de tarjetas de alto distinto, queda al pie de todas.
+    pie: "mt-auto flex flex-col gap-3 pt-2",
   },
   variants: {
+    // Cómo se distingue de sus vecinas (R55): la oscura, para lo que es de quien mira; la elegida, con su borde, entre
+    // varias iguales; la suave, para las que la acompañan. La oscura lleva además data-tema: sus colores son los suyos.
+    tono: {
+      normal: { raiz: "border-border bg-card" },
+      oscura: { raiz: "border-border bg-card text-foreground" },
+      elegida: { raiz: "border-success bg-card" },
+      // Más clara que el botón secundario, que va encima.
+      suave: { raiz: "border-border bg-secondary/40" },
+    },
     conIcono: {
       true: {
         raiz: "grid grid-cols-[var(--size-icon-md)_minmax(0,1fr)] gap-x-3",
@@ -642,8 +653,9 @@ export const tarjetaConExtras = tv({
       false: { raiz: "flex flex-col gap-4" },
     },
   },
-  defaultVariants: { conIcono: false },
+  defaultVariants: { conIcono: false, tono: "normal" },
 });
+export type PropsDeTarjeta = Pick<VariantProps<typeof tarjetaConExtras>, "tono">;
 
 /**
  * El texto de un documento legal (RF-TAL-34), que llega como HTML ya escapado: sus títulos, párrafos y listas
@@ -1432,8 +1444,13 @@ export const barraDeAvance = tv({
     raiz: "flex flex-col gap-2",
     texto: "m-0 text-body text-foreground",
     pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
-    relleno: "block h-full rounded-pill bg-foreground",
+    relleno: "block h-full rounded-pill",
   },
+  variants: {
+    // De marca: en celeste sobre una tarjeta oscura, como en la maqueta de los planes (R55).
+    tono: { texto: { relleno: "bg-foreground" }, marca: { relleno: "bg-link" } },
+  },
+  defaultVariants: { tono: "texto" },
 });
 
 /**
@@ -1695,6 +1712,9 @@ export const menu = tv({
     titulo: "px-3 py-2 text-label font-medium text-muted-foreground wrap-anywhere",
     lista: "m-0 p-0 list-none flex flex-col gap-1",
     separador: "my-1 border-0 border-t border-border",
+    // El sitio de una fila; la que solo va en el celular se esconde donde la cabecera ya la lleva.
+    sitio: "",
+    sitioDelCelular: "desktop:hidden",
     elemento: [
       "flex w-full items-center gap-3 min-h-control px-3 rounded-control",
       "border-0 bg-transparent text-body text-left text-foreground no-underline cursor-pointer",
@@ -1946,7 +1966,7 @@ export const tabla = tv({
     tabla: "w-full border-collapse text-left",
     cabecera: "",
     cuerpo: "",
-    titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
+    titulo: "py-3 text-label font-medium border-b border-border align-bottom",
     fila: "border-b border-border last:border-b-0",
     celda: "py-3 align-middle",
     nota: "px-3 pb-3",
@@ -1974,6 +1994,13 @@ export const tabla = tv({
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
     },
     tocable: { true: { fila: "hover:bg-muted" } },
+    // Dentro de una tarjeta, cuántas columnas se comparan, sin contar la que nombra las filas.
+    seComparan: { dos: {}, tres: {} },
+    // La columna que es de quien mira, entre varias que se comparan (R55). Su título lo dice con palabras.
+    destacada: {
+      true: { titulo: "bg-muted text-foreground", celda: "bg-muted" },
+      false: { titulo: "text-muted-foreground" },
+    },
     // La fila con nota y su nota son un solo bloque: la línea va debajo de la nota.
     unida: { arriba: { fila: "border-b-0" }, abajo: {} },
     // Dentro de una tarjeta (R46): la caja es la de la tarjeta. Es corta, de sí o no, y entra entera también en
@@ -2074,12 +2101,25 @@ export const tabla = tv({
       enTarjeta: true,
       primera: false,
       class: {
-        titulo: "w-1/4 px-1 text-center",
+        titulo: "px-1 text-center",
         celda: [
-          "w-1/4 px-1 text-center [&>*]:align-middle",
+          "px-1 text-center [&>*]:align-middle",
           "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:text-left",
         ],
       },
+    },
+    // La otra mitad se reparte igual entre las que se comparan: dos o tres.
+    {
+      enTarjeta: true,
+      primera: false,
+      seComparan: "dos",
+      class: { titulo: "w-1/4", celda: "w-1/4" },
+    },
+    {
+      enTarjeta: true,
+      primera: false,
+      seComparan: "tres",
+      class: { titulo: "w-1/6", celda: "w-1/6" },
     },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
     // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
@@ -2104,7 +2144,13 @@ export const tabla = tv({
       },
     },
   ],
-  defaultVariants: { accion: false, enAngosto: "deslizar", enTarjeta: false },
+  defaultVariants: {
+    accion: false,
+    enAngosto: "deslizar",
+    enTarjeta: false,
+    seComparan: "dos",
+    destacada: false,
+  },
 });
 
 /**
@@ -2113,9 +2159,13 @@ export const tabla = tv({
  */
 export const rejilla = tv({
   slots: {
-    raiz: "grid grid-cols-1 gap-3 m-0 p-0 list-none desktop:grid-cols-2 desktop:gap-4",
+    raiz: "grid grid-cols-1 gap-3 m-0 p-0 list-none desktop:gap-4",
     elemento: "grid min-w-0",
   },
+  variants: {
+    columnas: { 2: { raiz: "desktop:grid-cols-2" }, 3: { raiz: "desktop:grid-cols-3" } },
+  },
+  defaultVariants: { columnas: 2 },
 });
 
 /**
