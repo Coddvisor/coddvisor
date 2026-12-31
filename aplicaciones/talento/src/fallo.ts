@@ -47,10 +47,6 @@ const DESDE: Readonly<Record<string, ClavesDeFecha>> = {
     hoy: "identidad.errores.app_en_espera_hoy",
     otro: "identidad.errores.app_en_espera_hasta",
   },
-  "identidad.errores.tope_de_invitaciones_al_equipo": {
-    hoy: "identidad.errores.tope_de_invitaciones_al_equipo_hoy",
-    otro: "identidad.errores.tope_de_invitaciones_al_equipo_hasta",
-  },
   "talento.errores.tope_de_mensajes_a_coddvisor": {
     hoy: "talento.errores.tope_de_mensajes_a_coddvisor_hoy",
     otro: "talento.errores.tope_de_mensajes_a_coddvisor",

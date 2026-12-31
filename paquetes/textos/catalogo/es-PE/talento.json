@@ -431,6 +431,8 @@
   "talento.cifras.otro": "Otro",
   "talento.equipo.titulo": "Revisión de avisos",
   "talento.equipo_de_coddvisor.titulo": "Equipo de Coddvisor",
+  "talento.invitacion_al_equipo.titulo": "Le invitan al equipo de Coddvisor",
+  "talento.invitacion_al_equipo.entrar_texto": "Entre con la cuenta de Google del correo que recibió la invitación. Después volverá aquí.",
   "talento.equipo.bajada": "Lo que espera la decisión de una persona del equipo.",
   "talento.equipo.cuando": "Cuándo llegó",
   "talento.equipo.segundo_paso_titulo": "Su código de la app",

@@ -99,8 +99,8 @@ declare module "@tanstack/react-router" {
  * Las páginas que se abren sin cuenta: llegan enteras con la primera bajada (RF-TAL-27), porque son las que abre quien
  * llega de un enlace y partirlas haría esperar dos archivos, uno detrás del otro. Toda ruta que no está aquí baja su
  * pantalla en su propio archivo, al abrirla (archivo-aparte.ts): lo vigila menu.test.ts. Si una de estas
- * crece mucho, se parte también y se quita de aquí. «/equipo/invitacion» se abre sin cuenta y baja aparte igual: es para
- * las pocas personas que entran al equipo de Coddvisor (RF-TAL-52).
+ * crece mucho, se parte también y se quita de aquí. De «/equipo/invitacion» llega así lo de antes de entrar; lo que sigue, y
+ * lo que dice la que ya no vale, baja aparte: es para las pocas personas del equipo de Coddvisor (RF-TAL-52).
  */
 export const RUTAS_SIN_CUENTA = [
   "/",

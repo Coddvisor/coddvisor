@@ -92,7 +92,5 @@
   "identidad.errores.otro_negocio_activo": "Ahora tiene abierto otro negocio, quizás en otra pestaña. No cambiamos nada. Vuelva a elegir el negocio e inténtelo otra vez.",
   "identidad.errores.otra_persona": "En esta computadora entró otra persona, quizás en otra pestaña. No cambiamos nada. Vuelva a entrar con su cuenta.",
   "identidad.errores.pestana_sin_datos": "No sabemos en qué negocio está esta pestaña. Vuelva a cargar la página e inténtelo otra vez.",
-  "identidad.errores.tope_de_invitaciones_al_equipo": "Ya se enviaron todas las invitaciones al equipo que se permiten por día. Inténtelo más tarde.",
-  "identidad.errores.tope_de_invitaciones_al_equipo_hoy": "Ya salieron todas las invitaciones de un día, contando las que se enviaron otra vez. Podrá enviar otra hoy desde las {hora}.",
-  "identidad.errores.tope_de_invitaciones_al_equipo_hasta": "Ya salieron todas las invitaciones de un día, contando las que se enviaron otra vez. Podrá enviar otra desde el {fecha} a las {hora}."
+  "identidad.errores.muchas_invitaciones_abiertas": "Se abrieron muchas invitaciones desde su conexión a internet. Espere un rato y vuelva a intentarlo."
 }

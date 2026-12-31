@@ -1,38 +1,34 @@
-// Lo que ve quien recibió una invitación al equipo de Coddvisor (RF-TAL-52, EX-04; R44), en una tarjeta centrada (EX-08):
-// entrar con el Google de ese correo, preparar su app de códigos en su propio celular y aceptar con el código. Con otra
+// Lo que ve quien recibió una invitación al equipo de Coddvisor y ya entró (RF-TAL-52, EX-04; R44), en una tarjeta centrada
+// (EX-08): preparar su app de códigos en su propio celular y aceptar con el código. Con otra
 // cuenta lee con cuál entró, y no a qué correo se invitó. La que ya no vale dice qué pasó y qué hacer.
-import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos/equipo";
 import {
   AvisoDeError,
   Boton,
-  BotonDeGoogle,
   CeldaConDetalle,
   ListaDeDatos,
   Parrafo,
-  Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
-import { getRouteApi, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
-import { entrarConGoogle, pedir } from "../cliente.ts";
+import { useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { pedir } from "../cliente.ts";
 import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { BotonALaPagina } from "../enlaces.ts";
+import {
+  ConGoogle,
+  Hoja,
+  loQueDijoGoogle,
+} from "../equipo-de-coddvisor/entrar-a-la-invitacion.tsx";
 import { textoDelFallo } from "../equipo-de-coddvisor/fallo.ts";
 import type { ComoSeCerro, EstadoDeLaInvitacion } from "../equipo-de-coddvisor/invitacion.ts";
 import { loQuePuede, nombreDelRol } from "../equipo-de-coddvisor/roles.ts";
 import { momento } from "../formato.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
 import { DarElCodigo, useAppDeCodigos } from "../piezas/app-de-codigos.tsx";
-import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
-import { A_LA_INVITACION_AL_EQUIPO } from "../regreso.ts";
 
 // La ruta lo pide de aquí: así baja todo junto.
 export { estadoDeLaInvitacion } from "../equipo-de-coddvisor/invitacion.ts";
-
-const ruta = getRouteApi("/equipo/invitacion");
-/** Google volvió sin entrar: ese correo no tiene cuenta, y esta invitación, que es de otro, no se la da. */
-const SIN_CUENTA = "identidad.entrar.errores.sin_alta";
 
 const CERRADA: Readonly<Record<ComoSeCerro, readonly [titulo: string, texto: string]>> = {
   usada: ["talento.invitacion_al_equipo.usada.titulo", "talento.invitacion_al_equipo.usada.texto"],
@@ -54,64 +50,43 @@ const CERRADA: Readonly<Record<ComoSeCerro, readonly [titulo: string, texto: str
   ],
 };
 
-/** Con otra cuenta empieza de cero: una clave a la vista no pasa a la otra persona. */
-export function InvitacionAlEquipo() {
-  return <DeQuienMira key={useCuentaQueMira()} />;
+interface Props {
+  estado: EstadoDeLaInvitacion;
+  error: string | undefined;
 }
 
-function DeQuienMira() {
-  const router = useRouter();
-  const estado = ruta.useLoaderData();
-  const { error } = ruta.useSearch();
-  const deVuelta = error === undefined ? null : claveDelErrorAlEntrar(error);
+/** Con otra cuenta empieza de cero: una clave a la vista no pasa a la otra persona. */
+export function InvitacionAlEquipo(props: Props) {
+  return <DeQuienMira key={useCuentaQueMira()} {...props} />;
+}
+
+function DeQuienMira({ estado, error }: Props) {
+  const deVuelta = loQueDijoGoogle(error);
   // Quien la acepta la ve pasar a «ya es del equipo» en la misma página, con su nombre: después ya no llega.
   const [nombre, setNombre] = useState<string | null>(null);
 
   switch (estado.paso) {
-    case "sin_codigo":
-      return (
-        <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
-          <AvisoDeError>{texto("identidad.invitacion.sin_codigo")}</AvisoDeError>
-        </Hoja>
-      );
-    case "fallo":
-      return (
-        <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
-          <AvisoDeError>{texto(estado.clave)}</AvisoDeError>
-          <Boton
-            intent="secundario"
-            ancho="completo"
-            onClick={() => void router.invalidate({ sync: true }).then(recuperarElFoco)}
-          >
-            {texto("talento.error.reintentar")}
-          </Boton>
-        </Hoja>
-      );
-    case "entrar":
-      return deVuelta === SIN_CUENTA ? (
-        <ParaOtroCorreo codigo={estado.codigo} correo={null} error={null} />
-      ) : (
-        <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
-          <Parrafo>{texto("talento.invitacion_al_equipo.entrar_texto")}</Parrafo>
-          <ConGoogle codigo={estado.codigo} error={deVuelta} />
-        </Hoja>
-      );
     case "con_google":
       return (
         <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
           <Parrafo>{texto("talento.invitacion_al_equipo.entrar_texto")}</Parrafo>
           <ConGoogle
             codigo={estado.codigo}
-            error={deVuelta ?? "identidad.errores.equipo_solo_con_google"}
+            error={deVuelta ?? texto("identidad.errores.equipo_solo_con_google")}
           />
         </Hoja>
       );
     case "otra":
-      // Con otra cuenta abierta probó un Google que no tiene cuenta: tampoco es el del correo invitado.
-      return deVuelta === SIN_CUENTA ? (
-        <ParaOtroCorreo codigo={estado.codigo} correo={null} error={null} />
-      ) : (
-        <ParaOtroCorreo codigo={estado.codigo} correo={estado.correo} error={deVuelta} />
+      return (
+        <Hoja titulo={texto("talento.invitacion_al_equipo.otra.titulo")}>
+          <Parrafo>
+            {estado.correo
+              ? texto("talento.invitacion_al_equipo.otra.entro_con", { correo: estado.correo })
+              : texto("talento.invitacion_al_equipo.otra.texto")}
+          </Parrafo>
+          {/* Sin cuenta, la hoja ya dice qué pasó con ese Google. */}
+          <ConGoogle codigo={estado.codigo} error={estado.correo ? deVuelta : null} />
+        </Hoja>
       );
     case "aceptar":
       return <Aceptar {...estado} alAceptar={setNombre} />;
@@ -128,56 +103,6 @@ function DeQuienMira() {
       );
     }
   }
-}
-
-function Hoja({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <Tarjeta>
-      <Titulo>{titulo}</Titulo>
-      {children}
-    </Tarjeta>
-  );
-}
-
-/** Entrar con Google y volver aquí. Dentro de otra aplicación, Google no deja: se dice, con el enlace para llevárselo. */
-function ConGoogle({ codigo, error }: { codigo: string | null; error: string | null }) {
-  const [clave, setClave] = useState(error);
-  return (
-    <>
-      {codigo ? <EntradaDesdeOtraApp camino={`/equipo/invitacion#${codigo}`} /> : null}
-      {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
-      <BotonDeGoogle
-        alTocar={async () => {
-          setClave(null);
-          setClave(await entrarConGoogle(A_LA_INVITACION_AL_EQUIPO));
-        }}
-      >
-        {texto("talento.entrar.boton")}
-      </BotonDeGoogle>
-    </>
-  );
-}
-
-function ParaOtroCorreo({
-  codigo,
-  correo,
-  error,
-}: {
-  codigo: string;
-  correo: string | null;
-  /** Por qué no pudo entrar con Google, si volvió con un error. */
-  error: string | null;
-}) {
-  return (
-    <Hoja titulo={texto("talento.invitacion_al_equipo.otra.titulo")}>
-      <Parrafo>
-        {correo
-          ? texto("talento.invitacion_al_equipo.otra.entro_con", { correo })
-          : texto("talento.invitacion_al_equipo.otra.texto")}
-      </Parrafo>
-      <ConGoogle codigo={codigo} error={error} />
-    </Hoja>
-  );
 }
 
 function Aceptar({

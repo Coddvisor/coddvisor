@@ -55,6 +55,11 @@ test("RF-TAL-52: quien no tenía cuenta entra con su invitación, prepara su app
   const suya = await otraPagina(browser);
   await googleResponde(suya, googleDe(lucia.correo, "Lucy R. de Google"));
 
+  // Lo que ve antes de entrar llega con la primera bajada; lo que pide su cuenta, después (RF-TAL-27).
+  const aparte: string[] = [];
+  suya.on("request", (r) => {
+    if (/\/assets\/(?!index-|antes-de-pintar-).*\.js$/.test(r.url())) aparte.push(r.url());
+  });
   // Sin haber entrado: hay una invitación, y nada más. El código sale de la barra.
   await suya.goto(lucia.enlace);
   await expect(titulo(suya, texto("talento.invitacion_al_equipo.titulo"))).toBeVisible();
@@ -64,6 +69,7 @@ test("RF-TAL-52: quien no tenía cuenta entra con su invitación, prepara su app
     await expect(suya.locator("body")).not.toContainText(secreto);
   await revisarBotonDeGoogle(conGoogle(suya), "la invitación al equipo");
   await revisar(suya, "la invitación al equipo, sin haber entrado");
+  expect(aparte, "sin haber entrado no baja lo que pide cuenta").toEqual([]);
 
   // Vuelve de Google a su invitación: quién la invita, con qué rol y hasta cuándo.
   await conGoogle(suya).click();

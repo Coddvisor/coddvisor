@@ -119,8 +119,6 @@
   "talento.equipo_de_coddvisor.cambio.quito": "Le quitó el acceso a {nombre}",
   "talento.equipo_de_coddvisor.cambio.devolvio": "Le devolvió el acceso a {nombre}",
   "talento.equipo_de_coddvisor.cambio.otro": "Hubo un cambio en el equipo",
-  "talento.invitacion_al_equipo.titulo": "Le invitan al equipo de Coddvisor",
-  "talento.invitacion_al_equipo.entrar_texto": "Entre con la cuenta de Google del correo que recibió la invitación. Después volverá aquí.",
   "talento.invitacion_al_equipo.le_invita": "Le invita",
   "talento.invitacion_al_equipo.primero_su_app": "Primero, prepare su app de códigos",
   "talento.invitacion_al_equipo.por_que_su_app": "Es una segunda llave: un código que cambia solo en su celular. Lo muestra una app gratuita.",
