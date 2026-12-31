@@ -863,6 +863,7 @@ export const grupo = tv({
       // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
+        cuenta: "ms-1",
         opciones: "flex flex-row flex-wrap gap-1",
         // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
         fila: "relative items-center rounded-pill px-4 py-2 border border-border-control bg-card text-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
