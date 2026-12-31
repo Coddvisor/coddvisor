@@ -10,6 +10,7 @@ import identidad from "./catalogo/es-PE/identidad.json" with { type: "json" };
 import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
 import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
 import talentoCorreo from "./catalogo/es-PE/talento-correo.json" with { type: "json" };
+import talentoCuenta from "./catalogo/es-PE/talento-cuenta.json" with { type: "json" };
 import talentoCv from "./catalogo/es-PE/talento-cv.json" with { type: "json" };
 import talentoNegocio from "./catalogo/es-PE/talento-negocio.json" with { type: "json" };
 import talentoPerfil from "./catalogo/es-PE/talento-perfil.json" with { type: "json" };
@@ -40,6 +41,7 @@ export const {
     identidad,
     talento,
     talentoCorreo,
+    talentoCuenta,
     talentoCv,
     talentoNegocio,
     talentoPerfil,

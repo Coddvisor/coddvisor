@@ -14,6 +14,7 @@ export const registroDeEmpleo = {
   permisos: ["talento.publicar_avisos", "talento.revisar_postulantes"],
   /** Los derechos del plan que lee: cuánto trae cada plan de cada cosa. */
   derechos: [
+    "identidad.integrantes_por_negocio",
     "talento.dias_publicado",
     "talento.lecturas_al_dia",
     "talento.opciones_por_aviso",

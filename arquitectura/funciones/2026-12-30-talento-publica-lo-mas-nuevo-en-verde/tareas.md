@@ -30,10 +30,10 @@ Plan: `plan.md`. Van en cuatro solicitudes: T1 a T6, T7 y T8, T9 a T14, y T15 co
 
 ## Solicitud 2: el ensayo, que no publica
 
-- [ ] T7 El flujo de ensayo, con el arranque, la fila y la herramienta de verdad, y sin
+- [x] T7 El flujo de ensayo, con el arranque, la fila y la herramienta de verdad, y sin
   llaves. Necesita: T6. Cumple: RNF-PRO-01, RNF-SEG-02. Hecho cuando: las pruebas del
   flujo piden el filtro de rama, el origen del aviso, una fila que no cancela ni pierde
-  turnos, y que no nombre ninguna llave ni una orden que publique.
+  turnos, y que no nombre ninguna llave ni una orden que publique. (hecha por FA, 2026-12-30)
 - [ ] T8 Mirar el ensayo con uniones de verdad. Necesita: T7. Cumple: RNF-PRO-01. Hecho
   cuando: quedó anotado aquí, con fecha, si despertó con cada unión, si dos seguidas
   hicieron fila, con qué nombre firma GitHub y qué versiones habrían salido.

@@ -1,7 +1,8 @@
 // RF-TAL-29 (R17, T10): guardar el CV en el teléfono, solo si la persona lo toca; seguir con él, borrarlo, y que olvidar
 // la cuenta también lo borre y salir de ella no.
-import { texto as deLaWeb } from "@coddvisor/textos";
+
 import { texto } from "@coddvisor/textos/cv";
+import { texto as deLaWeb } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import {
   atras,

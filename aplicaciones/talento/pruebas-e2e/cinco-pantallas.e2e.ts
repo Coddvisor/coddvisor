@@ -20,7 +20,7 @@
 // `portada: true` en rutas-por-quien.ts) y lo que cada pantalla hace, que no cambia.
 import type { ListaPublica, PostulacionesDelAviso } from "@coddvisor/empleo/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   ANCHOS,

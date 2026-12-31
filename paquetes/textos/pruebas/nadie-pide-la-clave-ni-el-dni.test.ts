@@ -7,11 +7,7 @@
 // RUC, que el negocio baja con su clave y que Talento revisa en el servidor),
 // llegará con su propio requerimiento y esta prueba se ajustará a la vista.
 import { assert, describe, it } from "vitest";
-import { todas as delCv } from "../cv.ts";
-import { todas as deLaWeb } from "../publico.ts";
-
-/** Los de la web y los del CV a toques, que es una página aparte con su propia entrada (R17). */
-const todas = () => ({ ...deLaWeb(), ...delCv() });
+import { todas } from "../pruebas.ts";
 
 /** Sin tildes y en minúsculas: «Selfie» y «CLAVE SOL» se leen igual que «selfie» y «clave sol». */
 const llano = (texto: string) =>
@@ -60,13 +56,16 @@ function loQuePide(texto: string): string[] {
 
 /**
  * Las únicas frases que nombran el DNI: lo hacen para decir lo contrario, que
- * la persona no lo comparta, que el negocio no lo pida o que su CV no lo lleva.
+ * la persona no lo comparta, que el negocio no lo pida, que su CV no lo lleva o
+ * quién lo ve.
  * Cada una dice lo que no puede cambiar, para que la excepción no valga para
  * otra frase que la reemplace.
  */
 const ADVERTENCIAS_DEL_DNI: Record<string, RegExp> = {
   "talento.conversacion.aviso_datos": /^No comparta su DNI/,
   "talento.conversacion.aviso_datos_negocio": /^No pida el DNI/,
+  // El RUC de una persona natural lleva su DNI: lo dice para contar quién lo ve, no para pedirlo (RF-TAL-54).
+  "talento.negocio.ruc.lleva_dni": /^Este número lleva el DNI de una persona: lo ve solo quien/,
   "talento.cv.consejo": /No ponga salud, religión ni su DNI\.$/,
   "talento.cv.inicio.no_lleva": /^No lleva foto, edad ni DNI/,
   "talento.cv.listo.ayuda": /sin foto, edad ni DNI\./,

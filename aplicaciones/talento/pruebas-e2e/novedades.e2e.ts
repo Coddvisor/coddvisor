@@ -1,6 +1,6 @@
 // RF-TAL-63 (R56, T11): la campana de quien busca trabajo y su página, sobre el servidor de verdad. Lo que pide
 // muchas postulaciones (varias filas, dos páginas) o una falla se pone sobre la respuesta: el servidor ya lo prueba.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   api,
