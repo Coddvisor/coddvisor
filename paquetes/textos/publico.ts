@@ -7,4 +7,15 @@ export type { ParteDelImporte } from "./formato.ts";
 export { formatearImporte, formatearNumero, partesDelImporte } from "./formato.ts";
 export type { FormatoDePais, ParteDeFecha } from "./formato-de-pais.ts";
 export { leerFormatoDePais } from "./formato-de-pais.ts";
-export { conFecha, existe, formatoDe, IDIOMA, importe, numero, texto, todas } from "./textos.ts";
+export {
+  conFecha,
+  conFechaEnPalabras,
+  existe,
+  fechaEnPalabras,
+  formatoDe,
+  IDIOMA,
+  importe,
+  numero,
+  texto,
+  todas,
+} from "./textos.ts";

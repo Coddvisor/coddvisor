@@ -111,6 +111,16 @@ export async function simular(page: Page, permisos: readonly string[], responde:
   );
 }
 
+/** Lo que responde el servidor del plan: cuántas publicaciones usó este mes y cuántas trae. */
+export const usoDelPlan = (usadas: number, delMes = 3) => ({
+  plan: "talento.planes.gratis",
+  usadas,
+  delMes,
+  vuelven: "2027-01-01",
+});
+export const simularUso = (page: Page, uso: ReturnType<typeof usoDelPlan>) =>
+  page.route("**/api/talento/publicaciones-del-mes", (ruta) => ruta.fulfill({ json: uso }));
+
 /** Abre Mis avisos con un aviso en cada situación y los permisos que se le pasan. */
 export async function verMisAvisos(
   page: Page,

@@ -175,7 +175,7 @@ export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
 export const PildorasConSuCuenta: StoryObj<typeof Eleccion> = {
   render: () => (
     <Eleccion
-      forma="pildoras"
+      forma="filtro"
       leyenda="Mostrar"
       name="filtro"
       elegida="abiertos"

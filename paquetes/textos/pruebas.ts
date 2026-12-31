@@ -26,7 +26,17 @@ export type { ClavesDeFecha, Dia, Instante } from "./fechas.ts";
 export { cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
 export { IDIOMA } from "./idioma.ts";
 export { CONSENTIMIENTOS_CONGELADOS } from "./pruebas/consentimientos-congelados.ts";
-export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = crearEntrada(
+export const {
+  conFecha,
+  conFechaEnPalabras,
+  existe,
+  fechaEnPalabras,
+  formatoDe,
+  importe,
+  numero,
+  texto,
+  todas,
+} = crearEntrada(
   [
     configuracion,
     identidad,

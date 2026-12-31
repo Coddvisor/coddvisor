@@ -815,7 +815,7 @@ export const grupo = tv({
     // Cuántas lleva de cuántas puede.
     alcance: "text-small text-muted-foreground",
     // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
-    cuenta: "ms-1 font-regular tabular-nums",
+    cuenta: "font-regular tabular-nums",
     // Lo que explica una opción, debajo de su nombre: qué puede hacer un rol. Con él, el nombre se distingue.
     conDetalle: "flex min-w-0 flex-col gap-1 text-body font-medium leading-body",
     detalle: "text-small font-regular leading-small text-muted-foreground",
@@ -829,6 +829,7 @@ export const grupo = tv({
     // Tailwind escribe después, y las fichas no se centraban ni medían lo que un control.
     forma: {
       filas: {
+        cuenta: "ms-1",
         opciones: "flex flex-col gap-2",
         fila: "items-start py-3 px-3 rounded-control border border-border-control bg-card has-checked:border-foreground",
         control: "accent-foreground",
@@ -838,6 +839,7 @@ export const grupo = tv({
       // borde en azul. El borde se engrosa, para no depender solo del color, y la casilla sigue ahí sin
       // pintarse: se recorre con el teclado y el anillo lo lleva la ficha (EX-18).
       fichas: {
+        cuenta: "ms-1",
         opciones: "flex flex-row flex-wrap gap-2",
         // Con la letra al doble, una palabra larga se parte dentro de la ficha (lo hace el texto) y no la saca de la tarjeta.
         fila: "relative items-center rounded-pill px-4 py-2 max-w-full border border-border-control bg-card text-foreground has-checked:border-link has-checked:inset-ring has-checked:inset-ring-link has-checked:bg-secondary has-checked:text-secondary-foreground forced-colors:has-checked:border-4",
@@ -846,6 +848,7 @@ export const grupo = tv({
       },
       // Muchas casillas para leer y marcar, sin caja y de dos en dos en la computadora (Lo que sabe hacer).
       columnas: {
+        cuenta: "ms-1",
         opciones: "grid grid-cols-1 tablet:grid-cols-2 gap-x-4",
         fila: "items-start py-3 rounded-control",
         control: "accent-link",
@@ -854,11 +857,22 @@ export const grupo = tv({
       // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
+        cuenta: "ms-1",
         opciones: "flex flex-row flex-wrap gap-2",
         // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
         fila: "relative items-center rounded-pill px-4 py-2 border border-border-control bg-card text-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
         control: "absolute inset-0 size-full m-0 opacity-0",
         texto: "font-medium text-inherit",
+      },
+      // Las píldoras que filtran la lista de abajo (R43): más juntas y con la letra chica. Lo que filtran ya se
+      // ve, así que su leyenda solo la oye quien no las ve. Cada una sigue midiendo lo que un control (EX-18).
+      filtro: {
+        leyenda: "sr-only",
+        opciones: "flex flex-row flex-wrap gap-1",
+        fila: "relative items-center rounded-pill px-4 py-2 border border-border-control bg-card text-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
+        control: "absolute inset-0 size-full m-0 opacity-0",
+        texto: "text-small leading-small font-medium text-inherit",
+        cuenta: "text-label",
       },
     },
   },
@@ -1225,9 +1239,9 @@ export const listaDeFilas = tv({
     icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
     flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
-    // Si lo abre un botón, su texto empieza donde los datos de abajo, y al partirse no se centra.
+    // Si lo abre un botón, va en tinta, empieza donde los datos de abajo, y al partirse no se centra.
     titulo:
-      "text-body font-medium text-foreground wrap-anywhere [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start",
+      "text-body font-medium text-foreground wrap-anywhere [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start [&>button]:text-foreground",
     // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
     // lo que un control (EX-18), aunque el título sea corto.
     enlace: [
@@ -1918,14 +1932,19 @@ export type PropsDePagina = VariantProps<typeof pagina>;
 /** Una celda con su dato y, debajo, lo que lo explica, más suave. */
 export const celdaConDetalle = tv({
   slots: {
-    raiz: "flex flex-col items-start gap-1 text-left",
-    // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
-    // Un botón que abre algo sin salir de la página, igual: y si su nombre es largo, se parte sin centrarse.
-    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start",
-    detalle: "text-small leading-small font-regular text-muted-foreground",
+    raiz: "flex flex-col items-start text-left text-small leading-small",
+    // Su enlace, o el botón que abre algo sin salir de la página, va en tinta y subrayado, como el nombre de la fila. Mide
+    // lo que un control (EX-18) sin separar los renglones: el aire de arriba y abajo se le resta por fuera. A los lados,
+    // sin el margen no empieza donde el de abajo. Un botón con un nombre largo se parte sin centrarse.
+    // El anillo del foco lo lleva esta caja, que mide lo que el texto: el del enlace taparía el renglón de abajo.
+    dato: [
+      "min-w-0 [&>:is(a,button)]:-ms-1 [&>:is(a,button)]:min-w-8 [&>:is(a,button)]:justify-start [&>button]:text-start [&>:is(a,button)]:text-small [&>:is(a,button)]:text-foreground",
+      "[&>:is(a,button)]:py-4 [&>:is(a,button)]:-my-4 [&>:is(a,button)]:focus-visible:outline-none rounded-control",
+      "has-[>:is(a,button):focus-visible]:outline-solid has-[>:is(a,button):focus-visible]:outline-(length:--focus-ring-width) has-[>:is(a,button):focus-visible]:outline-ring",
+    ],
+    detalle: "text-label leading-label font-regular text-muted-foreground",
     // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
-    telefono:
-      "[&>a]:-ms-1 tablet:hidden flex flex-col items-start gap-1 text-small leading-small font-regular text-muted-foreground",
+    telefono: "tablet:hidden pt-2",
   },
 });
 
@@ -2030,6 +2049,26 @@ export const tabla = tv({
     // Lo que ocupa cada columna: en su propia caja, la primera se lleva lo que sobra; en una tarjeta, la mitad.
     { enTarjeta: false, primera: true, class: { celda: "w-full" } },
     { enTarjeta: false, accion: false, class: { titulo: "px-3", celda: "px-3" } },
+    // En su propia caja, la primera columna y la última dejan el mismo aire, y la nota empieza donde el nombre de su fila.
+    {
+      enAngosto: "deslizar",
+      enTarjeta: false,
+      primera: true,
+      class: { titulo: "tablet:ps-6", celda: "tablet:ps-6" },
+    },
+    {
+      enAngosto: "deslizar",
+      enTarjeta: false,
+      primera: false,
+      accion: false,
+      class: { titulo: "tablet:last:pe-6", celda: "tablet:last:pe-6" },
+    },
+    {
+      enAngosto: "deslizar",
+      enTarjeta: false,
+      unida: "abajo",
+      class: { nota: "tablet:px-6" },
+    },
     {
       enTarjeta: true,
       primera: true,
