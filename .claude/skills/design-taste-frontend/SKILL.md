@@ -101,11 +101,12 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
   se toca.
 - **Discreto:** un ícono de 20 y su palabra a peso 500, los dos en `--texto-2`,
   sin relleno, sin borde y sin subrayado, con 48 de alto. Es para lo que
-  acompaña sin pedir atención: volver, salir, reportar, el libro del pie. Se
+  acompaña sin pedir atención: volver, salir, reportar. Se
   reconoce por su ícono y su alto, como una fila (EX-18): sin ícono no es un
   botón discreto, es un enlace y va subrayado. (Cambio del 23-dic-2026, ronda
   R36 de Talento: los enlaces azules sueltos hacían de menú y competían con el
-  botón lleno.)
+  botón lleno. Cambio del 30-dic-2026, R59: los enlaces del pie de Talento van
+  subrayados, como en su maqueta.)
 - **Alturas:** en la web, 48 en botones, enlaces y campos: es lo que revisa la
   prueba de EX-18 (`04-experiencia.md`, «Lo que se revisa solo»). En el
   teléfono, 48 en lo principal y 44 en lo demás que se toca. La versión que

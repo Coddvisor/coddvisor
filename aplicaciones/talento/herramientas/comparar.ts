@@ -1,4 +1,4 @@
-// Saca cada pantalla de la web de Talento junto a su par de la maqueta del rediseño (R12, decisión 12).
+// Saca cada pantalla de la web de Talento junto a su par de la maqueta que manda, prototipos/talento/ (R12, decisión 12; R59).
 // No es una prueba ni corre en `pnpm verificar`: se usa al rehacer una pantalla, para ver las dos lado a lado.
 //
 // Uso, desde la raíz del repositorio, con la web construida (`pnpm --dir aplicaciones/talento construir`):
@@ -6,7 +6,7 @@
 //   pnpm --dir aplicaciones/talento comparar <carpeta> [pantallas]
 //
 // La carpeta va fuera del repositorio. Las pantallas se piden separadas por coma («inicio,perfil»); sin
-// pedir ninguna, salen todas. Para cada una deja, a 360 y a 1280 px, en claro y en oscuro:
+// pedir ninguna, salen todas. Para cada una deja, a 375 y a 1440 px, en claro y en oscuro:
 //   web-<ancho>-<modo>-<pantalla>.png, maqueta-<ancho>-<modo>-<pantalla>.png y
 //   lado-<ancho>-<modo>-<pantalla>.png (las dos juntas, la web a la izquierda).
 // Al final dice qué par no abrió y por qué. Si alguno no abrió, termina con error.
@@ -22,7 +22,8 @@ import { CLAVE } from "../src/apariencia.ts";
 import { arrancarElServidor } from "./servidor-de-prueba.ts";
 
 const RAIZ = resolve(import.meta.dirname, "..", "..", "..");
-const ANCHOS = [360, 1280] as const;
+const ANCHOS = [375, 1440] as const;
+const MAQUETA = "prototipos/talento/index.html";
 const MODOS = ["claro", "oscuro"] as const;
 
 /** Quién abre cada pantalla: la dueña, o la persona de una situación. */
@@ -34,7 +35,7 @@ interface Par {
   readonly quien: Quien;
   /** La ruta de la web. Puede nombrar el aviso o la postulación del escenario. */
   readonly web: (e: Escenario) => string;
-  /** El papel y la ruta de la maqueta. */
+  /** Con quién se abre la maqueta («Ver como») y su ruta. */
   readonly maqueta: { readonly rol: "visita" | "persona" | "negocio"; readonly ruta: string };
 }
 
@@ -44,60 +45,72 @@ type Escenario = Awaited<
 
 /** Cada pantalla de la web y su par en la maqueta. Una pantalla nueva se suma aquí. */
 export const PARES: readonly Par[] = [
-  { nombre: "inicio", quien: "visita", web: () => "/", maqueta: { rol: "visita", ruta: "avisos" } },
+  { nombre: "inicio", quien: "visita", web: () => "/", maqueta: { rol: "visita", ruta: "/" } },
+  {
+    nombre: "inicio-de-quien-entro",
+    quien: "interesa",
+    web: () => "/",
+    maqueta: { rol: "persona", ruta: "/" },
+  },
   {
     nombre: "un-aviso",
     quien: "visita",
     web: (e) => `/trabajos/${e.aviso}`,
-    maqueta: { rol: "visita", ruta: "aviso-a1" },
+    maqueta: { rol: "visita", ruta: "/aviso/a1" },
   },
   {
     nombre: "entrar",
     quien: "visita",
     web: () => "/entrar",
-    maqueta: { rol: "visita", ruta: "entrar" },
+    maqueta: { rol: "visita", ruta: "/entrar/postulante" },
+  },
+  {
+    nombre: "para-negocios",
+    quien: "visita",
+    web: () => "/para-negocios",
+    maqueta: { rol: "visita", ruta: "/entrar/empresa" },
   },
   {
     nombre: "cuenta",
     quien: "interesa",
     web: () => "/cuenta",
-    maqueta: { rol: "persona", ruta: "cuenta" },
+    maqueta: { rol: "persona", ruta: "/configuracion" },
   },
   {
     nombre: "perfil",
     quien: "interesa",
     web: () => "/perfil",
-    maqueta: { rol: "persona", ruta: "perfil" },
+    maqueta: { rol: "persona", ruta: "/perfil" },
   },
   {
     nombre: "mis-postulaciones",
     quien: "interesa",
     web: () => "/mis-postulaciones",
-    maqueta: { rol: "persona", ruta: "postulaciones" },
-  },
-  {
-    nombre: "una-postulacion",
-    quien: "interesa",
-    web: (e) => `/mis-postulaciones/${e.postulaciones.meInteresa.id}`,
-    maqueta: { rol: "persona", ruta: "postulacion-p1" },
+    maqueta: { rol: "persona", ruta: "/mis-postulaciones" },
   },
   {
     nombre: "mis-avisos",
     quien: "duena",
     web: () => "/avisos",
-    maqueta: { rol: "negocio", ruta: "mis-avisos" },
+    maqueta: { rol: "negocio", ruta: "/empresa/avisos" },
   },
   {
     nombre: "postulantes",
     quien: "duena",
     web: (e) => `/avisos/${e.aviso}/postulaciones`,
-    maqueta: { rol: "negocio", ruta: "postulantes-a1" },
+    maqueta: { rol: "negocio", ruta: "/empresa/aviso/a1" },
+  },
+  {
+    nombre: "mi-negocio",
+    quien: "duena",
+    web: () => "/negocio",
+    maqueta: { rol: "negocio", ruta: "/empresa/datos" },
   },
   {
     nombre: "su-equipo",
     quien: "duena",
     web: () => "/negocio/equipo",
-    maqueta: { rol: "negocio", ruta: "equipo" },
+    maqueta: { rol: "negocio", ruta: "/empresa/equipo" },
   },
 ];
 
@@ -136,13 +149,21 @@ function servirCarpeta(carpeta: string): Promise<{ origen: string; cerrar: () =>
   );
 }
 
-/** La clave con que la maqueta guarda su estado: se lee de la maqueta, que la sube cuando cambia sus datos. */
-function claveDeLaMaqueta(): string {
-  const fuente = readFileSync(join(RAIZ, "prototipos", "talento-rediseno", "nucleo.js"), "utf8");
-  const clave = /'(talento-maqueta-\d+)'/.exec(fuente)?.[1];
-  if (!clave)
-    throw new Error("No encontré la clave de la maqueta en prototipos/talento-rediseno/nucleo.js.");
-  return clave;
+/** Los nombres de «Ver como» de la maqueta: quien busca trabajo y quien contrata. */
+const VER_COMO = { visita: null, persona: "Carlos", negocio: "Rosa" } as const;
+
+/** Elige quién mira la maqueta, en su franja de prueba, como lo haría una persona. */
+async function verComo(page: Page, origen: string, rol: keyof typeof VER_COMO) {
+  await page.goto(`${origen}/${MAQUETA}`);
+  const quien = VER_COMO[rol];
+  const elegir = page.locator('select[data-cambio="ver-como"]');
+  await elegir.waitFor({ state: "attached" });
+  const opciones = await elegir
+    .locator("option")
+    .evaluateAll((os) => os.map((o) => [o.getAttribute("value") ?? "", o.textContent ?? ""]));
+  const opcion = quien === null ? opciones[0] : opciones.find(([, t]) => t?.startsWith(quien));
+  if (!opcion) throw new Error(`La maqueta no tiene a ${quien} en «Ver como».`);
+  await elegir.selectOption(opcion[0] as string);
 }
 
 /** Las dos capturas, una al lado de la otra, en una sola imagen. */
@@ -186,12 +207,12 @@ async function main() {
     sesiones.interesa = await otraPagina(navegador);
     await entrarComo(sesiones.interesa, escenario.postulaciones.meInteresa.persona);
     const lienzo = await otraPagina(navegador);
-    const clave = claveDeLaMaqueta();
 
     for (const nombre of nombres) {
       const par = PARES.find((p) => p.nombre === nombre) as Par;
       const web = sesiones[par.quien] as Page;
       const paraMaqueta = await otraPagina(navegador);
+      await verComo(paraMaqueta, maqueta.origen, par.maqueta.rol);
       for (const ancho of ANCHOS) {
         for (const modo of MODOS) {
           const donde = `${nombre}, ${ancho} px, ${modo}`;
@@ -205,19 +226,18 @@ async function main() {
             const aWeb = await web.screenshot({ fullPage: true });
 
             await paraMaqueta.setViewportSize({ width: ancho, height: 800 });
-            await paraMaqueta.goto(`${maqueta.origen}/prototipos/talento-rediseno/index.html`);
             await paraMaqueta.evaluate(
-              ([k, rol, tema]) =>
-                localStorage.setItem(
-                  k,
-                  JSON.stringify({ rol, tema, vista: "compu", bienvenida: false }),
-                ),
-              [clave, par.maqueta.rol, modo === "claro" ? "claro" : "oscuro"] as const,
+              (m) => localStorage.setItem("coddvisor-talento-apariencia", m),
+              modo,
             );
-            // Otra dirección: la maqueta guarda su estado cada vez que pinta, y una carga completa es la que lo lee.
+            // Otra dirección cada vez: la maqueta lee la apariencia en una carga completa.
             await paraMaqueta.goto(
-              `${maqueta.origen}/prototipos/talento-rediseno/index.html?par=${nombre}-${ancho}-${modo}#${par.maqueta.ruta}`,
+              `${maqueta.origen}/${MAQUETA}?par=${nombre}-${ancho}-${modo}#${par.maqueta.ruta}`,
             );
+            // La franja de prueba es de la maqueta, no de Talento.
+            await paraMaqueta.addStyleTag({ content: "#prueba { display: none !important; }" });
+            if (await paraMaqueta.getByRole("heading", { name: "Esta página no existe" }).count())
+              throw new Error(`la maqueta no tiene la ruta ${par.maqueta.ruta}`);
             await paraMaqueta.waitForTimeout(900);
             const aMaqueta = await paraMaqueta.screenshot({ fullPage: true });
 

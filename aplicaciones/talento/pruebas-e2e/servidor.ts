@@ -40,7 +40,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { build } from "vite";
 import { SEGURIDAD_DE_LAS_PAGINAS } from "../../../sistema/aplicaciones/repartidor/configuracion.ts";
-import { paginasLegales } from "../paginas-legales/complemento.ts";
+import { marcaDePrivacidad, paginasLegales } from "../paginas-legales/complemento.ts";
 import { ORIGEN, PERSONAS, PUERTO } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS } from "./personas-de-las-rutas.ts";
 
@@ -109,16 +109,16 @@ const elCv = readFileSync(join(DIST, "cv.html"), "utf8");
 // Las páginas legales, con los documentos de prueba: el registro real está vacío y
 // no publica ninguna. Las arma la misma compilación de la web (vite.config.ts), en
 // una carpeta aparte, para no tocar dist/, que comparten los dos trozos.
+const DOCUMENTOS_DE_PRUEBA = join(
+  import.meta.dirname,
+  "../../../paquetes/textos/pruebas/documentos-de-prueba",
+);
 const LEGALES = mkdtempSync(join(tmpdir(), "talento-legales-"));
 await build({
   root: join(import.meta.dirname, ".."),
   logLevel: "error",
   build: { outDir: LEGALES },
-  plugins: [
-    paginasLegales(
-      join(import.meta.dirname, "../../../paquetes/textos/pruebas/documentos-de-prueba"),
-    ),
-  ],
+  plugins: [paginasLegales(DOCUMENTOS_DE_PRUEBA), marcaDePrivacidad(DOCUMENTOS_DE_PRUEBA)],
 });
 
 const app = new Hono();
@@ -230,6 +230,8 @@ for (const pagina of ["privacidad", "terminos"])
   app.get(`/${pagina}/`, (c) => c.html(readFileSync(join(LEGALES, pagina, "index.html"), "utf8")));
 app.get("/cv", (c) => c.html(elCv, 200, { ...SEGURIDAD_DE_LAS_PAGINAS }));
 // Cualquier otra página es la web: la elige su enrutador.
-app.get("*", (c) => c.html(indice));
+// Con «?con-documentos», la que se armó con los documentos de prueba: la del día en que haya aviso de privacidad.
+const conDocumentos = readFileSync(join(LEGALES, "index.html"), "utf8");
+app.get("*", (c) => c.html(c.req.query("con-documentos") === undefined ? indice : conDocumentos));
 
 serve({ fetch: app.fetch, port: PUERTO, hostname: "localhost" });

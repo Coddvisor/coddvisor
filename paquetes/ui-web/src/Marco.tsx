@@ -2,7 +2,8 @@
 // es un servicio privado y sigue con la firma, el nombre completo del producto; bajo ella, la franja de
 // la marca; en medio, la página, que pone su propio ancho (Pagina); y abajo, el pie oscuro con los
 // enlaces que la ley pide a la vista, como el libro de reclamaciones. Los textos llegan del catálogo: el
-// marco no escribe ninguno, ni conoce palabras de un producto.
+// marco no escribe ninguno, ni conoce palabras de un producto. La cabecera y el pie van de lado a lado de la
+// pantalla, y la página, centrada (EX-33, R59).
 //
 // El menú (EX-26): el del lado donde está la persona, que le llega ya armado, con sus pestañas y la que va
 // marcada. En la computadora va en la cabecera; en el teléfono, en la barra de abajo, donde siempre hay
@@ -12,8 +13,7 @@
 // cabecera, la campana (RF-TAL-63), que en su página lleva ella la marca; la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú. El panel de ese
 // menú va justo después de la cabecera, no dentro: así es claro en la página clara (RF-TAL-59).
 import { boton, marco } from "@coddvisor/ui-recetas";
-import type { ReactElement, ReactNode } from "react";
-import { BotonEnlace } from "./Boton.tsx";
+import type { ReactNode } from "react";
 import { IconoCampana } from "./Iconos.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
@@ -28,9 +28,10 @@ export interface EnlaceDelPie {
   readonly icono?: ReactNode;
 }
 
-/** En el pie del Marco cada enlace es un botón discreto, así que lleva su ícono (EX-18, R36). */
+/** Un enlace del pie del Marco: va subrayado, con su ícono o sin él (EX-18, R59). */
 export interface EnlaceDelPieDelMarco extends EnlaceDelPie {
-  readonly icono: ReactElement;
+  /** Es otra página de esta misma web: cambia sin volver a cargarla, y lo que se estaba escribiendo sigue ahí. */
+  readonly deLaMismaWeb?: boolean | undefined;
 }
 
 /** Una pestaña del menú del lado. */
@@ -89,6 +90,8 @@ export interface PropsDelMarco {
   /** Lo que mide el archivo del logotipo: con eso guarda su sitio mientras llega, y el menú no se corre. */
   readonly medidasDelLogotipo?: { readonly width: number; readonly height: number } | undefined;
   readonly hrefInicio: string;
+  /** Qué es el producto y de quién es parte, en una frase, al comienzo del pie. */
+  readonly fraseDelPie?: ReactNode;
   readonly enlacesDelPie: readonly EnlaceDelPieDelMarco[];
   /** El nombre del menú para quien no lo ve: «Menú». */
   readonly nombreDelMenu?: string | undefined;
@@ -132,6 +135,7 @@ export function Marco({
   logotipo,
   medidasDelLogotipo,
   hrefInicio,
+  fraseDelPie,
   enlacesDelPie,
   nombreDelMenu,
   pestanas = [],
@@ -147,9 +151,8 @@ export function Marco({
 }: PropsDelMarco) {
   const deLaCuenta = useMenu({ separado: true });
   const conLogotipo = Boolean(logotipo && producto);
-  const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
-  const s = marco({ conLogotipo, conBarra, accionEnLaBarra, pieEnCamino });
+  const s = marco({ conLogotipo, conBarra, pieEnCamino });
   // Una sola marcada: la de la página; en el teléfono, si no hay, la campana o la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1 && !campana?.marcada;
@@ -216,7 +219,7 @@ export function Marco({
                   {accion ? (
                     <EnlaceDeLaPagina
                       href={accion.href}
-                      className={`${boton({ intent: "secundario" })} ${s.accion()}`}
+                      className={boton({ intent: "secundario", class: s.accion() })}
                     >
                       {accion.icono}
                       <span className={s.textoDeLaAccion()}>{accion.texto}</span>
@@ -249,17 +252,20 @@ export function Marco({
           </main>
           <footer data-tema="oscuro" className={s.pie()}>
             <div className={s.pieDentro()}>
-              {enlacesDelPie.map((e) => (
-                <BotonEnlace
-                  key={e.href}
-                  {...salida}
-                  href={e.href}
-                  intent="discreto"
-                  icono={e.icono}
-                >
-                  {e.texto}
-                </BotonEnlace>
-              ))}
+              {fraseDelPie ? <p className={s.frase()}>{fraseDelPie}</p> : null}
+              <ul className={s.enlacesDelPie()}>
+                {enlacesDelPie.map((e) => {
+                  const ElEnlace = e.deLaMismaWeb ? EnlaceDeLaPagina : "a";
+                  return (
+                    <li key={e.href}>
+                      <ElEnlace {...salida} href={e.href} className={s.enlaceDelPie()}>
+                        {e.icono}
+                        {e.texto}
+                      </ElEnlace>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </footer>
           {conBarra ? (

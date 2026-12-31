@@ -41,7 +41,10 @@ export interface BotonAmbar {
 }
 
 export interface Medidas {
-  /** Los enlaces subrayados que no van dentro de una frase (EX-18). */
+  /**
+   * Los enlaces subrayados que no van dentro de una frase (EX-18). Sin contar los del pie, que van así en la maqueta
+   * que manda (RF-TAL-66): los revisa marco.e2e.ts de ui-web.
+   */
   readonly sueltos: readonly string[];
   /** Los botones de la página más anchos que un panel: en la computadora van del ancho de su texto (EX-10). */
   readonly anchos: readonly string[];
@@ -103,7 +106,12 @@ export async function medir(
       const corre = document.documentElement.scrollWidth;
       return {
         sueltos: tocables
-          .filter((e) => !conTextoAlLado(e) && [e, ...e.querySelectorAll("*")].some(subrayado))
+          .filter(
+            (e) =>
+              !e.closest("footer") &&
+              !conTextoAlLado(e) &&
+              [e, ...e.querySelectorAll("*")].some(subrayado),
+          )
           .map(dice),
         anchos: botones
           .filter((e) => e.closest("main") && e.getBoundingClientRect().width > panel)
