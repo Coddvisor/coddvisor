@@ -33,7 +33,7 @@ aquí se suma a eso; no lo reemplaza.
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json`, y los del CV a toques (`/cv`), en `talento-cv.json` |
 | Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones-talento-comunidad/`, que llegan solo a la base de Talento (cambio del 20-dic-2026; antes, `paquetes/base/migraciones/`, que ya no recibe ninguna) |
 | El diseño que manda | `prototipos/talento/`, la maqueta navegable (cambio del 29-dic-2026; antes, `prototipos/talento-rediseno/`) |
-| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). Publica solo si «Cimientos del monorepo» de esa versión terminó en verde: tarda unos 15 minutos más que antes, y más si se unen muchas solicitudes seguidas (cambio del 22-dic-2026). La maqueta de `prototipos/talento/` ya no se publica: es el diseño a seguir, no la web |
+| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: cada vez que terminan los «Cimientos del monorepo» de `main`, publica la versión más nueva que esté en verde, si cambió la web, las funciones o el Worker. También se lanza a mano. Una unión no cancela a otra, nunca va hacia atrás, y una corrida vieja no se repite: se lanza una nueva (cambio del 31-dic-2026; antes cada unión cancelaba la publicación anterior). La maqueta de `prototipos/talento/` ya no se publica: es el diseño a seguir, no la web |
 
 `../modulos/empleo.md` se queda junto a los demás módulos: todo módulo se
 explica en `../modulos/`, y así lo esperan la skill `modulo` y el subagente

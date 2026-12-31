@@ -227,6 +227,22 @@ verdad.
   solas, porque cambió su propio flujo. Se une en un rato tranquilo y se mira.
 - **Volver atrás.** Se revierte la solicitud, y el flujo de antes vuelve entero. El
   registro `talento-version` queda sin uso y no molesta.
+- **Lo que encontró la revisión adversaria (31-dic-2026).** Nadie de fuera de `main`
+  llega a las llaves. Se corrigió, con su prueba, que la corrida de una solicitud o de la
+  copia de otra persona contara como una migración de `main`, y que anotar el final no se
+  reintentara. Queda así, con su motivo:
+  - «Solo mirar», en las migraciones, termina en verde sin aplicar nada: si se lanza
+    después de una migración fallida, la tapa. Ya pasaba antes. Se corrige en el flujo de
+    las migraciones, en su propia solicitud, porque unir un cambio ahí corre las
+    migraciones de verdad.
+  - Quien puede escribir en el repositorio puede anotar, con una corrida de su rama, una
+    versión que no está en `main`. Talento deja de publicarse y la corrida lo dice en rojo
+    hasta que un administrador quite la anotación. No publica nada ajeno. Seguir sin ella
+    podría llevar hacia atrás.
+  - Si alguien cancela una corrida entre anotar y publicar, esa versión no sale sola. Cada
+    corrida lo recuerda con un aviso, y se lanza a mano.
+  - El aviso de una copia ajena ocupa un turno de la fila unos segundos. Haría falta juntar
+    cien a la vez para perder uno, y la corrida diaria lo recogería.
 - **Una persona sin ayuda.** Publicar a mano es el mismo botón de hoy. Si no hay nada
   que publicar o algo falla, el resumen dice qué pasó y qué hacer.
 

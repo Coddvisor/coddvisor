@@ -6,24 +6,28 @@
 # ninguna ruta ni ningún dominio (el dominio se conecta y se quita en el panel de
 # Cloudflare, nunca desde aquí).
 #
-# Corre al unir a main un cambio de lo que publica (las rutas de «push»), o a
-# mano desde la pestaña Actions; SOLO desde main y en el entorno «talento» de
-# GitHub, que guarda sus variables y sus secretos. No pide aprobación: unir la
-# solicitud es la aprobación (arquitectura/propuestas/publicar-al-unir.md). Hasta
-# el 17-dic-2026 corría solo a mano, porque la primera publicación esperaba a que
-# la base de Talento estuviera lista (decisión 17 de la ronda R9); esa primera
-# publicación se hizo el 16-dic.
+# Publica la versión más nueva de main que ya está en verde. Corre cada vez que terminan
+# los «Cimientos del monorepo» de main, o a mano desde la pestaña Actions; SOLO desde main
+# y en el entorno «talento» de GitHub, que guarda sus variables y sus secretos. No pide
+# aprobación: unir la solicitud es la aprobación (arquitectura/propuestas/publicar-al-unir.md).
+# El plan, con sus decisiones: arquitectura/funciones/
+# 2026-12-30-talento-publica-lo-mas-nuevo-en-verde/. (Cambio del 30-dic-2026: antes corría
+# con cada unión y esperaba a los cimientos de esa misma versión; una unión nueva cancelaba
+# a la que esperaba, y en una racha no salía ninguna.)
 #
-# Antes de publicar espera a «Cimientos del monorepo» de esa misma versión, y
-# publica solo si terminó en verde: si falló, se canceló o no terminó, no publica
-# y lo dice (cambio del 22-dic-2026: ese día publicó #598 y #608 con main en
-# rojo). Por eso publicar tarda unos 15 minutos más que antes, lo que tardan los
-# cimientos en main: de 5 a 9 minutos un día tranquilo, unos 20 con muchas
-# uniones y más de una hora en una racha. Después espera a «Migraciones de
-# Talento», para que la función no salga antes que las tablas que usa, y mira
-# que no haya llegado a main otro cambio de lo que publica (si llegó, la corrida
-# se cancela y queda en gris: ese cambio trae la suya). El secreto que comparten
-# la función y el Worker es TALENTO_REPARTIDOR_SECRETO, del entorno «talento»:
+# Cuatro trabajos, en fila con toda la corrida (una a la vez, y ninguna cancela a otra):
+# 1. «elegir» mira qué versión toca (sistema/herramientas/desplegar/elegir-version.mjs). Si
+#    no hay nada que publicar, termina bien ahí. Si hay, espera a «Migraciones de Talento»,
+#    para que la función no salga antes que las tablas que usa, y elige otra vez.
+# 2. «anotar» guarda esa versión en los despliegues de GitHub, entorno «talento-version»,
+#    antes de publicarla: así nunca se vuelve a una anterior ni se repite sola una que falló.
+# 3. «desplegar» baja esa versión y la publica.
+# 4. «cerrar» anota si salió bien.
+#
+# Una corrida no se repite («Re-run»): GitHub usaría la versión que se eligió aquella vez.
+# Se lanza otra: Actions → Desplegar Talento real → Run workflow, rama main.
+#
+# El secreto que comparten la función y el Worker es TALENTO_REPARTIDOR_SECRETO, del entorno «talento»:
 # cada corrida escribe el mismo en los dos lados, así que, salvo en el estreno o
 # el día que se cambie, una falla a medias no los desacompasa (cambio del 22-dic-2026: antes nacía uno nuevo en cada
 # corrida; ese día una falla de Docker después de guardarlo dejó /api en 403 por
@@ -44,7 +48,7 @@
 # (Implementaciones): es la publicación anterior de la web, y
 # la dirección nunca queda vacía. Pero si desde la última publicación buena se
 # estrenó o cambió el secreto, esa versión puede traer el anterior y /api
-# responder 403: entonces se corre el flujo otra vez.
+# responder 403: entonces se lanza una corrida nueva.
 #
 # Cada paso ve solo lo que usa: el token de Supabase y el de Cloudflare nunca
 # están juntos en el mismo paso. Nada se escribe en el registro ni en el entorno
@@ -55,63 +59,46 @@
 name: Desplegar Talento real
 
 on:
-  # Al unir a main: solo si cambió algo de lo que lleva la web, las funciones o
-  # el Worker. sistema/herramientas/desplegar/sigue-vigente.mjs lee esta misma
-  # lista. Las que se excluyen van al final.
-  push:
+  # Al terminar los cimientos, en verde o no: la herramienta mira qué hay en verde en ese
+  # momento, no quién despertó al flujo. El filtro mira solo el nombre de la rama; de quién
+  # es, lo mira la condición de «elegir». No filtra por rutas: lo que publica Talento está
+  # en sistema/herramientas/desplegar/rutas-de-talento.mjs.
+  workflow_run:
+    workflows: ["Cimientos del monorepo"]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'aplicaciones/talento/**'
-      - 'aplicaciones/servidor/**'
-      - 'modulos/**'
-      - 'paquetes/**'
-      - 'sistema/aplicaciones/repartidor/**'
-      - 'sistema/herramientas/repartidor/**'
-      # De aquí sale la dirección de la función que lleva el Worker.
-      - 'sistema/herramientas/desplegar/supabase.ts'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.nvmrc'
-      - '.github/workflows/desplegar-talento-real.yml'
-      # Lo que es solo de la base del ERP no publica Talento: su carpeta de
-      # migraciones, su sello y sus correcciones, su foto y su siembra (plan del
-      # paso 7, D11). Publicar lo que no cambió no sirve de nada.
-      - '!paquetes/base/migraciones-gestion/**'
-      - '!paquetes/base/migraciones-gestion.*'
-      - '!paquetes/base/foto-gestion/**'
-      - '!paquetes/paises/pe/semillas-de-gestion.ts'
-      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# La corrida entera, de elegir a cerrar: entre una cosa y otra no entra ninguna más.
+# «queue: max» guarda hasta 100 turnos: sin él, GitHub deja en espera solo a la última, y una
+# lanzada a mano se perdería. Esperar en la fila no ocupa una máquina.
+concurrency:
+  group: talento-publicacion
+  cancel-in-progress: false
+  queue: max
+
 jobs:
-  # Espera a «Cimientos del monorepo» de esta misma versión y sigue solo si
-  # terminó en verde: lo que se publica pasó las pruebas. Si falló, se canceló o
-  # no terminó a tiempo, no publica y dice qué hacer (esperar-al-flujo.mjs
-  # --en-verde). Solo cuenta la corrida que dejó la unión a main: los cimientos
-  # corren en cada una, sin filtrar por carpetas, así que siempre aparece. Va
-  # aparte, sin el entorno ni ningún secreto, y fuera de la fila «talento-real»,
-  # por lo mismo que la espera de las migraciones.
-  esperar-a-los-cimientos:
-    name: Esperar a los cimientos de esta versión
-    if: github.ref == 'refs/heads/main'
+  elegir:
+    name: Elegir la versión
+    # Este arranque corre siempre como main, también si lo despierta la revisión de una
+    # solicitud, y con las llaves al alcance. Solo cuentan los avisos de este repositorio que vienen de una unión o de la
+    # revisión diaria. Del aviso no se toma nada más.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule')))
     runs-on: ubuntu-24.04
     timeout-minutes: 100
-    # Una sola espera a la vez: la más nueva cancela la de una corrida anterior,
-    # que queda en gris. Esa ya no publicaría (sigue-vigente.mjs la cancelaría al
-    # final), y así no ocupa una de las máquinas de la organización ni gasta el
-    # cupo de pedidos del token, que es de todo el repositorio. Por lo mismo, para
-    # volver a publicar se lanza una corrida nueva: volver a correr una vieja
-    # cancelaría la espera de la más nueva.
-    concurrency:
-      group: talento-espera-a-los-cimientos-${{ github.ref }}
-      cancel-in-progress: true
     permissions:
       contents: read
       actions: read
+      deployments: read
+    outputs:
+      publicar: ${{ steps.despues.outputs.publicar }}
+      version: ${{ steps.despues.outputs.version }}
     defaults:
       run:
         working-directory: sistema
@@ -119,66 +106,87 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Toda la historia de main: la herramienta la necesita y, si falta, falla.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: sistema/.nvmrc
-      - name: Esperar a que «Cimientos del monorepo» de esta misma versión termine en verde
+      # Primero, sin esperar: si no hay nada que publicar, termina bien aquí, aunque haya
+      # una migración fallida que no es de esta unión.
+      - name: Mirar si hay algo que publicar
+        id: antes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node herramientas/desplegar/esperar-al-flujo.mjs cimientos.yml --en-verde
-
-  # Espera a toda corrida de «Migraciones de Talento» en main que no haya
-  # terminado, sea de esta versión o de otra: así la función no sale antes que
-  # las tablas que usa. Si la última migración no terminó bien (falló o se
-  # canceló), no publica y lo dice (esperar-al-flujo.mjs --todas). Corre después
-  # de la espera de los cimientos, para mirarlas justo antes de publicar; casi
-  # siempre ya terminaron. Va aparte, sin el entorno ni ningún secreto, y fuera
-  # de la fila «talento-real»: si hiciera fila, esperaría detrás de las mismas
-  # migraciones a las que espera.
-  esperar-a-las-migraciones:
-    name: Esperar a las migraciones de Talento
-    needs: esperar-a-los-cimientos
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 100
-    permissions:
-      contents: read
-      actions: read
-    defaults:
-      run:
-        working-directory: sistema
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: sistema/.nvmrc
-      - name: Esperar a «Migraciones de Talento» de esta misma versión
+        run: node herramientas/desplegar/elegir-version.mjs desplegar-talento-real.yml talento-version
+      - name: Esperar a las migraciones de Talento
+        if: steps.antes.outputs.publicar == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node herramientas/desplegar/esperar-al-flujo.mjs migraciones-talento.yml --todas
+      # Otra vez, enseguida: mientras esperaba pudo quedar en verde una más nueva.
+      - name: Elegir la versión
+        id: despues
+        if: steps.antes.outputs.publicar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/desplegar/elegir-version.mjs desplegar-talento-real.yml talento-version
+
+  # Antes de publicar, y sin bajar código: escribe en GitHub y no ve ninguna llave.
+  anotar:
+    name: Anotar la versión que se va a publicar
+    needs: elegir
+    if: github.ref == 'refs/heads/main' && needs.elegir.outputs.publicar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      deployments: write
+    outputs:
+      id: ${{ steps.anotacion.outputs.id }}
+    steps:
+      # GitHub deja repetir solo lo que falló, con la versión que se eligió aquella vez: si
+      # después salió otra, pondría la vieja encima.
+      - name: Una corrida no se repite
+        if: github.run_attempt != 1
+        run: |
+          echo "::error::Esta corrida es una repetición, y usaría la versión de entonces. No se publicó nada. Lance una nueva: Actions → Desplegar Talento real → Run workflow, rama main."
+          exit 1
+      # Sin «auto_merge» en no, GitHub intenta mezclar main en una versión que va detrás y
+      # contesta sin haber anotado nada. Por eso también se exige que vuelva con su número.
+      - name: Anotar que se va a publicar
+        id: anotacion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.elegir.outputs.version }}
+        run: |
+          set -euo pipefail
+          respuesta="$(jq -n --arg version "$VERSION" '{
+            ref: $version, environment: "talento-version", auto_merge: false, required_contexts: [],
+            production_environment: false, description: "La versión que se intentó publicar"
+          }' | gh api --method POST "repos/$GITHUB_REPOSITORY/deployments" --input -)"
+          id="$(jq -r --arg version "$VERSION" 'select(.sha == $version) | .id // empty' <<< "$respuesta")"
+          if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+            echo "::error::GitHub no anotó la versión $VERSION. No se publicó nada."
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
   desplegar:
     name: Desplegar Talento
-    # Solo si las dos esperas terminaron bien: si una falla, este trabajo se
-    # salta y no se publica nada.
-    needs: [esperar-a-los-cimientos, esperar-a-las-migraciones]
-    # A mano también se puede elegir otra rama: aquí no pasa.
-    if: github.ref == 'refs/heads/main'
+    # Solo si ya se anotó la versión: si algo de antes falla, este trabajo se salta y no se
+    # publica nada. A mano también se puede elegir otra rama: aquí no pasa.
+    needs: [elegir, anotar]
+    if: github.ref == 'refs/heads/main' && needs.elegir.outputs.publicar == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: talento
     # Una publicación a la vez, en la misma fila que las migraciones, el padrón y
     # la preparación: nada toca Talento a la vez. Una nueva espera a la que corre
-    # y ninguna la cancela. Va en el trabajo, no en todo el flujo (ver arriba).
+    # y ninguna la cancela. Va en el trabajo: toda la corrida tiene además su propia
+    # fila (ver arriba), y «elegir» espera a las migraciones fuera de esta.
     concurrency:
       group: talento-real
       cancel-in-progress: false
       queue: max
-    # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
-    outputs:
-      publicar: ${{ steps.vigente.outputs.publicar }}
     env:
       COREPACK: corepack@0.36.0
       # De aquí baja la CLI la imagen con que arma las dos funciones. El registro
@@ -187,29 +195,24 @@ jobs:
       # registro: si este falla, no salta a otro.
       SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
     steps:
+      - name: Una corrida no se repite
+        if: github.run_attempt != 1
+        run: |
+          echo "::error::Esta corrida es una repetición, y usaría la versión de entonces. No se publicó nada. Lance una nueva: Actions → Desplegar Talento real → Run workflow, rama main."
+          exit 1
+      # La versión elegida, y no la de la corrida: main puede ir más adelante.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ needs.elegir.outputs.version }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      # Antes de tocar nada: si mientras esperaba (o al volver a correrla) llegó a
-      # main otro cambio de lo que publica este flujo (las rutas de «push»), no
-      # publica: pondría una versión vieja encima de la nueva, y ese cambio trae
-      # su propia corrida. Los pasos siguientes solo corren con «publicar=true» y
-      # la corrida se cancela (gris, no rojo). Si main avanzó solo en otras cosas,
-      # sigue. Lee main sin credenciales (el repositorio es público) y no ve
-      # ningún secreto.
-      - name: Nada de lo que publica cambió en main después de esta corrida
-        id: vigente
-        working-directory: sistema
-        run: node herramientas/desplegar/sigue-vigente.mjs desplegar-talento-real.yml
       # La maqueta de Talento se publicaba en este mismo Worker, con otra
       # configuración, sin las variables de la web real: una publicación suya dejaba
       # /api sin funcionar. La tarea T48 de la ronda R9 la retiró. Si alguien devuelve
       # su configuración, este flujo no publica.
       - name: La maqueta ya no se publica sola
-        if: steps.vigente.outputs.publicar == 'true'
         run: |
           set -euo pipefail
           if [ -e prototipos/talento/wrangler.jsonc ]; then
@@ -220,15 +223,13 @@ jobs:
       # Supabase. Si no es sa-east-1, o no se puede confirmar, la corrida termina
       # aquí y no se publica nada.
       - name: Comprobar que el proyecto está en sa-east-1
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
           TALENTO_REGION: ${{ vars.TALENTO_REGION }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node aplicaciones/servidor/src/despliegue/comprobar-region.ts
       # La CLI de Supabase, en la misma versión exacta que los demás flujos.
-      - if: steps.vigente.outputs.publicar == 'true'
-        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 2.108.0
       # Las llaves que no nacen aquí (las del acceso, el portero, el segundo paso,
@@ -236,7 +237,6 @@ jobs:
       # preparación de la base. Aquí solo se mira por nombre que existan: si falta
       # una, la función no arrancaría, y es mejor saberlo antes de publicar.
       - name: Revisar que las llaves de la función ya estén en Supabase
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -254,31 +254,25 @@ jobs:
           echo "Las llaves de la función están en Supabase."
       # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
       - name: Instalar pnpm
-        if: steps.vigente.outputs.publicar == 'true'
         run: |
           npm install --global --ignore-scripts "$COREPACK"
           corepack enable
       - name: Instalar la web y el servidor de Talento
-        if: steps.vigente.outputs.publicar == 'true'
         run: pnpm install --frozen-lockfile --filter "@coddvisor/talento..." --filter "@coddvisor/servidor..."
       - name: Construir la web de Talento
-        if: steps.vigente.outputs.publicar == 'true'
         run: pnpm --filter @coddvisor/talento construir
       # El paquete de cada función, con las versiones que fija el candado.
       - name: Empaquetar las dos funciones
-        if: steps.vigente.outputs.publicar == 'true'
         run: pnpm --filter @coddvisor/servidor empaquetar-motor
       # La misma versión exacta de Wrangler que publica el panel, instalada fuera
       # del repositorio y sin correr programas al instalarse.
       - name: Instalar Wrangler
-        if: steps.vigente.outputs.publicar == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/wrangler"
           cp sistema/herramientas/repartidor/wrangler/package.json sistema/herramientas/repartidor/wrangler/package-lock.json "$RUNNER_TEMP/wrangler/"
           npm ci --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler"
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" --version
       - name: Armar la configuración del Worker
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
@@ -287,7 +281,6 @@ jobs:
       # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
       # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.
       - name: Ensayo sin publicar
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           WRANGLER_SEND_METRICS: 'false'
         run: >-
@@ -302,7 +295,6 @@ jobs:
       # herramientas/desplegar-talento-real.test.ts los mantiene iguales. Se
       # rechaza aquí, sin decir el valor y sin el token de Supabase.
       - name: Revisar las llaves antes de publicar
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
           GOOGLE_CLIENTE_ID: ${{ secrets.GOOGLE_CLIENTE_ID }}
@@ -330,7 +322,6 @@ jobs:
       # Supabase en el encabezado, como pide config.toml. La CLI arma cada función
       # con Docker, que trae el runner.
       - name: Desplegar la función trabajos, antes de tocar el secreto
-        if: steps.vigente.outputs.publicar == 'true'
         working-directory: aplicaciones/servidor
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
@@ -346,13 +337,12 @@ jobs:
             echo "Intento $intento: la función trabajos no se desplegó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::La función trabajos no se pudo desplegar ni reintentando. El secreto no cambió en esta corrida: /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403. Vuelva a correr este flujo más tarde."
+          echo "::error::La función trabajos no se pudo desplegar ni reintentando. El secreto no cambió en esta corrida: /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403. Lance una corrida nueva más tarde: Actions → Desplegar Talento real → Run workflow, rama main."
           exit 1
       # El secreto que comparten la función y el Worker es el del entorno: el mismo
       # en cada corrida. Va primero a la función y queda en un archivo para el
       # Worker. Solo el día que se cambia, /api responde 403 entre los dos.
       - name: Guardar el secreto compartido y las llaves de Google en Supabase
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
           TALENTO_PAIS: ${{ vars.TALENTO_PAIS }}
@@ -383,7 +373,6 @@ jobs:
       # bajada por el paso de «trabajos»: el día que el secreto se cambia, /api
       # responde 403 hasta que sale el Worker, y así la espera es corta.
       - name: Desplegar la función talento
-        if: steps.vigente.outputs.publicar == 'true'
         working-directory: aplicaciones/servidor
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
@@ -399,11 +388,10 @@ jobs:
             echo "Intento $intento: la función talento no se desplegó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::La función talento no se pudo desplegar ni reintentando. /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Vuelva a correr este flujo (pestaña Actions, desde main); si vuelve a fallar aquí, no es un tropiezo: revise el registro de este paso y avise."
+          echo "::error::La función talento no se pudo desplegar ni reintentando. /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Lance una corrida nueva: Actions → Desplegar Talento real → Run workflow, rama main; si vuelve a fallar aquí, no es un tropiezo: revise el registro de este paso y avise."
           exit 1
       # El único paso que ve el token de Cloudflare, y no ve el de Supabase.
       - name: Publicar el Worker coddvisor-talento
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -419,13 +407,12 @@ jobs:
             echo "Intento $intento: el Worker no se publicó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::El Worker no se pudo publicar ni reintentando: sigue la versión anterior. /api atiende, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Vuelva a correr este flujo (pestaña Actions, desde main)."
+          echo "::error::El Worker no se pudo publicar ni reintentando: sigue la versión anterior. /api atiende, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Lance una corrida nueva: Actions → Desplegar Talento real → Run workflow, rama main."
           exit 1
       # Como cualquiera desde afuera, sin ningún secreto. Espera y reintenta,
       # porque la publicación tarda en llegar a todo Cloudflare. Si no responde
       # así, termina en rojo y dice qué hacer.
       - name: Comprobar la salud, la puerta y la web real
-        if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
@@ -458,24 +445,39 @@ jobs:
           # la versión anterior del Worker no la cambia. Un 5xx o un 404 sin el
           # texto vienen del Worker o de la web recién publicados: se vuelve atrás.
           if [ "$resto" = bien ] && [ "$aviso" = 200 ]; then
-            echo "::error::La web y /api responden, pero el enlace de un aviso no. No vuelva a la versión anterior: no cambia la función. Revise el registro de la función talento en Supabase y el del Worker, y vuelva a correr este flujo."
+            echo "::error::La web y /api responden, pero el enlace de un aviso no. No vuelva a la versión anterior: no cambia la función. Revise el registro de la función talento en Supabase y el del Worker, y lance una corrida nueva: Actions → Desplegar Talento real → Run workflow, rama main."
             exit 1
           fi
-          echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise. Ojo: si desde la última publicación buena se estrenó o cambió TALENTO_REPARTIDOR_SECRETO, la versión anterior puede responder 403 en /api; en ese caso corra este flujo otra vez en vez de volver atrás."
+          echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise. Ojo: si desde la última publicación buena se estrenó o cambió TALENTO_REPARTIDOR_SECRETO, la versión anterior puede responder 403 en /api; en ese caso lance una corrida nueva en vez de volver atrás: Actions → Desplegar Talento real → Run workflow, rama main."
           exit 1
 
-  # Cancela la corrida que quedó reemplazada por un cambio más nuevo: así queda
-  # en gris y no en verde, como si hubiera publicado.
-  anotar:
-    name: Cancelar la corrida reemplazada
-    needs: desplegar
-    if: needs.desplegar.outputs.publicar == 'false'
+  # Dice cómo terminó, también si la publicación falló o se canceló: si no salió bien, cada
+  # corrida siguiente lo recuerda. No baja código ni ve ninguna llave.
+  cerrar:
+    name: Anotar si salió bien
+    needs: [anotar, desplegar]
+    if: always() && github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.anotar.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      actions: write
+      deployments: write
     steps:
-      - name: Cancelar esta corrida, que ya no hace falta
+      - name: Anotar cómo terminó
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
+          ANOTACION: ${{ needs.anotar.outputs.id }}
+          RESULTADO: ${{ needs.desplegar.result }}
+        run: |
+          set -euo pipefail
+          estado=failure
+          [ "$RESULTADO" != success ] || estado=success
+          # Este trabajo no se puede repetir: si GitHub tropieza, se intenta otra vez aquí.
+          for intento in 1 2 3 4; do
+            if gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$ANOTACION/statuses" \
+              -f state="$estado" -F auto_inactive=false --jq '"Anotado: \(.state)."'; then
+              exit 0
+            fi
+            [ "$intento" = 4 ] || sleep $((intento * 15))
+          done
+          echo "::error::No se pudo anotar cómo terminó la publicación («$estado»). Hasta la próxima, las corridas dirán que no salió bien."
+          exit 1

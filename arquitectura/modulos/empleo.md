@@ -525,8 +525,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
    La puerta acepta un solo valor, así que el día que se cambie (por una fuga,
    por ejemplo) `/api` responde 403 entre que se guarda y se publica el Worker.
    Se cambia poniendo el nuevo en GitHub y corriendo «Desplegar Talento real»;
-   si no se corre, lo aplica la siguiente unión que publique, y si la corrida
-   no llega a publicar (main en rojo, por ejemplo), sigue valiendo el
+   si no se corre, lo aplica la siguiente versión que se publique, y si la corrida
+   no llega a publicar, sigue valiendo el
    anterior. El costo de que no cambie solo: uno filtrado vale hasta que
    alguien lo cambie, y quien lo tenga puede llamar a la función diciendo la IP
    que quiera.

@@ -2,10 +2,10 @@
 // desplegar-talento-real.yml). Se lee como texto: cada prueba busca una
 // garantía que el plan pide (arquitectura/talento/rondas/r9-entorno-de-prueba,
 // plan, «El mismo Worker», y decisión 17). Nada de esto corre contra
-// Cloudflare ni contra Supabase: el flujo corre en GitHub, al unir a main o a
-// mano. Hasta el 17-dic-2026 corría solo a mano (decisión 17 de R9); desde
-// entonces publica al unir, como el servicio y el repartidor
-// (arquitectura/propuestas/publicar-al-unir.md).
+// Cloudflare ni contra Supabase: el flujo corre en GitHub, cuando terminan los
+// cimientos de main o a mano. Desde el 30-dic-2026 publica la versión más nueva en
+// verde, y una unión no cancela a otra (arquitectura/funciones/
+// 2026-12-30-talento-publica-lo-mas-nuevo-en-verde/).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
@@ -19,6 +19,10 @@ import {
 import { leerEntornoDeTalento } from "../sistema/aplicaciones/repartidor/repartidor.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
+/** Lo que publica Talento. Es de sistema/, sin tipos: se carga por su dirección. */
+const { RUTAS_DE_TALENTO } = (await import(
+  new URL("../sistema/herramientas/desplegar/rutas-de-talento.mjs", import.meta.url).href
+)) as { RUTAS_DE_TALENTO: readonly string[] };
 const flujo = readFileSync(join(raiz, ".github/workflows/desplegar-talento-real.yml"), "utf8");
 
 /** El bloque de un trabajo: desde «  nombre:» hasta el trabajo siguiente. */
@@ -40,7 +44,10 @@ function necesita(bloque: string): string[] {
     .filter(Boolean);
 }
 
+const elegir = trabajo(flujo, "elegir");
+const anotar = trabajo(flujo, "anotar");
 const desplegar = trabajo(flujo, "desplegar");
+const cerrar = trabajo(flujo, "cerrar");
 const pasos = desplegar.split(/\n {6}- /).slice(1);
 const indice = (patron: RegExp) => pasos.findIndex((p) => patron.test(p));
 
@@ -64,76 +71,77 @@ const SECRETOS_DEL_ENTORNO = [
 ];
 
 describe("RNF-SEG-01: quién puede correr el flujo", () => {
-  it("RNF-SEG-01: corre al unir a main un cambio de lo que publica, o a mano, y por ningún otro disparador", () => {
+  it("RNF-SEG-01: lo despierta el final de los cimientos en main, o una persona, y ningún otro disparador", () => {
     const disparadores = flujo.slice(flujo.indexOf("\non:"), flujo.indexOf("\npermissions:"));
     assert.deepEqual(
       [...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]),
-      ["push", "workflow_dispatch"],
+      ["workflow_run", "workflow_dispatch"],
     );
     assert.match(
       disparadores,
-      /^ {2}push:\n {4}branches: \[main\]\n {4}paths:\n/m,
-      "solo al unir a main, y solo por sus rutas",
+      /^ {2}workflow_run:\n {4}workflows: \["Cimientos del monorepo"\]\n {4}types: \[completed\]\n {4}branches: \[main\]$/m,
     );
   });
 
-  it("RNF-SEG-01: al unir publica si cambia la web, las funciones o el Worker, y no por una guía", () => {
-    const rutas = [
-      ...flujo
-        .slice(flujo.indexOf("    paths:"), flujo.indexOf("  workflow_dispatch:"))
-        .matchAll(/^ {6}- '([^']+)'$/gm),
-    ].map((m) => m[1]);
-    for (const ruta of [
-      "aplicaciones/talento/**",
-      "aplicaciones/servidor/**",
-      "modulos/**",
-      "paquetes/**",
-      "sistema/herramientas/repartidor/**",
-      "sistema/herramientas/desplegar/supabase.ts",
-      ".github/workflows/desplegar-talento-real.yml",
-    ]) {
-      assert.include(rutas, ruta);
-    }
-    assert.equal(
-      rutas.at(-1),
-      "!**/*.md",
-      "una guía sola no publica, y la que se excluye va al final",
+  // Este arranque corre siempre como main y con las llaves al alcance, también si lo
+  // despierta la revisión de una solicitud de otra persona, y su rama puede llamarse main.
+  it("RNF-SEG-02: el aviso de una solicitud o de otro repositorio no hace nada", () => {
+    const condicion = /^ {4}if: >-\n((?: {6}.*\n)+)/m.exec(elegir)?.[1] ?? "";
+    assert.strictEqual(
+      condicion.replace(/\s+/g, " ").trim(),
+      "github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || " +
+        "(github.event.workflow_run.head_repository.full_name == github.repository && " +
+        "(github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule')))",
     );
+    // Del aviso no se toma nada más: ni la versión ni un nombre.
+    const sinComentarios = flujo.replace(/^\s*#.*\n/gm, "");
+    assert.notInclude(sinComentarios.replace(condicion, ""), "github.event.");
   });
 
-  it("RNF-SEG-01: antes de publicar espera a toda migración de Talento que corre en main, sin secretos", () => {
-    const esperar = trabajo(flujo, "esperar-a-las-migraciones");
-    assert.notStrictEqual(esperar, "", "falta el trabajo que espera a las migraciones");
-    assert.match(
-      esperar,
-      /run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas$/m,
-    );
-    assert.notMatch(esperar, /secrets\.|environment:/);
-    assert.include(necesita(desplegar), "esperar-a-las-migraciones");
+  it("RNF-SEG-02: a mano desde otra rama no corre ningún trabajo", () => {
+    for (const [nombre, bloque] of Object.entries({ elegir, anotar, desplegar, cerrar }))
+      assert.match(
+        bloque,
+        /^ {4}if: (?:>-\n {6}|always\(\) && )?github\.ref == 'refs\/heads\/main' && /m,
+        nombre,
+      );
   });
 
-  it("RNF-SEG-01: el trabajo existe, solo corre desde main y en el entorno «talento»", () => {
-    assert.notStrictEqual(desplegar, "", "falta el trabajo «desplegar»");
-    assert.match(desplegar, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+  it("RNF-SEG-01: el trabajo que publica corre en el entorno «talento», y es el único", () => {
     assert.match(desplegar, /^ {4}environment: talento$/m);
     assert.match(desplegar, /^ {4}timeout-minutes: \d+$/m);
+    for (const [nombre, bloque] of Object.entries({ elegir, anotar, cerrar }))
+      assert.notMatch(bloque, /secrets\.|vars\.|^ {4}environment:/m, nombre);
   });
 
-  it("RNF-SEG-01: solo lee el repositorio, y una publicación a la vez sin cancelar a otra", () => {
+  it("RNF-SEG-02: solo «anotar» y «cerrar» escriben, y solo la anotación, sin bajar código", () => {
     const arriba = flujo.slice(0, flujo.indexOf("\njobs:"));
     assert.match(arriba, /^permissions:\n {2}contents: read$/m);
-    assert.notMatch(flujo, /contents: write|id-token/);
-    // Cancelar la corrida reemplazada pide «actions: write»: solo «anotar», que no
-    // ve ningún secreto ni corre código del repositorio.
-    for (const nombre of ["esperar-a-las-migraciones", "desplegar"])
-      assert.notMatch(trabajo(flujo, nombre), /actions: write/, nombre);
-    // La fila «talento-real» va en el trabajo que publica, no en todo el flujo:
-    // si no, la espera haría fila detrás de las migraciones a las que espera.
-    assert.notMatch(arriba, /^concurrency:/m);
+    assert.deepEqual(flujo.match(/^ +[a-z-]+: write$/gm), [
+      "      deployments: write",
+      "      deployments: write",
+    ]);
+    for (const bloque of [anotar, cerrar]) {
+      assert.match(bloque, /^ {4}permissions:\n {6}deployments: write\n {4}\w/m);
+      assert.notMatch(bloque, /uses:/);
+    }
+    assert.notMatch(flujo, /id-token/);
+  });
+
+  // Hasta el 30-dic-2026, cada unión cancelaba la espera de la anterior, y en una racha
+  // no se publicaba ninguna.
+  it("la corrida entera hace fila, sin cancelar a otra ni perder turnos, y publicar comparte la suya con las migraciones", () => {
+    const arriba = flujo.slice(0, flujo.indexOf("\njobs:"));
+    assert.match(
+      arriba,
+      /^concurrency:\n {2}group: talento-publicacion\n {2}cancel-in-progress: false\n {2}queue: max$/m,
+    );
     assert.match(
       desplegar,
-      /^ {4}concurrency:\n {6}group: talento-real\n {6}cancel-in-progress: false/m,
+      /^ {4}concurrency:\n {6}group: talento-real\n {6}cancel-in-progress: false\n {6}queue: max$/m,
     );
+    assert.lengthOf(flujo.match(/^ *concurrency:$/gm) ?? [], 2);
+    assert.notMatch(flujo, /cancel-in-progress: true/);
   });
 
   it("RNF-SEG-01: las acciones de afuera van fijadas por su huella", () => {
@@ -146,65 +154,152 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
   });
 });
 
-// El 22-dic-2026 publicó #598 y #608 con main en rojo: solo esperaba a sus
-// migraciones. Desde entonces espera también a «Cimientos del monorepo» de su
-// misma versión, y publica solo si terminó en verde (esperar-al-flujo.mjs
-// --en-verde). Por eso publicar tarda unos 15 minutos más. La revisión del
-// mismo día agregó tres cosas: la espera más nueva cancela la de antes, nada da
-// por buena una espera que falló, y las migraciones se miran al final.
-describe("RNF-SEG-01: publica solo si «Cimientos del monorepo» terminó en verde en esa misma versión", () => {
-  const esperar = trabajo(flujo, "esperar-a-los-cimientos");
-  const anotar = trabajo(flujo, "anotar");
+// El 22-dic-2026 publicó #598 y #608 con main en rojo. Desde entonces solo sale una versión
+// con los cimientos en verde; desde el 30-dic-2026 la elige elegir-version.mjs, que tiene sus
+// propias pruebas. Aquí se mira que el flujo le haga caso. Las que no llevan código cuidan
+// RNF-PRO-01, que se acredita con su constancia y no con una prueba.
+describe("publica la versión que se eligió, y solo esa", () => {
+  const elegirVersion = "elegir-version.mjs desplegar-talento-real.yml talento-version";
 
-  const migraciones = trabajo(flujo, "esperar-a-las-migraciones");
-
-  it("RNF-SEG-01: un trabajo aparte espera a los cimientos de esta versión, sin secretos ni entorno, y fuera de la fila «talento-real»", () => {
-    assert.notStrictEqual(esperar, "", "falta el trabajo que espera a los cimientos");
-    assert.match(
-      esperar,
-      /^ {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs cimientos\.yml --en-verde$/m,
+  it("RNF-PRO-05: mira si hay algo que publicar; solo entonces espera a las migraciones de Talento, y elige otra vez", () => {
+    const delTrabajo = elegir.split(/\n {6}- /).slice(1);
+    assert.deepEqual(
+      delTrabajo.flatMap((p) => /desplegar\/([a-z-]+\.mjs .*)$/m.exec(p)?.[1] ?? []),
+      [elegirVersion, "esperar-al-flujo.mjs migraciones-talento.yml --todas", elegirVersion],
     );
-    assert.match(esperar, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
-    assert.match(esperar, /^ {4}permissions:\n {6}contents: read\n {6}actions: read$/m);
-    assert.notMatch(esperar, /secrets\.|vars\.|environment:|actions: write|group: talento-real/);
+    for (const paso of delTrabajo.slice(-2))
+      assert.match(paso, /^ {8}if: steps\.antes\.outputs\.publicar == 'true'$/m);
+    assert.match(delTrabajo.at(-1) ?? "", /^ {8}id: despues$/m);
+    for (const salida of ["publicar", "version"])
+      assert.include(elegir, `${salida}: \${{ steps.despues.outputs.${salida} }}`);
+    assert.match(elegir, /^ {10}fetch-depth: 0$/m);
   });
 
-  // En una racha de uniones, cada corrida esperaba a sus cimientos ocupando una
-  // de las 20 máquinas de la organización y preguntando a GitHub con un cupo que
-  // es de todo el repositorio; al final, sigue-vigente.mjs la cancelaba igual.
-  it("RNF-SEG-01: la espera más nueva cancela la de una corrida anterior, que queda en gris sin ocupar una máquina", () => {
-    assert.match(
-      esperar,
-      /^ {4}concurrency:\n {6}group: talento-espera-a-los-cimientos-\$\{\{ github\.ref \}\}\n {6}cancel-in-progress: true$/m,
-    );
+  it("nada da por buena una revisión que falló", () => {
+    assert.notMatch(flujo, /continue-on-error/);
+    for (const bloque of [elegir, anotar, desplegar])
+      assert.notMatch(bloque, /always\(\)|cancelled\(\)|failure\(\)/);
   });
 
-  it("RNF-SEG-01: nada da por buena una espera que falló", () => {
-    // Con continue-on-error, la espera terminaría «bien» con los cimientos en
-    // rojo, y «desplegar» publicaría.
-    for (const [nombre, bloque] of [
-      ["esperar-a-los-cimientos", esperar],
-      ["esperar-a-las-migraciones", migraciones],
-      ["desplegar", desplegar],
+  it("publica después de anotar, y baja la versión elegida y ninguna otra", () => {
+    assert.deepEqual(necesita(anotar), ["elegir"]);
+    assert.sameMembers(necesita(desplegar), ["elegir", "anotar"]);
+    for (const bloque of [anotar, desplegar])
+      assert.match(
+        bloque,
+        /^ {4}if: github\.ref == 'refs\/heads\/main' && needs\.elegir\.outputs\.publicar == 'true'$/m,
+      );
+    const bajadas = pasos.filter((p) => p.includes("actions/checkout@"));
+    assert.lengthOf(bajadas, 1);
+    assert.match(bajadas[0] ?? "", /^ {10}ref: \$\{\{ needs\.elegir\.outputs\.version \}\}$/m);
+  });
+
+  // Eran 17, y leían la salida de un paso que ya no existe: se habrían saltado todos y el
+  // trabajo habría terminado en verde sin publicar.
+  it("ningún paso de «desplegar» se salta: la única condición es la de no repetir", () => {
+    assert.notInclude(flujo, "steps.vigente");
+    const condiciones = [...desplegar.matchAll(/^ {6}(?:- | {2})if: (.*)$/gm)].map((m) => m[1]);
+    assert.deepEqual(condiciones, ["github.run_attempt != 1"]);
+  });
+
+  // GitHub deja repetir solo lo que falló, con la versión de entonces: si después salió otra,
+  // pondría la vieja encima.
+  it("una corrida repetida ni anota, ni publica, ni cambia cómo terminó la anterior", () => {
+    for (const bloque of [anotar, desplegar]) {
+      const primero = bloque.split(/\n {6}- /)[1] ?? "";
+      assert.match(
+        primero,
+        /if: github\.run_attempt != 1\n[\s\S]*Run workflow, rama main[\s\S]*exit 1/,
+      );
+    }
+    assert.match(cerrar, /^ {4}if: .*github\.run_attempt == 1/m);
+    // Ningún aviso manda a repetirla.
+    assert.notMatch(flujo.replace(/^\s*#.*\n/gm, ""), /vuelva a correr|corra este flujo/);
+  });
+
+  /** Corre el guion de un paso con un «gh» de mentira, que guarda lo que se le pidió. */
+  function conGh(bloque: string, respuesta: string, env: Record<string, string>) {
+    const guion = (bloque.split(/\n {8}run: \|\n/).at(-1) ?? "").split(/\n {2}#/)[0] ?? "";
+    assert.notStrictEqual(guion, "");
+    const gh = `gh() { echo "PIDE $*" >&2; case "$*" in *--input*) cat >&2 ;; esac; printf '%s' "$RESPUESTA"; }`;
+    // Lo que el paso deja para los siguientes sale al final, por la salida.
+    const salida = `GITHUB_OUTPUT="$(mktemp)"; trap 'cat "$GITHUB_OUTPUT"; rm -f "$GITHUB_OUTPUT"' EXIT`;
+    return spawnSync("bash", ["-c", `${salida}\n${gh}\n${guion}`], {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_REPOSITORY: "Coddvisor/coddvisor",
+        RESPUESTA: respuesta,
+        ...env,
+      },
+    });
+  }
+
+  it("anota sin mezclar ni pedir otras revisiones, y si GitHub contesta sin anotar, falla", () => {
+    const VERSION = "a".repeat(40);
+    const bien = conGh(anotar, JSON.stringify({ id: 7, sha: VERSION }), { VERSION });
+    assert.strictEqual(bien.status, 0, bien.stderr);
+    assert.strictEqual(bien.stdout, "id=7\n");
+    const pedido = JSON.parse(bien.stderr.slice(bien.stderr.indexOf("{"))) as object;
+    assert.deepInclude(pedido, {
+      ref: VERSION,
+      environment: "talento-version",
+      auto_merge: false,
+      required_contexts: [],
+    });
+    for (const respuesta of [
+      '{"message":"Auto-merged main into topic"}',
+      JSON.stringify({ id: 7, sha: "b".repeat(40) }),
     ])
-      assert.notMatch(bloque, /continue-on-error/, nombre);
+      assert.notStrictEqual(conGh(anotar, respuesta, { VERSION }).status, 0, respuesta);
   });
 
-  it("RNF-SEG-01: las migraciones se miran después de los cimientos, justo antes de publicar", () => {
-    assert.deepEqual(necesita(migraciones), ["esperar-a-los-cimientos"]);
+  it("al final dice si salió bien, también si la publicación falló o se canceló", () => {
+    assert.sameMembers(necesita(cerrar), ["anotar", "desplegar"]);
+    assert.match(cerrar, /^ {4}if: always\(\) && .*needs\.anotar\.result == 'success'$/m);
+    for (const [RESULTADO, estado] of [
+      ["success", "success"],
+      ["failure", "failure"],
+      ["cancelled", "failure"],
+      ["skipped", "failure"],
+    ] as const) {
+      const r = conGh(cerrar, "", { RESULTADO, ANOTACION: "7" });
+      assert.strictEqual(r.status, 0, r.stderr);
+      assert.match(r.stderr, new RegExp(`deployments/7/statuses -f state=${estado} `));
+    }
   });
 
-  it("RNF-SEG-01: «desplegar» corre solo si las dos esperas terminaron bien: si una falla, no publica", () => {
-    assert.sameMembers(necesita(desplegar), [
-      "esperar-a-las-migraciones",
-      "esperar-a-los-cimientos",
-    ]);
-    // Con always(), cancelled() o failure(), «desplegar» correría aunque una
-    // espera fallara.
-    assert.notMatch(desplegar, /always\(\)|cancelled\(\)|failure\(\)/);
+  // GitHub no deja repetir solo este trabajo (repetir una corrida no publica): sin
+  // reintento, un tropiezo dejaría escrito «no salió bien» de una que sí salió.
+  it("anotar cómo terminó se reintenta, y si no sale lo dice", () => {
+    const con = (fallas: number) =>
+      spawnSync(
+        "bash",
+        [
+          "-c",
+          `C="$(mktemp)"; trap 'rm -f "$C"' EXIT; sleep() { :; }; gh() { echo x >> "$C"; [ "$(wc -l < "$C")" -gt ${fallas} ]; }\n${cerrar.split(/\n {8}run: \|\n/).at(-1) ?? ""}`,
+        ],
+        {
+          encoding: "utf8",
+          env: {
+            PATH: process.env.PATH,
+            GITHUB_REPOSITORY: "Coddvisor/coddvisor",
+            RESULTADO: "success",
+            ANOTACION: "7",
+          },
+        },
+      );
+    assert.strictEqual(con(2).status, 0);
+    const nunca = con(99);
+    assert.strictEqual(nunca.status, 1);
+    assert.match(nunca.stdout, /::error::No se pudo anotar.*«success»/);
   });
 
-  it("RNF-SEG-01: «Cimientos del monorepo» corre en cada unión a main, sin filtrar por rutas: la espera siempre encuentra su corrida", () => {
+  it("ningún aviso manda a repetir la corrida", () => {
+    assert.notMatch(flujo, /[Vv]uelva a correr/);
+  });
+
+  it("«Cimientos del monorepo» corre en cada unión a main, sin filtrar por rutas, y una vez al día", () => {
     const cimientos = readFileSync(join(raiz, ".github/workflows/cimientos.yml"), "utf8");
     assert.match(cimientos, /^name: Cimientos del monorepo$/m);
     const disparadores = cimientos.slice(
@@ -212,30 +307,15 @@ describe("RNF-SEG-01: publica solo si «Cimientos del monorepo» terminó en ver
       cimientos.indexOf("\npermissions:"),
     );
     assert.match(disparadores, /^ {2}push:\n {4}branches: \[main\]$/m);
+    assert.match(disparadores, /^ {2}schedule:$/m);
     assert.notMatch(disparadores, /paths|branches-ignore|tags/);
-  });
-
-  it("RNF-SEG-01: sigue cancelando en gris la corrida que reemplazó un cambio más nuevo", () => {
-    // Después de las esperas, y antes de cualquier efecto, sigue-vigente.mjs
-    // decide si publica; si no, «anotar» cancela la corrida.
-    assert.match(desplegar, /^ {6}publicar: \$\{\{ steps\.vigente\.outputs\.publicar \}\}$/m);
-    assert.deepEqual(necesita(anotar), ["desplegar"]);
-    assert.match(anotar, /^ {4}if: needs\.desplegar\.outputs\.publicar == 'false'$/m);
-    assert.match(
-      anotar,
-      /^ {8}run: gh run cancel "\$GITHUB_RUN_ID" --repo "\$GITHUB_REPOSITORY"$/m,
-    );
   });
 });
 
 describe("RNF-PRO-05: unir algo solo del ERP no vuelve a publicar Talento (paso 7, D11)", () => {
   // Publicar toca la función y el Worker de la web real: un cambio que Talento
   // no lleva no debe correr ese riesgo.
-  const rutas = [
-    ...flujo
-      .slice(flujo.indexOf("    paths:"), flujo.indexOf("  workflow_dispatch:"))
-      .matchAll(/^ {6}- '([^']+)'$/gm),
-  ].map((m) => m[1] ?? "");
+  const rutas: readonly string[] = RUTAS_DE_TALENTO;
   const EXCLUSIONES_DEL_ERP = [
     "!paquetes/base/migraciones-gestion/**",
     "!paquetes/base/migraciones-gestion.*",
@@ -245,9 +325,21 @@ describe("RNF-PRO-05: unir algo solo del ERP no vuelve a publicar Talento (paso 
   const excluye = (archivo: string) =>
     rutas.some((r) => r.startsWith("!") && matchesGlob(archivo, r.slice(1)));
 
+  it("RNF-PRO-05: publica si cambia la web, las funciones, el Worker o el propio flujo", () => {
+    for (const ruta of [
+      "aplicaciones/talento/**",
+      "aplicaciones/servidor/**",
+      "modulos/**",
+      "paquetes/**",
+      "sistema/herramientas/repartidor/**",
+      "sistema/herramientas/desplegar/supabase.ts",
+      ".github/workflows/desplegar-talento-real.yml",
+    ])
+      assert.include(rutas, ruta);
+  });
+
   it("RNF-PRO-05: excluye la carpeta, el sello, la foto y la siembra del ERP, después de las rutas incluidas y antes de '!**/*.md', que sigue última", () => {
-    // GitHub aplica las rutas en orden, y sigue-vigente.mjs se niega si una
-    // incluida va después de una que excluye.
+    // elegir-version.mjs se niega si una incluida va después de una que excluye.
     const ultimaIncluida = rutas.findLastIndex((r) => !r.startsWith("!"));
     const guias = rutas.indexOf("!**/*.md");
     assert.strictEqual(guias, rutas.length - 1, "'!**/*.md' sigue última");
@@ -482,14 +574,7 @@ describe("RNF-SEG-01: lo que se publica", () => {
   });
 
   it("RNF-SEG-01: no migra ni prepara la base, que son de otros flujos", () => {
-    // Las exclusiones de paths (paso 7, D11) nombran paquetes/base solo para
-    // que lo del ERP no publique Talento: nunca migran nada. Se miran aparte,
-    // en «excluye la carpeta, el sello, la foto y la siembra del ERP».
-    const sinLasExclusiones = flujo.replace(/^ {6}- '!paquetes\/[^']+'$/gm, "");
-    assert.notMatch(
-      sinLasExclusiones,
-      /migrar|preparar-talento|TALENTO_MIGRAR_CONEXION|paquetes\/base/,
-    );
+    assert.notMatch(flujo, /migrar|preparar-talento|TALENTO_MIGRAR_CONEXION|paquetes\/base/);
   });
 });
 
@@ -626,19 +711,6 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
 });
 
 describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () => {
-  it("RNF-SEG-01: una corrida que esperó en la fila no publica una versión vieja encima de la nueva", () => {
-    // GITHUB_SHA es el main del momento de pedir la corrida; con una fila larga o un
-    // «Re-run», el código sería el viejo. Antes de cualquier efecto, sigue-vigente.mjs
-    // mira si después llegó a main otro cambio de lo que este flujo publica.
-    const primerEfecto = indice(/supabase secrets set|supabase functions deploy|wrangler"? deploy/);
-    const vigente = indice(/sigue-vigente\.mjs desplegar-talento-real\.yml/);
-    assert.isAtLeast(vigente, 0, "ningún paso compara la versión de la corrida con main");
-    assert.isBelow(vigente, primerEfecto);
-    const paso = pasos[vigente] ?? "";
-    assert.match(paso, /\n\s+id: vigente\n/);
-    assert.notMatch(paso, /secrets\./, "esa revisión no ve ningún secreto");
-  });
-
   it("RNF-SEG-01: la función talento se despliega al final, para que /api no quede cerrada mientras se arma trabajos", () => {
     assert.isAbove(indice(/supabase functions deploy trabajos/), -1);
     assert.isBelow(
@@ -782,7 +854,10 @@ describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => 
     const { estado, dicho } = publicarWorker(99);
     assert.strictEqual(estado, 1);
     assert.strictEqual(dicho.match(/se intenta otra vez/g)?.length, 2);
-    assert.match(dicho, /::error::.*Worker.*403.*[Vv]uelva a correr este flujo/);
+    assert.match(
+      dicho,
+      /::error::.*Worker.*403.*Lance una corrida nueva: .*Run workflow, rama main/,
+    );
   });
 
   it("RNF-SEG-01: si trabajos no se despliega ni reintentando, termina en rojo diciendo que el secreto no cambió", () => {
@@ -797,7 +872,10 @@ describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => 
     const { estado, dicho } = correr(pasos[talento] ?? "", 99);
     assert.strictEqual(estado, 1);
     assert.match(dicho, /::error::.*sigue atendiendo con la versión anterior/);
-    assert.match(dicho, /cambiado TALENTO_REPARTIDOR_SECRETO.*403.*[Vv]uelva a correr este flujo/);
+    assert.match(
+      dicho,
+      /cambiado TALENTO_REPARTIDOR_SECRETO.*403.*Lance una corrida nueva: .*Run workflow, rama main/,
+    );
   });
 });
 

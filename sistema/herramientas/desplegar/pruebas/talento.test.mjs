@@ -1,6 +1,6 @@
 // RNF-SEG-01: el flujo que publica talento.coddvisor.com
 // (.github/workflows/desplegar-talento-real.yml). Solo desde main, en un
-// entorno protegido, con la vigencia revisada antes de tocar nada, un solo paso
+// entorno protegido, con la versión elegida antes de tocar nada, un solo paso
 // con el token de Cloudflare, las acciones fijadas por su huella y una
 // publicación a la vez.
 //
@@ -39,7 +39,7 @@ const FLUJOS = readdirSync(`${RAIZ}.github/workflows`).filter((n) => /\.ya?ml$/.
 const REAL = 'desplegar-talento-real.yml';
 const texto = leer(`.github/workflows/${REAL}`);
 const disparadores = texto.slice(texto.indexOf('\non:'), texto.indexOf('\npermissions:'));
-const desplegar = texto.slice(texto.indexOf('\n  desplegar:'), texto.indexOf('\n  anotar:'));
+const desplegar = texto.slice(texto.indexOf('\n  desplegar:'), texto.indexOf('\n  cerrar:'));
 const pasos = desplegar.split('\n      - ').slice(1);
 const indice = (patron) => pasos.findIndex((p) => patron.test(p));
 /** El primer paso que guarda o publica algo fuera de GitHub. */
@@ -50,41 +50,35 @@ const publicar = () => indice(/wrangler"? deploy .*--secrets-file/);
 const GUARDA = /- name: La maqueta ya no se publica sola[\s\S]*?(?=\n {6}- |\n {6}# )/;
 
 describe('RNF-SEG-01: el flujo que publica Talento', () => {
-  test('corre al unir a main un cambio de lo que publica, o a mano', () => {
+  test('corre cuando terminan los cimientos de main, o a mano', () => {
     // La lista exacta: cualquier otro disparador correría con github.ref = main.
-    // Hasta el 17-dic-2026 era solo a mano (decisión 17 de R9); desde entonces
-    // publica al unir, como el servicio y el repartidor (publicar-al-unir.md).
-    assert.deepEqual([...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]), ['push', 'workflow_dispatch']);
-    assert.match(disparadores, /^ {2}push:\n {4}branches: \[main\]\n {4}paths:\n/m);
+    // Hasta el 30-dic-2026 corría con cada unión (publicar-al-unir.md).
+    assert.deepEqual([...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]), ['workflow_run', 'workflow_dispatch']);
+    assert.match(disparadores, /\n {4}branches: \[main\]\n/);
   });
 
   test('publica solo desde main y en el entorno protegido «talento»', () => {
-    assert.match(desplegar, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+    assert.match(desplegar, /^ {4}if: github\.ref == 'refs\/heads\/main' && needs\.elegir\.outputs\.publicar == 'true'$/m);
     assert.match(desplegar, /^ {4}environment: talento$/m);
   });
 
-  test('revisa la vigencia antes de guardar o publicar algo, sin ver ningún secreto', () => {
-    // Desde el 17-dic-2026 la hace sigue-vigente.mjs, como en el servicio y el
-    // repartidor: si llegó a main otro cambio de lo que publica, los pasos
-    // siguientes no corren y «anotar» cancela la corrida (sigue-vigente.test.mjs).
-    const vigente = indice(/run: node herramientas\/desplegar\/sigue-vigente\.mjs desplegar-talento-real\.yml/);
-    assert.ok(vigente >= 0, 'ningún paso compara la corrida con el main de hoy');
-    assert.ok(primerEfecto() > vigente, 'algo se publica antes de revisar la vigencia');
-    assert.ok(!pasos[vigente].includes('secrets.') && !pasos[vigente].includes('env:'));
+  test('elige la versión antes de guardar o publicar algo, sin ver ningún secreto', () => {
+    const elegir = texto.slice(texto.indexOf('\n  elegir:'), texto.indexOf('\n  anotar:'));
+    assert.match(elegir, /run: node herramientas\/desplegar\/elegir-version\.mjs desplegar-talento-real\.yml talento-version\n/);
+    assert.ok(!/secrets\.|vars\./.test(elegir));
+    const baja = indice(/actions\/checkout@/);
+    assert.match(pasos[baja], /\n {10}ref: \$\{\{ needs\.elegir\.outputs\.version \}\}/);
+    assert.ok(primerEfecto() > baja);
   });
 
   test('ningún paso sigue después de un fallo ni se corre por su cuenta', () => {
     // «continue-on-error» deja pasar una revisión fallida; un «if:» de paso puede
     // publicar aunque las revisiones de antes hayan fallado.
     assert.doesNotMatch(sinComentarios(texto), /continue-on-error/);
-    // El único «if:» de paso es la guarda de vigencia: sin always(), failure() ni
-    // cancelled(), GitHub le suma success() y no corre después de un fallo.
+    // El único «if:» de paso se niega a repetir la corrida: con otro, un paso podría
+    // saltarse y el trabajo terminar en verde sin haber publicado.
     const condiciones = [...desplegar.matchAll(/^ {6}(?:- | {2})if: (.*)$/gm)].map((m) => m[1]);
-    assert.ok(condiciones.length > 0);
-    for (const condicion of condiciones) {
-      assert.ok(condicion.startsWith("steps.vigente.outputs.publicar == 'true'"), condicion);
-      assert.doesNotMatch(condicion, /always\(|failure\(|cancelled\(|\|\|/, condicion);
-    }
+    assert.deepEqual(condiciones, ['github.run_attempt != 1']);
   });
 
   test('cada secreto llega solo al paso que lo usa, y el token de Cloudflare solo al que publica', () => {

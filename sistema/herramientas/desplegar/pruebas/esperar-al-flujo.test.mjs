@@ -197,12 +197,12 @@ describe('el flujo del repartidor espera al servicio', () => {
 // no publica (revisión de concurrencia del 17-dic-2026).
 describe('esperar a todas las corridas del otro flujo en main («todas»)', () => {
   const TODAS = { ...BASE, archivo: 'migraciones-talento.yml', esteFlujo: 'Desplegar Talento real', todas: true };
-  const migracion = (status, conclusion, numero, extra = {}) => corrida(status, conclusion, { name: 'Migraciones de Talento', run_number: numero, head_sha: 'b'.repeat(40), ...extra });
+  const migracion = (status, conclusion, numero, extra = {}) => corrida(status, conclusion, { name: 'Migraciones de Talento', run_number: numero, head_sha: 'b'.repeat(40), event: 'push', head_branch: 'main', head_repository: { full_name: 'Coddvisor/coddvisor' }, ...extra });
 
   test('pide las corridas de main, de cualquier versión', async () => {
     const g = github([[]]);
     await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
-    assert.equal(g.pedidos[0], '/repos/Coddvisor/coddvisor/actions/workflows/migraciones-talento.yml/runs?branch=main&per_page=20');
+    assert.equal(g.pedidos[0], '/repos/Coddvisor/coddvisor/actions/workflows/migraciones-talento.yml/runs?branch=main&per_page=100');
   });
 
   test('si nunca corrió en main, sigue sin esperar', async () => {
@@ -242,6 +242,40 @@ describe('esperar a todas las corridas del otro flujo en main («todas»)', () =
     const g = github([[migracion('completed', 'success', 9), migracion('completed', 'failure', 8)]]);
     const r = await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
     assert.equal(r.sigue, true);
+  });
+
+  // La rama de la copia de otra persona también puede llamarse main, y en una
+  // solicitud corre solo el ensayo, que no toca la base real (revisión
+  // adversaria del 31-dic-2026).
+  const AJENAS = [{ event: 'pull_request' }, { head_repository: { full_name: 'alguien/coddvisor' } }, { head_repository: null }, { head_branch: 'otra' }];
+
+  test('RNF-SEG-02: la corrida de una solicitud o de otra copia no tapa una migración que falló', async () => {
+    for (const ajena of AJENAS) {
+      const g = github([[migracion('completed', 'success', 10, ajena), migracion('completed', 'failure', 9)]]);
+      await assert.rejects(esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }), /#9, la última de main/, JSON.stringify(ajena));
+    }
+  });
+
+  test('RNF-SEG-02: ni frena la publicación, falle o espere una aprobación', async () => {
+    for (const ajena of AJENAS) {
+      for (const [status, conclusion] of [['completed', 'failure'], ['completed', 'action_required'], ['queued', null]]) {
+        const t = tiempo();
+        const g = github([[migracion(status, conclusion, 10, ajena), migracion('completed', 'success', 9)]]);
+        const r = await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...t, avisar: sinAvisos });
+        assert.equal(r.sigue, true);
+        assert.equal(t.siestas.length, 0);
+      }
+    }
+  });
+
+  test('RNF-SEG-02: si todas las que da GitHub son ajenas, no se sabe cómo está la base: no publica', async () => {
+    const g = github([[migracion('completed', 'success', 10, AJENAS[0])]]);
+    await assert.rejects(esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }), /ninguna es de una unión a main/);
+  });
+
+  test('una migración lanzada a mano en main también cuenta', async () => {
+    const g = github([[migracion('completed', 'success', 10, { event: 'workflow_dispatch' }), migracion('completed', 'failure', 9)]]);
+    assert.equal((await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos })).sigue, true);
   });
 });
 
@@ -388,71 +422,33 @@ describe('la orden', () => {
 
 describe('el flujo de Talento espera a sus migraciones', () => {
   const flujo = readFileSync(new URL('../../../../.github/workflows/desplegar-talento-real.yml', import.meta.url), 'utf8');
-  const espera = trabajo(flujo, 'esperar-a-las-migraciones');
+  const elegir = trabajo(flujo, 'elegir');
   const desplegar = trabajo(flujo, 'desplegar');
   const arriba = flujo.slice(0, flujo.indexOf('\njobs:'));
 
-  test('espera a todas las migraciones de main, no solo las de su versión', () => {
-    assert.match(espera, /\n {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas\n/);
-    assert.match(desplegar, /\n {4}needs: \[esperar-a-los-cimientos, esperar-a-las-migraciones\]\n/);
-  });
-
-  // Revisión del 22-dic-2026: a la par de los cimientos, el visto bueno de las
-  // migraciones quedaba hasta una hora antes de publicar.
-  test('mira las migraciones después de los cimientos: justo antes de publicar', () => {
-    assert.match(espera, /\n {4}needs: esperar-a-los-cimientos\n/);
+  test('espera a todas las migraciones de main antes de elegir por última vez, y publica después', () => {
+    const espera = elegir.search(/\n {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas\n/);
+    assert.ok(espera > 0);
+    // En la misma máquina, enseguida: entre dos trabajos puede quedar en verde una
+    // versión con su migración todavía en la fila.
+    assert.ok(elegir.lastIndexOf('elegir-version.mjs') > espera);
+    assert.match(desplegar, /\n {4}needs: \[elegir, anotar\]\n/);
   });
 
   test('la espera no hace fila con las migraciones: la fila «talento-real» es solo del trabajo que publica', () => {
-    // Las migraciones, el padrón y la preparación usan la misma fila. Si fuera de
-    // todo el flujo, la espera haría fila detrás de las migraciones a las que
+    // Las migraciones, el padrón y la preparación usan la misma fila. Si fuera la de
+    // toda la corrida, la espera haría fila detrás de las migraciones a las que
     // espera, y las dos se trabarían hasta el tiempo límite.
-    assert.doesNotMatch(arriba, /^concurrency:/m);
-    assert.doesNotMatch(espera, /concurrency:/);
+    assert.match(arriba, /^concurrency:\n {2}group: talento-publicacion\n/m);
+    assert.doesNotMatch(elegir, /concurrency:/);
+    assert.equal(flujo.match(/group: talento-real\n/g)?.length, 1);
     assert.match(desplegar, /\n {4}concurrency:\n {6}group: talento-real\n {6}cancel-in-progress: false\n {6}queue: max\n/);
   });
 
-  test('aparte, fuera del entorno y sin secretos, y dura más que la espera más larga', () => {
-    assert.ok(!/environment:|secrets\.|vars\./.test(espera));
-    assert.match(espera, /\n {4}permissions:\n {6}contents: read\n {6}actions: read\n {4}[a-z]/);
-    assert.ok(Number(/\n {4}timeout-minutes: (\d+)\n/.exec(espera)?.[1]) >= ESPERA.hastaMin + 5);
-  });
-});
-
-// La espera a los cimientos va como la de las migraciones: aparte, sin secretos
-// y fuera de la fila «talento-real». Mira solo su misma versión, y solo sigue
-// con verde.
-describe('el flujo de Talento espera a que los cimientos de su versión terminen en verde', () => {
-  const flujo = readFileSync(new URL('../../../../.github/workflows/desplegar-talento-real.yml', import.meta.url), 'utf8');
-  const espera = trabajo(flujo, 'esperar-a-los-cimientos');
-  const desplegar = trabajo(flujo, 'desplegar');
-
-  test('publica solo después de que «Cimientos del monorepo» de esta misma versión termine en verde', () => {
-    assert.notEqual(espera, '', 'falta el trabajo «esperar-a-los-cimientos»');
-    assert.match(espera, /\n {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs cimientos\.yml --en-verde\n/);
-    assert.match(espera, /\n {4}if: github\.ref == 'refs\/heads\/main'\n/);
-    assert.match(desplegar, /\n {4}needs: \[esperar-a-los-cimientos, esperar-a-las-migraciones\]\n/);
-    assert.ok(!/continue-on-error/.test(espera), 'una espera que falla no se da por buena');
-  });
-
-  // Revisión del 22-dic-2026: en una racha de uniones, cada corrida esperaba a
-  // sus cimientos ocupando una máquina y preguntando a GitHub, y al final la
-  // cancelaba sigue-vigente.mjs igual. Ahora la espera más nueva cancela la de
-  // antes, que queda en gris.
-  test('la espera más nueva cancela la de una corrida anterior, en su propia fila y no en «talento-real»', () => {
-    assert.match(espera, /\n {4}concurrency:\n {6}group: talento-espera-a-los-cimientos-\$\{\{ github\.ref \}\}\n {6}cancel-in-progress: true\n/);
-    assert.ok(!/group: talento-real/.test(espera));
-  });
-
-  test('aparte, fuera del entorno y sin secretos: solo lee las corridas con el token de la corrida', () => {
-    assert.match(espera, /\n {10}GH_TOKEN: \$\{\{ github\.token \}\}\n/);
-    assert.ok(!/environment:|secrets\.|vars\./.test(espera), 'no ve el entorno, sus secretos ni sus variables');
-    assert.match(espera, /\n {4}permissions:\n {6}contents: read\n {6}actions: read\n {4}[a-z]/, 'solo leer');
-    assert.ok(!/npm (ci|install|run)/.test(espera), 'no instala ni corre nada del sistema');
-  });
-
-  test('el trabajo dura más que la espera más larga', () => {
-    const minutos = Number(/\n {4}timeout-minutes: (\d+)\n/.exec(espera)?.[1]);
-    assert.ok(minutos >= ESPERA.hastaMin + 5, `timeout-minutes ${minutos}: la espera puede durar ${ESPERA.hastaMin} minutos, y antes hay que bajar el repositorio`);
+  test('fuera del entorno y sin secretos, solo lee, y dura más que la espera más larga', () => {
+    assert.ok(!/environment:|secrets\.|vars\./.test(elegir));
+    assert.match(elegir, /\n {4}permissions:\n {6}contents: read\n {6}actions: read\n {6}deployments: read\n {4}[a-z]/);
+    assert.ok(!/npm (ci|install|run)/.test(elegir), 'no instala ni corre nada del sistema');
+    assert.ok(Number(/\n {4}timeout-minutes: (\d+)\n/.exec(elegir)?.[1]) >= ESPERA.hastaMin + 5);
   });
 });
