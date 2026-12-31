@@ -30,6 +30,10 @@ const APARTE = [
   { que: "Mi negocio", archivo: "la-ficha-del-negocio" }, // R46, T20
   { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26, y los mensajes de R39
   { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26
+  { que: "el equipo de Coddvisor", archivo: "pantalla-de-equipo-de-coddvisor" }, // R44, T38
+  // Una pieza del catálogo que solo usan esas pantallas viaja con ellas. Si vuelve a la primera bajada, falta el
+  // «sideEffects» de paquetes/ui-web/package.json: sin él, importar una pieza las trae todas.
+  { que: "la tabla del catálogo", archivo: "Tabla" }, // R44, T43
 ] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo y lo que dicen todos juntos. */

@@ -3,6 +3,9 @@
   "private": true,
   "description": "Los componentes de la web (React): extienden las recetas de paquetes/ui-recetas y salen de paquetes/tokens. Cada uno con su historia en Storybook. Skill sistema-de-diseno.",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./estilos.css": "./src/estilos.css",
