@@ -12,7 +12,14 @@ import { crearEntrada } from "./entrada.ts";
 import { FORMATOS_DEL_PRODUCTO } from "./formatos.ts";
 
 export { IDIOMA } from "./idioma.ts";
-export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = crearEntrada(
-  [configuracion, identidad, talento, tesoreria, formato],
-  FORMATOS_DEL_PRODUCTO,
-);
+export const {
+  conFecha,
+  conFechaEnPalabras,
+  existe,
+  fechaEnPalabras,
+  formatoDe,
+  importe,
+  numero,
+  texto,
+  todas,
+} = crearEntrada([configuracion, identidad, talento, tesoreria, formato], FORMATOS_DEL_PRODUCTO);
