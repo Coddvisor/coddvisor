@@ -184,6 +184,7 @@ export function crearApp({
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
       entraASuUnicoNegocio: true,
+      dejaNegocios: true,
       ladoDeLaCuenta,
       antesDeAceptar: dejarLoLeido,
       falloDeLaAplicacion: falloAlCambiarDeLado,

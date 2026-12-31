@@ -466,6 +466,9 @@ export const PERSONAS = {
     correo: "persona-retirada-de-postulantes@example.com",
     nombre: "Persona Retirada",
   },
+  // RF-TAL-60: la que deja el negocio donde trabaja, y su dueña (dejar-un-negocio.e2e.ts).
+  duenaDeQuienDeja: { correo: "duena-de-quien-deja@example.com", nombre: "Dueña de Prueba" },
+  dejaElNegocio: { correo: "deja-el-negocio@example.com", nombre: "Persona que Deja" },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
   // R39, RF-TAL-47: las que le escriben a Coddvisor, y quien del equipo responde (escribanos.e2e.ts).

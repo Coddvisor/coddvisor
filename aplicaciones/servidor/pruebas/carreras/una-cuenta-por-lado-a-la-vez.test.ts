@@ -239,7 +239,7 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
       body: JSON.stringify({ opId: crypto.randomUUID(), version }),
     });
 
-  it("RF-TAL-60, RF-TAL-18: deja un negocio mientras acepta la invitación de otro: nunca queda trabajando con una postulación viva afuera", async () => {
+  it("RF-TAL-60, RF-TAL-18: deja un negocio mientras acepta la invitación de otro: si en algún momento no trabajó en ninguno, lee y retira lo de afuera; si no, conserva lo que tenía", async () => {
     const otro = await negocio(t);
     await conPlan(t, otro);
     await regla(false);

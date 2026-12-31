@@ -40,6 +40,7 @@ import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts"
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import { ladoDelMenu, PASOS, VISITA } from "../menu.ts";
 import { olvidarBorrador } from "../mi-perfil.ts";
+import { DondeTrabaja } from "../piezas/donde-trabaja.tsx";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
 
 const ruta = getRouteApi("/cuenta");
@@ -87,12 +88,13 @@ function TarjetaDeApariencia() {
 }
 
 export function Cuenta() {
-  const { cuenta, negocio, escribanos } = ruta.useLoaderData();
+  const { cuenta, negocio, lugares, escribanos } = ruta.useLoaderData();
   const { quien, huella } = useDelMarco() ?? { quien: VISITA, huella: null };
   // Quien tiene un negocio ve lo de un solo lado, y al final el paso al otro (RF-TAL-59).
   const lado = ladoDelMenu({ lado: "ninguno" }, quien, pasoABuscarTrabajo(huella));
   const delOtroLado = quien.tieneNegocio && lado === "persona";
   const paso = quien.tieneNegocio ? PASOS[delOtroLado ? "negocio" : "persona"] : null;
+  const esAjeno = lugares.some((l) => l.id === negocio?.id && !l.principal);
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
@@ -170,7 +172,8 @@ export function Cuenta() {
           </Parrafo>
         </ConIcono>
       </Tarjeta>
-      {delOtroLado ? null : negocio ? (
+      {/* A quien trabaja en un negocio ajeno, «Su negocio» no le dice la verdad: lee dónde trabaja (RF-TAL-60). */}
+      {delOtroLado || esAjeno ? null : negocio ? (
         <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
           {/* Lo del negocio se ve y se cambia en un solo sitio (R46). */}
           <ListaDeFilas
@@ -215,6 +218,14 @@ export function Cuenta() {
             </BotonALaPagina>
           </FilaDeBotones>
         </Tarjeta>
+      )}
+      {delOtroLado ? null : (
+        <DondeTrabaja
+          key={`trabaja:${cuenta.id}`}
+          cuenta={cuenta.id}
+          lugares={lugares}
+          unaCuentaPorLado={cuenta.unaCuentaPorLado ?? false}
+        />
       )}
       {escribanos ? (
         <TarjetaEscribanos key={cuenta.id} cuenta={cuenta} escribanos={escribanos} />

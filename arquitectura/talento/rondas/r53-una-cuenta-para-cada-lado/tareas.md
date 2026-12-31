@@ -48,9 +48,9 @@ la 806 y a la 810; el encendido, a que Talento esté abierto.
 - [x] T12 Las rutas para ver dónde trabaja y dejarlo. Necesita: T11. Cumple: RF-TAL-60, RF-TAL-18.
   Hecho cuando: pasan sus pruebas: 404 si nunca estuvo en ese negocio, 403 si es la principal, y la sesión ya no abre
   ese negocio. (hecha por FA, 2026-12-31)
-- [ ] T13 «Dejar este negocio» en Mi cuenta, con su pregunta. Necesita: T10, T12. Cumple: RF-TAL-60, EX-02, EX-22.
+- [x] T13 «Dejar este negocio» en Mi cuenta, con su pregunta. Necesita: T10, T12. Cumple: RF-TAL-60, EX-02, EX-22.
   Hecho cuando: en el navegador un integrante lo deja y el negocio lo ve de baja en Su equipo; la
-  dueña principal no ve la fila. A 375 px y en computadora, en claro y en oscuro.
+  dueña principal no ve la fila. A 375 px y en computadora, en claro y en oscuro. (hecha por FA, 2026-12-31)
 - [ ] T14 Talento pide a Google que muestre la lista de cuentas. Cumple: RF-TAL-60.
   Hecho cuando: pasa la prueba de la dirección que se le pide a Google, y FA entró con otro correo
   desde el mismo navegador.

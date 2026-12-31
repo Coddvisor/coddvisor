@@ -43,11 +43,15 @@ export interface DependenciasDeIntegrantes {
   /** La misma sesión para lo que pide un negocio: donde nadie lo elige, con el único de la persona. */
   readonly sesionConNegocio: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
   /** Anota el negocio activo en la sesión, al aceptar una invitación. */
-  readonly anotarNegocioActivo: (
+  readonly anotarNegocioActivo: (headers: Headers, token: string, negocio: string) => Promise<void>;
+  /** Deja sin negocio las sesiones de la cuenta que tienen abierto ese. */
+  readonly soltarNegocioActivo: (
     headers: Headers,
-    token: string,
-    negocio: string | null,
+    cuenta: string,
+    negocio: string,
   ) => Promise<void>;
+  /** Si existen las rutas para ver dónde trabaja y dejarlo: sus puertas están solo en la base pública. */
+  readonly dejaNegocios: boolean;
   /** Abre el negocio y corre lo que hace la aplicación al entrar. */
   readonly entrar: (tx: Transaccion, cuenta: string, negocio: string) => Promise<boolean>;
   /** Lo que la aplicación deja en la transacción antes de aceptar, si la persona mandó lo que leyó. */
@@ -641,52 +645,59 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     return c.json({ version: r.ok }, 200);
   });
 
-  app.openapi(rutaMisNegocios, async (c) => {
-    const r = await enPersona(c.req.raw.headers, (tx) =>
-      tx.consultar<{
-        negocio_id: string;
-        nombre: string;
-        situacion: "activa" | "suspendida";
-        es_principal: boolean;
-        version: number;
-        roles: string[];
-      }>("select * from identidad.mis_lugares()"),
-    );
-    if ("fallo" in r) return fallar(r.fallo);
-    const negocios = r.ok.map((l) => ({
-      id: l.negocio_id,
-      nombre: l.nombre,
-      situacion: l.situacion,
-      principal: l.es_principal,
-      version: l.version,
-      roles: l.roles,
-    }));
-    return c.json({ negocios }, 200);
-  });
-
-  app.openapi(rutaDejar, async (c) => {
-    const { id } = c.req.valid("param");
-    const p = c.req.valid("json");
-    const r = await enPersona(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ version: number }>(
-        "select identidad.dejar_negocio($1, $2, $3) as version",
-        [p.opId, id, p.version],
+  if (d.dejaNegocios) {
+    app.openapi(rutaMisNegocios, async (c) => {
+      const r = await enPersona(c.req.raw.headers, (tx) =>
+        tx.consultar<{
+          negocio_id: string;
+          nombre: string;
+          situacion: "activa" | "suspendida";
+          es_principal: boolean;
+          version: number;
+          roles: string[];
+        }>("select * from identidad.mis_lugares()"),
       );
-      if (!f) throw new Error("identidad.dejar_negocio no dijo la versión en que quedó");
-      return f.version;
+      if ("fallo" in r) return fallar(r.fallo);
+      const negocios = r.ok.map((l) => ({
+        id: l.negocio_id,
+        nombre: l.nombre,
+        situacion: l.situacion,
+        principal: l.es_principal,
+        version: l.version,
+        roles: l.roles,
+      }));
+      return c.json({ negocios }, 200);
     });
-    if ("fallo" in r)
-      // «Alguien cambió a esta persona» es para quien administra el equipo: aquí es ella misma.
-      return fallar(
-        r.fallo.clave === "identidad.errores.integrante_cambio"
-          ? { ...r.fallo, clave: "identidad.errores.equipo_cambio" }
-          : r.fallo,
-      );
-    // Su sesión deja de tener ese negocio abierto: el portero ya no lo abriría.
-    const s = await d.sesionConNegocio(c.req.raw.headers);
-    if (s?.negocioActivo === id) await d.anotarNegocioActivo(c.req.raw.headers, s.token, null);
-    return c.json({ version: r.ok }, 200);
-  });
+
+    app.openapi(rutaDejar, async (c) => {
+      const { id } = c.req.valid("param");
+      const p = c.req.valid("json");
+      const r = await enPersona(c.req.raw.headers, async (tx, s) => {
+        const [f] = await tx.consultar<{ version: number }>(
+          "select identidad.dejar_negocio($1, $2, $3) as version",
+          [p.opId, id, p.version],
+        );
+        if (!f) throw new Error("identidad.dejar_negocio no dijo la versión en que quedó");
+        // Un pedido repetido puede llegar cuando ya volvió con otra invitación: sigue ahí.
+        const [l] = await tx.consultar<{ sigue: boolean }>(
+          "select exists (select 1 from identidad.mis_lugares() where negocio_id = $1) as sigue",
+          [id],
+        );
+        return { version: f.version, sigue: l?.sigue ?? true, cuenta: s.cuenta };
+      });
+      if ("fallo" in r)
+        // «Alguien cambió a esta persona» es para quien administra el equipo: aquí es ella misma.
+        return fallar(
+          r.fallo.clave === "identidad.errores.integrante_cambio"
+            ? { ...r.fallo, clave: "identidad.errores.equipo_cambio" }
+            : r.fallo,
+        );
+      // Sus sesiones dejan de tener ese negocio abierto: el portero ya no lo abriría.
+      if (!r.ok.sigue)
+        await d.soltarNegocioActivo(c.req.raw.headers, r.ok.cuenta, id.toLowerCase());
+      return c.json({ version: r.ok.version }, 200);
+    });
+  }
 
   app.openapi(rutaSumarLocal, async (c) => {
     const p = c.req.valid("json");

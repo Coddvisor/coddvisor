@@ -52,13 +52,9 @@ export const LIBRES_DE_IDENTIDAD: readonly Ruta[] = [
   { camino: /^\/api\/invitaciones\/(ver|aceptar)$/ },
 ];
 
-/**
- * Las rutas de identidad que son de la persona y no de un negocio: avisar que usó
- * su sesión, y ver dónde trabaja y dejarlo (RF-TAL-60).
- */
+/** Las rutas de identidad que son de la persona y no de un negocio: avisar que usó su sesión. */
 export const DE_LA_PERSONA_EN_IDENTIDAD: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/sesion\/uso$/ },
-  { camino: /^\/api\/cuenta\/negocios(\/|$)/ },
 ];
 
 /**
