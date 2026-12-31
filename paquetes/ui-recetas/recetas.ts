@@ -209,7 +209,7 @@ export const marco = tv({
       FOCO,
     ],
     // Con la letra muy grande, la campana, «Publicar» y la cuenta no caben en una línea: pasan a otra (EX-18).
-    fin: "ms-auto flex flex-wrap items-center justify-end gap-2",
+    fin: "ms-auto flex flex-wrap items-center justify-end gap-1 tablet:gap-2",
     // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
     // En el teléfono es solo su ícono y mide lo que un toque: el nombre de la página cabe en una línea.
     accion: "max-tablet:px-0 max-tablet:w-control shrink-0",
