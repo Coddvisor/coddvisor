@@ -3,6 +3,7 @@
 // ya lo prueba.
 import type { NovedadesDelNegocio } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos/negocio";
+import { texto as deNovedades } from "@coddvisor/textos/novedades";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   alServidor,
@@ -60,7 +61,7 @@ test.beforeAll(async ({ browser }) => {
 
 const campana = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^Novedades/ });
 const lista = (page: Page, cual: "por_hacer" | "lo_que_cambio") =>
-  page.getByRole("list", { name: texto(`talento.novedades.${cual}`) }).getByRole("listitem");
+  page.getByRole("list", { name: deNovedades(`talento.novedades.${cual}`) }).getByRole("listitem");
 const titulo = (page: Page) =>
   page.getByRole("heading", { level: 1, name: texto("talento.novedades.titulo") });
 const ACEPTO = texto("talento.novedades_del_negocio.entrevista_aceptada.titulo", {
@@ -156,7 +157,7 @@ test("RF-TAL-59: al pasar a buscar trabajo, la campana y la página cambian de l
   pedidos.length = 0;
   await campana(page).click();
   await expect(
-    page.getByRole("heading", { name: texto("talento.novedades.vacio_titulo") }),
+    page.getByRole("heading", { name: deNovedades("talento.novedades.vacio_titulo") }),
   ).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("Ana");
   expect(pedidos.filter((u) => u.includes("/negocio/"))).toEqual([]);

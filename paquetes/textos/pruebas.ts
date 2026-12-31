@@ -12,6 +12,7 @@ import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
 import talentoCorreo from "./catalogo/es-PE/talento-correo.json" with { type: "json" };
 import talentoCv from "./catalogo/es-PE/talento-cv.json" with { type: "json" };
 import talentoNegocio from "./catalogo/es-PE/talento-negocio.json" with { type: "json" };
+import talentoNovedades from "./catalogo/es-PE/talento-novedades.json" with { type: "json" };
 import talentoPerfil from "./catalogo/es-PE/talento-perfil.json" with { type: "json" };
 import talentoPublicar from "./catalogo/es-PE/talento-publicar.json" with { type: "json" };
 import tesoreria from "./catalogo/es-PE/tesoreria.json" with { type: "json" };
@@ -42,6 +43,7 @@ export const {
     talentoCorreo,
     talentoCv,
     talentoNegocio,
+    talentoNovedades,
     talentoPerfil,
     talentoPublicar,
     tesoreria,

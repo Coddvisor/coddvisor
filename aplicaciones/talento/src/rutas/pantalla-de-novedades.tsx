@@ -5,7 +5,7 @@ import type {
   MisNovedades,
   NoticiaDeLaPersona,
 } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/novedades";
 import type { FilaDeNoticia } from "@coddvisor/ui-web";
 import { BotonALaPagina } from "../enlaces.ts";
 import { frase } from "../formato.ts";

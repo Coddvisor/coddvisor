@@ -2,7 +2,7 @@
 // que cambió, con su día. Cada fila se toca entera. Al verla queda marcada hasta la noticia más nueva que mostró; las
 // filas siguen diciendo «sin leer» hasta que la persona sale de la página. Qué dice cada fila lo pone la pantalla de cada
 // lado: pantalla-de-novedades.tsx y novedades-del-negocio.tsx.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/novedades";
 import {
   Apartado,
   AvisoDeError,
