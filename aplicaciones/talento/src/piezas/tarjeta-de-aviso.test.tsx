@@ -70,6 +70,13 @@ describe("RF-TAL-07, EX-08: la tarjeta de un aviso", () => {
     assert.include(h, texto("talento.publico.opciones_mas.varias", { n: "17" }));
   });
 
+  it("EX-18: la muestra dice lo mismo, sin «Ver el aviso»: no lleva a nada y parecería un enlace", () => {
+    const h = renderToStaticMarkup(<TarjetaDeAviso muestra aviso={aviso(1)} cat={CAT} />);
+    assert.include(h, texto("talento.publico.publicado_hoy"));
+    assert.notInclude(h, texto("talento.avisos.abrir"));
+    assert.notInclude(h, "<a ");
+  });
+
   it("EX-08: con cuatro, dice «y 1 opción más», en singular", () => {
     assert.include(dibujar(aviso(4)), texto("talento.publico.opciones_mas.una"));
   });

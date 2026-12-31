@@ -83,6 +83,7 @@ export {
   IconoCampana,
   IconoCandado,
   IconoCasa,
+  IconoCopiar,
   IconoCorazon,
   IconoCorrecto,
   IconoCorregir,
@@ -103,6 +104,7 @@ export {
   IconoTienda,
   IconoUsuario,
   IconoUsuarios,
+  IconoVer,
   IconoVolver,
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales, tonoDe } from "./Iniciales.tsx";

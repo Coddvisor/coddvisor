@@ -406,6 +406,20 @@ export function IconoEstrella({ clase }: { clase?: string | undefined }) {
   );
 }
 
+/** Ver algo como lo ve otra persona. Lucide: eye. */
+export function IconoVer({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="ver"
+      clase={clase}
+      trazos={[
+        "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+        "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
+      ]}
+    />
+  );
+}
+
 /** Sumar algo nuevo, como publicar. Lucide: plus. */
 export function IconoMas({ clase }: { clase?: string | undefined }) {
   return <Icono nombre="mas" clase={clase} trazos={["M5 12h14", "M12 5v14"]} />;

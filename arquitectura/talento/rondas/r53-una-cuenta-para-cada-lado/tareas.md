@@ -7,37 +7,37 @@ Van en seis solicitudes: la regla apagada (T1 a T9), la maqueta (T10), dejar un 
 T13), las pantallas (T14 a T20), el encendido (T21) y la limpieza (T22). Las pantallas esperan a
 la 806 y a la 810; el encendido, a que Talento esté abierto.
 
-- [ ] T1 Saber si una cuenta trabaja en un negocio y si es la dueña principal de alguno, con su
+- [x] T1 Saber si una cuenta trabaja en un negocio y si es la dueña principal de alguno, con su
   índice. Cumple: RF-TAL-60.
   Hecho cuando: pasan en `una-cuenta-por-lado.test.ts` «activa y suspendida cuentan; de baja, no»
-  y «la principal se reconoce sin ningún negocio abierto, y quien aceptó una invitación no lo es».
-- [ ] T2 El plazo, el interruptor en 0 y la columna `se_borra_en`, con su línea en el inventario de
+  y «la principal se reconoce sin ningún negocio abierto, y quien aceptó una invitación no lo es». (hecha por FA, 2026-12-30)
+- [x] T2 El plazo, el interruptor en 0 y la columna `se_borra_en`, con su línea en el inventario de
   datos personales. Cumple: RF-TAL-60, RF-TAL-20.
-  Hecho cuando: pasa «con la regla apagada, nada cambia» y las pruebas del esquema y del inventario.
-- [ ] T3 Postular y guardar el perfil miran el lado. Necesita: T1, T2. Cumple: RF-TAL-60, RF-TAL-08.
+  Hecho cuando: pasa «con la regla apagada, nada cambia» y las pruebas del esquema y del inventario. (hecha por FA, 2026-12-30)
+- [x] T3 Postular y guardar el perfil miran el lado. Necesita: T1, T2. Cumple: RF-TAL-60, RF-TAL-08.
   Hecho cuando: pasa «ni la dueña, ni el encargado, ni quien está suspendido postulan o guardan
   perfil» y «quien ya tenía las dos cosas responde lo suyo y no postula a otra», y repetir una
-  postulación ya hecha responde lo mismo.
-- [ ] T4 Registrar un negocio mira el lado. Necesita: T1, T2. Cumple: RF-TAL-60, RF-TAL-02.
+  postulación ya hecha responde lo mismo. (hecha por FA, 2026-12-30)
+- [x] T4 Registrar un negocio mira el lado. Necesita: T1, T2. Cumple: RF-TAL-60, RF-TAL-02.
   Hecho cuando: pasan «con perfil o una postulación no nace nada», «sin nada, nace», «olvidada,
   nace con el mismo correo», «un RUC tomado y uno libre responden lo mismo», «un integrante con perfil
-  guardado, no; una dueña, sí» y «el disparador corre después de la copia».
-- [ ] T5 Aceptar una invitación retira lo de otros negocios. Necesita: T4. Cumple: RF-TAL-60, RF-TAL-18, RF-TAL-09.
+  guardado, no; una dueña, sí» y «el disparador corre después de la copia». (hecha por FA, 2026-12-30)
+- [x] T5 Aceptar una invitación retira lo de otros negocios. Necesita: T4. Cumple: RF-TAL-60, RF-TAL-18, RF-TAL-09.
   Hecho cuando: pasan «se retiran las otras y la de ese negocio queda», «si falla, no se retira
-  nada», «repetirlo da lo mismo» y «quien ya estaba del lado del negocio no pierde ninguna».
-- [ ] T6 Leer qué se retira antes de aceptar, y rechazar si cambió. Necesita: T5. Cumple: RF-TAL-60, EX-04.
+  nada», «repetirlo da lo mismo» y «quien ya estaba del lado del negocio no pierde ninguna». (hecha por FA, 2026-12-30)
+- [x] T6 Leer qué se retira antes de aceptar, y rechazar si cambió. Necesita: T5. Cumple: RF-TAL-60, EX-04.
   Hecho cuando: pasa «aceptar sin haber leído lo que se retira se rechaza», también si cambió
   mientras se aceptaba, y la web de hoy muestra
-  ese error con palabras.
-- [ ] T7 Leer el aviso escribe la fecha, y el trabajo borra el perfil. Necesita: T1, T2. Cumple: RF-TAL-60, RF-TAL-20.
+  ese error con palabras. (hecha por FA, 2026-12-30)
+- [x] T7 Leer el aviso escribe la fecha, y el trabajo borra el perfil. Necesita: T1, T2. Cumple: RF-TAL-60, RF-TAL-20.
   Hecho cuando: pasan «se borra pasado el plazo desde que lo leyó» y «sin leerlo, con algo en curso
-  o si es de un integrante, no» y «Para la próxima no está en curso y Me interesa sí», y olvidar y borrar vacían con la misma función.
-- [ ] T8 Las rutas, los errores y sus textos. Necesita: T3, T4, T6, T7. Cumple: RF-TAL-60, EX-02, EX-04.
+  o si es de un integrante, no» y «Para la próxima no está en curso y Me interesa sí», y olvidar y borrar vacían con la misma función. (hecha por FA, 2026-12-30)
+- [x] T8 Las rutas, los errores y sus textos. Necesita: T3, T4, T6, T7. Cumple: RF-TAL-60, EX-02, EX-04.
   Hecho cuando: pasa la prueba de cada ruta con sus errores, y «ninguna ruta del negocio dice que
-  alguien de su equipo tiene perfil».
-- [ ] T9 Dos a la vez, y restaurar una copia. Necesita: T5, T7. Cumple: RF-TAL-60, RF-TAL-16.
+  alguien de su equipo tiene perfil». (hecha por FA, 2026-12-30)
+- [x] T9 Dos a la vez, y restaurar una copia. Necesita: T5, T7. Cumple: RF-TAL-60, RF-TAL-16.
   Hecho cuando: pasan las carreras de postular y aceptar, guardar el perfil y registrar, suspender y
-  aceptar, borrar el perfil y guardarlo, y «al restaurar, ninguna cuenta queda con las dos cosas».
+  aceptar, borrar el perfil y guardarlo, y «al restaurar, ninguna cuenta queda con las dos cosas». (hecha por FA, 2026-12-30)
 - [ ] T10 La maqueta de lo nuevo: «use otro correo», lo que se retira al aceptar, y Mi cuenta con la
   fecha del borrado y «Dejar este negocio». Cumple: RF-TAL-60, EX-22.
   Hecho cuando: FA la vio y la aprobó, antes de cualquier pantalla.

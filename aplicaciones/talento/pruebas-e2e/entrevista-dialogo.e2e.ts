@@ -3,7 +3,7 @@
 // interesa» (RF-TAL-11, RF-TAL-13, RF-TAL-14, EX-08). El servidor va simulado: el recorrido de verdad, con
 // la persona del otro lado, lo prueba entrevista.e2e.ts.
 import type { EntrevistaDelNegocio, Seguimiento } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import { expect, type Page, test } from "@playwright/test";
 import { revisar } from "./revisar.ts";
 

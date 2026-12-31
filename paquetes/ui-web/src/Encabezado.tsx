@@ -152,6 +152,10 @@ export function Encabezado({
   );
   const lasAcciones = acciones ? <div className={s.acciones()}>{acciones}</div> : null;
 
+  // Sin portada, la bajada va pegada al título y las acciones quedan a la derecha de los dos, como en la maqueta.
+  const conElTitulo = !portada && !pregunta && laBajada !== null && lasAcciones !== null;
+  const elTitulo = <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>;
+
   const cuerpo =
     negocio !== undefined ? (
       <>
@@ -175,7 +179,14 @@ export function Encabezado({
         {firmado ? laFirma : null}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
-          <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>
+          {conElTitulo ? (
+            <div className={s.persona()}>
+              {elTitulo}
+              {laBajada}
+            </div>
+          ) : (
+            elTitulo
+          )}
           {portada === "alta" ? null : lasAcciones}
         </div>
         {pregunta ? (
@@ -189,7 +200,7 @@ export function Encabezado({
             {pregunta}
           </h2>
         ) : null}
-        {laBajada}
+        {conElTitulo ? null : laBajada}
         {portada === "alta" ? lasAcciones : null}
       </>
     ) : (

@@ -299,7 +299,7 @@ describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () 
   const correr = async (lista: ReturnType<typeof trabajos>, nombre: string) =>
     lista.find((t) => t.nombre === nombre)?.manejar({}, crypto.randomUUID());
 
-  it("RF-TAL-52: son dos, cada uno con su hora y uno a la vez", () => {
+  it("RF-TAL-52, RF-TAL-55: son tres, cada uno con su hora y uno a la vez", () => {
     expect(
       trabajos(deLaPrueba(correoFalso())).map(
         ({ nombre, cada, claveFija, unoPorClave, soloSi }) => ({
@@ -323,6 +323,13 @@ describe("RF-TAL-52: los trabajos que mandan los correos y cuidan la lista", () 
         nombre: "cuidar_el_equipo",
         cada: "45 * * * *",
         claveFija: "cuidar_el_equipo",
+        unoPorClave: true,
+        soloSi: undefined,
+      },
+      {
+        nombre: "limpiar_codigos",
+        cada: "15 * * * *",
+        claveFija: "limpiar_codigos",
         unoPorClave: true,
         soloSi: undefined,
       },

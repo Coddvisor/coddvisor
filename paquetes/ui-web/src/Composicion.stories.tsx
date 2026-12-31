@@ -148,6 +148,17 @@ export const UnaFichaPorPartes: StoryObj<typeof Tarjeta> = {
 };
 
 /** Una cosa corta con su ícono al lado, y lo que se lee primero de una tarjeta, escrito y por escribir. */
+/** Un bloque con su título en la letra de máquina y sin caja: lo que va debajo trae la suya. */
+export const UnaMuestraConSuRotulo: StoryObj<typeof Tarjeta> = {
+  render: () => (
+    <Apartado enRotulo conLinea={false} titulo="Uno de sus avisos, en la lista">
+      <Tarjeta titulo="Ayudante de cocina">
+        <Parrafo>S/ 1,300.00 al mes</Parrafo>
+      </Tarjeta>
+    </Apartado>
+  ),
+};
+
 export const ParrafosConIcono: Historia = {
   render: () => (
     <Pila>

@@ -2,7 +2,7 @@
 // Ninguna ficha se abre sola ni al pasar el puntero, porque abrir una gasta una lectura del día
 // (RF-TAL-10), y el orden es de la más reciente a la más antigua, sin otra forma de ordenar (RF-TAL-21).
 import type { PostulacionesDelAviso } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import { expect, type Page, test } from "@playwright/test";
 import {
   api,
