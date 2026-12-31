@@ -7,7 +7,7 @@ import { sembrarPeru } from "@coddvisor/pais-pe";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { baseDelPadronEnPostgres, cargarPadron } from "../../src/cargar-padron.ts";
-import { baseDeTrabajos } from "../../src/trabajos.ts";
+import { baseDeTrabajos, programadosDeTalento } from "../../src/trabajos.ts";
 import {
   contarLosCodigos,
   loMaloDeLosCodigos,
@@ -76,6 +76,13 @@ async function pendiente(horas: number): Promise<void> {
   ]);
 }
 
+/** Un trabajo que se abandonó hace tantos días. */
+async function abandonado(nombre: string, dias = 0): Promise<void> {
+  await b.dueno`select pgmq.send('trabajos', jsonb_build_object('nombre', ${nombre}::text))`;
+  await b.dueno`select pgmq.archive('trabajos', msg_id) from pgmq.q_trabajos where message ->> 'nombre' = ${nombre}`;
+  await b.dueno`update pgmq.a_trabajos set archived_at = now() - make_interval(days => ${dias}) where message ->> 'nombre' = ${nombre}`;
+}
+
 describe("la vigía de cada día", () => {
   it("RF-TAL-04: sin un padrón vigente, lo dice", async () => {
     expect(await revisar()).toEqual([
@@ -97,22 +104,31 @@ describe("la vigía de cada día", () => {
     ]);
   });
 
-  it("RF-TAL-20: un vaciado abandonado en los últimos dos días, lo dice", async () => {
-    await pendiente(0);
-    await b.dueno.unsafe("select pgmq.archive('trabajos', msg_id) from pgmq.q_trabajos");
+  // La lista sale del reloj: un trabajo nuevo queda vigilado sin que nadie se acuerde de sumarlo.
+  it.each(programadosDeTalento().map((p) => p.nombre))(
+    "RF-TAL-20, RF-TAL-52, RF-TAL-55, RNF-PRI-06: si se abandona «%s», lo dice por su nombre",
+    async (nombre) => {
+      await abandonado(nombre);
+      expect(await revisar()).toEqual([
+        `Trabajos del reloj abandonados en los últimos 2 días: ${nombre} (1).`,
+      ]);
+    },
+  );
+
+  it("RF-TAL-20, RF-TAL-52: varios van en un solo aviso, cada uno con cuántas veces", async () => {
+    await abandonado("anonimizar_vencidos");
+    await abandonado("enviar_correos");
+    await b.dueno`insert into pgmq.a_trabajos (msg_id, read_ct, enqueued_at, vt, message)
+      select -msg_id, read_ct, enqueued_at, vt, message from pgmq.a_trabajos where message ->> 'nombre' = 'enviar_correos'`;
     expect(await revisar()).toEqual([
-      "Vaciados de lo vencido abandonados en los últimos 2 días: 1.",
+      "Trabajos del reloj abandonados en los últimos 2 días: anonimizar_vencidos (1), enviar_correos (2).",
     ]);
   });
 
-  it("RF-TAL-55, RNF-PRI-06: también si se abandonó el de los códigos para entrar", async () => {
-    await b.dueno.unsafe(
-      "select pgmq.send('trabajos', jsonb_build_object('nombre', 'limpiar_codigos'))",
-    );
-    await b.dueno.unsafe("select pgmq.archive('trabajos', msg_id) from pgmq.q_trabajos");
-    expect(await revisar()).toEqual([
-      "Vaciados de lo vencido abandonados en los últimos 2 días: 1.",
-    ]);
+  it("RF-TAL-20: no avisa por uno de hace más de dos días, ni por uno que no es del reloj", async () => {
+    await abandonado("cuidar_el_equipo", 3);
+    await abandonado("revisar_ruc");
+    expect(await revisar()).toEqual([]);
   });
 
   it("la base que pasa del tope, lo dice", async () => {
