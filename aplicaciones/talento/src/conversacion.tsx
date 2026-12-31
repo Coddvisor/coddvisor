@@ -11,7 +11,7 @@ import type {
   MensajeEscrito,
 } from "@coddvisor/empleo/contratos";
 import { LARGO_DEL_MENSAJE } from "@coddvisor/empleo/contratos/valores";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/cuenta";
 import { Anuncio, AvisoDeError, Boton, Conversacion, Parrafo } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { operar, pedir } from "./cliente.ts";

@@ -2,7 +2,7 @@
 // negocio», el que conoce la gente. La razón social ya no la escribe nadie: la
 // trae la SUNAT. La clave del catálogo conserva su nombre de antes
 // (talento.abrir.razon_social) para no tocar las pruebas de otras rondas.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 

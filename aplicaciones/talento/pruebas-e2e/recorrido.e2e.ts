@@ -9,7 +9,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";

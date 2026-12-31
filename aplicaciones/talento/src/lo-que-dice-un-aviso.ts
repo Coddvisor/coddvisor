@@ -3,7 +3,8 @@
 // que bajan al abrirlas (RF-TAL-27).
 import type { Aviso } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
-import { type ClavesDeFecha, texto } from "@coddvisor/textos";
+import type { ClavesDeFecha } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import { fraseEnPalabras } from "./formato.ts";
 
 /** El nombre de cada situación del aviso, en el catálogo. */

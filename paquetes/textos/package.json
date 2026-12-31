@@ -6,6 +6,7 @@
   "exports": {
     ".": "./publico.ts",
     "./correo": "./correo.ts",
+    "./cuenta": "./cuenta.ts",
     "./cv": "./cv.ts",
     "./movil": "./movil.ts",
     "./negocio": "./negocio.ts",

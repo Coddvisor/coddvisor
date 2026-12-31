@@ -5,21 +5,21 @@ Fecha: 2026-12-30
 
 ## Solicitud 1: la base y la ruta
 
-- [ ] T1 `configuracion.planes_del_negocio`, con sus permisos, y su lugar en
+- [x] T1 `configuracion.planes_del_negocio`, con sus permisos, y su lugar en
   `configuracion.md` y en la regla 6 de BD-15. Cumple: RF-TAL-62, RF-PLA-02.
   Hecho cuando: pasan las pruebas de base «sin plan propio, el de fábrica», «dos
   tramos seguidos dicen el último fin», «uno inactivo sale solo si es el suyo» y
-  «otro negocio no lo ve».
-- [ ] T2 La columna `se_elige` y los catálogos con `asuntosAparte`; la cola del
+  «otro negocio no lo ve». (hecha por FA, 2026-12-30)
+- [x] T2 La columna `se_elige` y los catálogos con `asuntosAparte`; la cola del
   equipo busca el nombre en las dos listas. Cumple: RF-TAL-47.
-  Hecho cuando: pasa la prueba de servidor «un asunto aparte no sale en Escríbanos».
-- [ ] T3 `GET /api/talento/negocio/planes`. Necesita: T1. Cumple: RF-TAL-62,
+  Hecho cuando: pasa la prueba de servidor «un asunto aparte no sale en Escríbanos». (hecha por FA, 2026-12-30)
+- [x] T3 `GET /api/talento/negocio/planes`. Necesita: T1. Cumple: RF-TAL-62,
   RF-TAL-18, RF-PLA-02.
   Hecho cuando: pasan las pruebas de servidor «un derecho cambiado sale nuevo», «nunca
-  llega un precio», «quien solo revisa no lo recibe» y «sin negocio, 404».
-- [ ] T4 La revisión adversaria de la solicitud 1 y «Lo que se decidió en R55» en
+  llega un precio», «quien solo revisa no lo recibe» y «sin negocio, 404». (hecha por FA, 2026-12-30)
+- [x] T4 La revisión adversaria de la solicitud 1 y «Lo que se decidió en R55» en
   `empleo.md`. Necesita: T2, T3. Cumple: RF-TAL-62.
-  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: la página, el pedido y el menú
 

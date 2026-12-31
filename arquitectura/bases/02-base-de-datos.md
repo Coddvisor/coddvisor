@@ -1425,7 +1425,8 @@ regla, en la misma solicitud.
   `configuracion.situacion_de_la_empresa`) y lo que se ofrece al registrarse
   (`configuracion.pais_ofrecido`, `configuracion.plan_en_el_registro` y
   `configuracion.situacion_en_el_registro`), con sus funciones
-  `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
+  `configuracion.plan_vigente()`, `configuracion.planes_del_negocio()` y
+  `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
   18 tablas de control de Talento, `control.acceso_retirado`,

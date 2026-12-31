@@ -2,7 +2,8 @@
 // del país: aquí solo se dice cada una en palabras y se marca la de hoy o la de esta hora. Sin React, para
 // probarlo solo.
 import type { CifrasDeTalento, Periodo } from "@coddvisor/empleo/contratos";
-import { hora as horaEn, texto } from "@coddvisor/textos";
+import { hora as horaEn } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import { fecha, numero } from "./formato.ts";
 import { zonaDelDia } from "./pais.ts";
 import { claveSegunCantidad } from "./plural.ts";

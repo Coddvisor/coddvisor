@@ -2,7 +2,7 @@
 // y empieza donde empieza el texto de su tarjeta; los dos accesos de quien busca trabajo van en una fila.
 // En el teléfono van a todo el ancho, uno debajo de otro.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Locator, test } from "@playwright/test";
 import { api, entrarComo, PERFIL, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";

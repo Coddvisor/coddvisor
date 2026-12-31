@@ -69,6 +69,23 @@ describe("RF-TAL-47: enviar un mensaje a Coddvisor", () => {
     assert.deepStrictEqual(c.escribanos?.largos, [{ pais: null, minimo: 5, maximo: 1000 }]);
   });
 
+  it("RF-TAL-47, RF-TAL-62: un asunto aparte no sale en la lista de Escríbanos, se puede enviar y el equipo lo recibe", async () => {
+    await s.pg.query(
+      "insert into empleo.asunto_de_mensaje (codigo, clave_de_texto, orden, es_elegible) values ('de_otra_pantalla', 'x.y', 9, false)",
+    );
+    const c = (await (await s.pedir("/api/talento/publico/catalogos")).json()) as Catalogos;
+    assert.notInclude(c.escribanos?.asuntos.map((a) => a.codigo) ?? [], "de_otra_pantalla");
+    assert.deepStrictEqual(c.escribanos?.asuntosAparte, [
+      { codigo: "de_otra_pantalla", clave: "x.y" },
+    ]);
+    const quien = await s.persona();
+    const r = await enviar(quien, { asunto: "de_otra_pantalla" });
+    assert.strictEqual(r.status, 201, await r.clone().text());
+    const [id] = await guardados(quien);
+    const abierto = (await (await s.pedir(`${EQUIPO}/${id}`, revisa)).json()) as MensajeACoddvisor;
+    assert.strictEqual(abierto.asunto, "de_otra_pantalla");
+  });
+
   it("RF-TAL-47: un país con su propio largo lo dice, y lo que no cambia sigue el de todo país", async () => {
     await s.pg.query(
       "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), 'XZ', 'talento.letras_maximas_del_mensaje', '2026-12-02', 300, 'prueba')",

@@ -10,7 +10,8 @@ create table empleo.asunto_de_mensaje (
   clave_de_texto text not null,  -- La clave de su texto en el catálogo de textos: lo leen quien escribe y el equipo.
   orden smallint not null,  -- En qué orden se muestran.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  es_elegible boolean not null default true  -- Si sale en la lista de «Escríbanos». El que no, lo ofrece otra pantalla; la cola del equipo lo nombra igual (RF-TAL-47). Los activos viajan en los catálogos públicos, se elijan o no.
 );
 -- regla asunto_de_mensaje_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
 -- regla asunto_de_mensaje_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))

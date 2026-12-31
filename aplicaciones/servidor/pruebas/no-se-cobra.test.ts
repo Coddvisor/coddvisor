@@ -3,7 +3,7 @@
 // le piden un pago ni un plan, y con el cupo lleno se le dice cuándo se libera,
 // nunca que pague para postular antes. Lo que se cobra es al negocio.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { texto, todas } from "@coddvisor/textos";
+import { texto, todas } from "@coddvisor/textos/pruebas";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { aceptar, escribir, miEntrevista, propuesta } from "./entrevistas-apoyo.ts";
 import {

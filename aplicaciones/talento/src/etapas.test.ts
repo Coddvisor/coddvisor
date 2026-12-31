@@ -2,7 +2,7 @@
 // ya sabe la ficha abierta. La etapa la dice siempre el servidor.
 import type { EtapaDePostulacion, PostulacionEnLista } from "@coddvisor/empleo/contratos";
 import { ETAPAS_DE_POSTULACION } from "@coddvisor/empleo/contratos/valores";
-import { existe } from "@coddvisor/textos";
+import { existe } from "@coddvisor/textos/pruebas";
 import { describe, expect, it } from "vitest";
 import {
   cambioDeEtapa,

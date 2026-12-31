@@ -357,6 +357,58 @@ end
 $function$
 ;
 
+-- Los planes que tienen alguno de los derechos pedidos, con cuánto trae cada uno, y cuál es el del negocio abierto (RF-TAL-62, RF-PLA-02). Salen los activos y, siempre, el suyo, aunque ya no se ofrezca o no tenga ninguno. La fecha de fin va solo en el suyo, sin incluirla: la del último tramo seguido del mismo plan; vacía si no vence o si es el de fábrica, al que se vuelve solo. Otro módulo lo pide aquí, sin leer las tablas. No revisa el permiso de quien pregunta: eso lo hace la ruta. Sin un negocio abierto, CV090; sin un plan de fábrica activo, CV041.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION configuracion.planes_del_negocio(p_claves text[])
+ RETURNS TABLE(codigo text, clave_de_texto text, es_el_suyo boolean, vigente_hasta timestamp with time zone, derechos jsonb)
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_suyo text;
+  v_de_fabrica text;
+  v_desde timestamptz;
+  v_hasta timestamptz;
+begin
+  if v_tenant is null then
+    raise exception 'Los planes se leen con un negocio abierto por el portero' using errcode = 'CV090';
+  end if;
+  select p.plan_codigo, p.vigente_desde into v_suyo, v_desde from configuracion.plan_del_negocio p
+    where p.tenant_id = v_tenant and p.estado = 'activo'
+      and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
+    order by p.vigente_desde desc limit 1;
+  select p.codigo into v_de_fabrica from configuracion.plan p where p.es_de_fabrica and p.estado = 'activo';
+  v_suyo := coalesce(v_suyo, v_de_fabrica);
+  if v_suyo is null then
+    raise exception 'No hay un plan de fábrica activo' using errcode = 'CV041';
+  end if;
+  -- Al de fábrica se vuelve solo: no vence, aunque su tramo tenga fin.
+  if v_suyo is distinct from v_de_fabrica then
+    -- Hasta el primer fin que no sigue con el mismo plan: pagar otro mes antes
+    -- de que venza deja dos tramos seguidos. Si el que sigue no tiene fin,
+    -- ninguno queda, y tampoco hay fecha.
+    select pg_catalog.min(p.vigente_hasta) into v_hasta from configuracion.plan_del_negocio p
+      where p.tenant_id = v_tenant and p.estado = 'activo' and p.plan_codigo = v_suyo
+        and p.vigente_desde >= v_desde
+        and not exists (select 1 from configuracion.plan_del_negocio s
+                        where s.tenant_id = v_tenant and s.estado = 'activo' and s.plan_codigo = v_suyo
+                          and s.vigente_desde = p.vigente_hasta);
+  end if;
+  return query
+    select p.codigo, p.clave_de_texto, p.codigo = v_suyo,
+           case when p.codigo = v_suyo then nullif(v_hasta, 'infinity') end,
+           coalesce(pg_catalog.jsonb_object_agg(d.clave, d.valor) filter (where d.clave is not null), '{}')
+      from configuracion.plan p
+      left join configuracion.derecho d on d.plan_codigo = p.codigo and d.estado = 'activo' and d.clave = any (p_claves)
+     where p.codigo = v_suyo or (p.estado = 'activo' and d.clave is not null)
+     group by p.codigo, p.clave_de_texto
+     order by p.codigo;
+end
+$function$
+;
+
 -- Le da al negocio abierto los módulos que trae hoy su plan, encendidos o apagados como nacen, y dice si los dio. La llama el servidor al abrir un negocio, en la misma transacción. Se puede repetir: si el negocio ya tiene algún módulo anotado, no hace nada. No pide permiso: solo escribe lo que dice el plan.
 -- dueño: coddvisor_puertas_configuracion; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION configuracion.sembrar_modulos()

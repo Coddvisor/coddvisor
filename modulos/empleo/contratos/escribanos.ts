@@ -10,7 +10,7 @@ export const EscribirACoddvisor = z
     opId: z.uuid(),
     /** El país de Talento desde donde escribe: dice qué política y qué día le tocan. */
     pais: z.string().regex(/^[A-Z]{2}$/),
-    /** El código del asunto, de Catalogos.escribanos.asuntos. */
+    /** El código del asunto, de Catalogos.escribanos: de asuntos o de asuntosAparte. */
     asunto: z.string().regex(/^[a-z][a-z_]*$/),
     /** Sin largo aquí: lo dice la política del país, y la respuesta dice cuánto falta o sobra. */
     texto: z.string(),
@@ -24,6 +24,11 @@ export type MensajeRecibido = z.infer<typeof MensajeRecibido>;
 /** Lo que la pantalla necesita para dejar escribir: los asuntos y el largo de cada país. */
 export const Escribanos = z.object({
   asuntos: z.array(z.object({ codigo: z.string(), clave: z.string() })),
+  /**
+   * Los que ofrece otra pantalla, como pedir otro plan (RF-TAL-62): no van en la lista de «Escríbanos». Puede
+   * faltar: un servidor de antes no lo manda.
+   */
+  asuntosAparte: z.array(z.object({ codigo: z.string(), clave: z.string() })).optional(),
   /** El largo que rige hoy, en letras. Sin país, el de todo país que no tenga el suyo. */
   largos: z.array(
     z.object({
