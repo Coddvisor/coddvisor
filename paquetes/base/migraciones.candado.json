@@ -219,6 +219,7 @@
   "20270213125000_el_plazo_y_el_interruptor.sql": "2915736a362d70ce5501219afbe0ce0ce85e9bbd196b4f999155fd6fa7ae33ae",
   "20270213125500_postular_y_registrar_miran_el_lado.sql": "899e0439bbbd4d41a64e7725632a9db2f9e64e5fc0a47b495a38cad4ec119ee5",
   "20270213125900_el_perfil_de_la_duena_se_borra.sql": "922afe83bf8474651cec495bf3892f9c58aef1e355ee524da5afab81fd806a1c",
+  "20270213180000_publicaciones_del_mes.sql": "7fce16a1b9330160f4f1ed81c34ed1ccb7e0595ab94d8da39d11ee94036969d0",
   "20270220090000_pasos_de_entrevista_de_la_persona.sql": "16fc16f8a26383510a49a5335000c0ce82499f7b8a98f1a9d0798e8d3613747f",
   "20270220091000_avisos_aprobados_por_fecha.sql": "1c0edeb5e2792fae618cbe1b1f203775e2d22370b9bfef51857f953a8e63eeb7",
   "20270220092000_noticias_del_negocio.sql": "ba7d497488b30f03757c3f7967cfcf043fa8a0fdf4e34bd19545f69de08e952f"

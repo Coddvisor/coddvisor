@@ -295,6 +295,7 @@ describe("RNF-SEG-01: cada ruta de Talento dice de quién es", () => {
     { camino: /^\/api\/talento\/avisos(\/|$)/ },
     { camino: /^\/api\/talento\/negocio\// },
     { camino: /^\/api\/talento\/para-publicar$/ },
+    { camino: /^\/api\/talento\/publicaciones-del-mes$/ },
   ];
   it("RNF-SEG-01: cada una está en un solo grupo, y ninguna regla quedó sin ruta", async () => {
     const s = await servidorEnPGlite();
