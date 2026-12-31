@@ -97,6 +97,7 @@ export {
   IconoOpciones,
   IconoPin,
   IconoQuitar,
+  IconoRayo,
   IconoReloj,
   IconoSalir,
   IconoTienda,

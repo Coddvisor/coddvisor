@@ -29,7 +29,7 @@ export function Pastilla({
   children,
 }: {
   readonly children: ReactNode;
-  /** Otro ícono que el de su tono, si dice mejor lo que pasa: el reloj de un plazo por vencer. */
+  /** Otro ícono que el de su tono, si dice mejor lo que pasa: un reloj en un plazo, un rayo en «Responde rápido». */
   readonly icono?: ReactNode;
 } & PropsDePastilla) {
   const Icono = ICONO[tono];

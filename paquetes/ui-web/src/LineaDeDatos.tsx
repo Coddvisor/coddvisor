@@ -8,6 +8,8 @@ export interface PropsDeLaLineaDeDatos {
     readonly clave: string;
     readonly icono?: ReactNode;
     readonly dato: ReactNode;
+    /** Lo que más importa de la línea. */
+    readonly destacado?: boolean;
   }[];
 }
 
@@ -16,7 +18,7 @@ export function LineaDeDatos({ datos }: PropsDeLaLineaDeDatos) {
   return (
     <ul className={s.raiz()}>
       {datos.map((d) => (
-        <li key={d.clave} className={s.dato()}>
+        <li key={d.clave} className={s.dato({ destacado: d.destacado ?? false })}>
           {d.icono}
           <span>{d.dato}</span>
         </li>

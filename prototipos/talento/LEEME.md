@@ -103,6 +103,14 @@ El prototipo los sigue así:
   aviso.
 - **El CV.** Se puede subir, como se decidió.
 
+## Lo decidido el 30-dic-2026: cómo responde un negocio
+
+La ronda R58 (RF-TAL-65) lo llevó a producción, y el prototipo dice lo mismo:
+
+- Sin postulaciones suficientes no se muestra nada; antes decía «Sin cifras todavía».
+- Con RUC de una persona sale solo «Responde rápido», sin números.
+- Cerrar el aviso sin contestar cuenta como sin respuesta.
+
 ## Lo decidido el 3-dic-2026: postular con criterio y los sellos
 
 La propuesta

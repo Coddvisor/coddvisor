@@ -1499,8 +1499,7 @@ sus solicitudes 2 y 3.)
 ## Lo que se decidió en R58 (cómo responde el negocio, 30-dic-2026)
 
 La cumple RF-TAL-65. El plan: `../talento/rondas/r58-responde-y-valoraciones/`.
-Esta es su primera solicitud, la base y el servidor: todavía ninguna pantalla la
-muestra.
+Son tres solicitudes: la base y el servidor; el aviso y Mi negocio; e Inicio.
 
 - **La definición vive en una sola función,** `empleo.medir_respuesta`. Una
   postulación cuenta cuando se cumplen sus días, respondida o no. Vale la primera

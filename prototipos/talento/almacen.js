@@ -2189,22 +2189,27 @@
   function postulacionesDeAviso(avisoId) { return estado.postulaciones.filter(function (p) { return p.avisoId === avisoId; }); }
 
   // Cómo responde una empresa: lo de antes del prototipo más lo de aquí.
-  // Responder es mover la postulación (me interesa, entrevista, contratar o no esta vez)
-  // o cerrar el aviso, que le manda a cada postulante su mensaje. Lo que se cerró
-  // solo por el plazo cuenta como sin respuesta.
+  // Responder es mover la postulación (me interesa, entrevista, contratar o no esta vez).
+  // Cerrar el aviso sin contestar, o dejar que se cierre solo por el plazo, cuenta
+  // como sin respuesta (RF-TAL-65, 30-dic-2026).
   function cifraDeRespuesta(empresaId) {
     var e = empresa_(empresaId);
     var total = e.historico.total, respondidas = e.historico.respondidas, dias = e.historico.dias * e.historico.respondidas;
     estado.postulaciones.forEach(function (p) {
       var a = aviso(p.avisoId);
       if (a.empresaId !== empresaId || p.etapa === 'retirada') return;
-      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
+      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
       if (!respondida && p.etapa === 'nueva') return; // todavía dentro del plazo: no cuenta
       total += 1;
       if (respondida) { respondidas += 1; dias += Math.max(0, (p.historial[1] ? p.historial[1].fecha : p.movida) - p.fecha); }
     });
     if (total < D.parametros.minimoPostulacionesParaCifra) return null;
-    return { porcentaje: Math.round((respondidas / total) * 100), dias: respondidas ? Math.max(1, Math.round(dias / respondidas)) : null, total: total };
+    return { porcentaje: Math.floor((respondidas / total) * 100), dias: respondidas ? Math.max(1, Math.round(dias / respondidas)) : null, total: total };
+  }
+  // Lo que se le muestra a los demás: con RUC de una persona, los números no salen (RF-TAL-65).
+  function numerosPublicos(empresaId) {
+    var v = empresa_(empresaId).verificacion;
+    return v && v.ruc && esRucDePersona(v.ruc) ? null : cifraDeRespuesta(empresaId);
   }
   function resumenDeOpiniones(empresaId) {
     var lista = estado.opiniones.filter(function (o) { return o.empresaId === empresaId; });
@@ -2466,12 +2471,13 @@
   // «Respondió a X de las Y personas que postularon en {mes}»: el mes calendario anterior. Lo de antes
   // del prototipo (historicoMesPasado) más lo de aquí. Con pocas postulaciones no se dice.
   function respondioElMesPasado(empresaId) {
+    if (!numerosPublicos(empresaId)) return null;
     var e = empresa_(empresaId), mes = mesDe(estado.hoy) - 1, hm = e.historicoMesPasado || { total: 0, respondidas: 0 };
     var x = hm.respondidas, y = hm.total;
     estado.postulaciones.forEach(function (p) {
       if (mesDe(p.fecha) !== mes || p.etapa === 'retirada' || p.etapa === 'nueva' || aviso(p.avisoId).empresaId !== empresaId) return;
       y += 1;
-      if (['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1) x += 1;
+      if (['interesa', 'entrevista', 'contratado', 'descartado', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1) x += 1;
     });
     if (y < D.parametros.minimoPostulacionesParaCifra) return null;
     var nombreMes = new Date(Date.UTC(Math.floor(mes / 12), mes % 12, 1)).toLocaleDateString(D.pais.idioma, { month: 'long', timeZone: 'UTC' }).toLowerCase();
@@ -2630,7 +2636,7 @@
     moverEtapa: moverEtapa, agregarMensaje: agregarMensaje,
     aviso: aviso, empresa: empresa_, postulante: postulante, postulacion: postulacion, cuenta: cuenta,
     postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,
-    postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
+    postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta, numerosPublicos: numerosPublicos,
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
     invitar: invitar, invitacionDe: invitacionDe, invitacionesDeEmpresa: invitacionesDeEmpresa, consumirInvitacion: consumirInvitacion, responderInvitacion: responderInvitacion,
