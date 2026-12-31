@@ -218,6 +218,11 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV194":
       // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
       return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });
+    case "CV480":
+      // Trabaja en un negocio: con esta cuenta no se busca trabajo (RF-TAL-60).
+      return { status: 409, clave: "talento.errores.cuenta_de_un_negocio" };
+    case "CV484":
+      return { status: 409, clave: "talento.errores.sin_perfil_por_borrar" };
     case "CV390":
       // Se pasa de un tope del perfil (RF-TAL-53): el detalle dice cuál y su máximo.
       return con({ status: 422, clave: "talento.errores.tope_del_perfil" });

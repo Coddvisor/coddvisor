@@ -141,6 +141,9 @@ const DE_OTRO_LADO: Record<string, string> = {
   guardar_perfil: "la persona, sobre lo suyo",
   mi_entrevista: "la persona, sobre lo suyo",
   mi_postulacion: "la persona, sobre lo suyo",
+  mi_lado: "la persona, sobre lo suyo: solo cuenta",
+  al_aceptar:
+    "la persona, sobre lo suyo: solo cuenta, y solo con una invitación vigente a su correo",
   mis_mensajes: "la persona, sobre lo suyo",
   mis_noticias: "la persona, sobre lo suyo; con un negocio abierto, CV058",
   mis_pendientes: "la persona, sobre lo suyo; con un negocio abierto, CV058",
