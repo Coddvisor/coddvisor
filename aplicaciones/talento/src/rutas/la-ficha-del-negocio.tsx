@@ -131,6 +131,37 @@ interface Datos {
   readonly sePuedeCorregir: boolean;
 }
 
+/**
+ * Cómo se mide lo que responde el negocio, y por qué todavía no sale (RF-TAL-65, EX-14). Va fuera de la vista previa: el
+ * público no lo lee. Un servidor de antes no lo manda, y entonces no se dice nada.
+ */
+function ComoSeMide({ ficha: f }: { readonly ficha: FichaDelNegocio }) {
+  if (!f.medicion) return null;
+  const { minimoDePersonas, diasParaResponder } = f.medicion;
+  const frases = [
+    texto(
+      claveSegunCantidad(diasParaResponder, {
+        una: "talento.negocio.medicion.un_dia",
+        varias: "talento.negocio.medicion.dias",
+      }),
+      { dias: String(diasParaResponder) },
+    ),
+    f.ruc.esDePersona ? texto("talento.negocio.medicion.de_persona") : null,
+    // Dice desde cuándo se mide, no que falten personas: con RUC de persona, o con un RUC sin consultar, puede no salir
+    // por otra cosa.
+    f.comoResponde
+      ? null
+      : texto(
+          claveSegunCantidad(minimoDePersonas, {
+            una: "talento.negocio.medicion.desde_una",
+            varias: "talento.negocio.medicion.desde_varias",
+          }),
+          { n: String(minimoDePersonas) },
+        ),
+  ];
+  return <Parrafo tono="suave">{frases.filter(Boolean).join(" ")}</Parrafo>;
+}
+
 export function LaFicha({ cuenta, negocio, ficha: leida, cat, aviso, sePuedeCorregir }: Datos) {
   const [ficha, setFicha] = useState(leida);
   const [escrito, setEscrito] = useState(() =>
@@ -148,6 +179,7 @@ export function LaFicha({ cuenta, negocio, ficha: leida, cat, aviso, sePuedeCorr
     desdeAnio: anioDe(escrito.desdeAnio),
     tamano: escrito.tamano || null,
     frase: escrito.frase.trim() || null,
+    comoResponde: ficha.comoResponde ?? null,
   };
   const sinLlenar = !visto.giro && visto.desdeAnio === null && !visto.tamano && !visto.frase;
   const loDemas = (
@@ -169,6 +201,7 @@ export function LaFicha({ cuenta, negocio, ficha: leida, cat, aviso, sePuedeCorr
           >
             <QuienEsElNegocio negocio={visto} cat={cat} />
           </Tarjeta>
+          <ComoSeMide ficha={ficha} />
           {ficha.puedeCambiar && sinLlenar ? (
             <Parrafo tono="suave">{texto("talento.negocio.vista_por_llenar")}</Parrafo>
           ) : null}
@@ -727,6 +760,7 @@ const QUE_SE_VE = (esDePersona: boolean) =>
     ? ([
         ["talento.negocio.ve.ficha_persona", true, true],
         ["talento.negocio.ve.ruc_persona", true, true],
+        ["talento.negocio.ve.responde_persona", true, true],
         ["talento.negocio.ve.distrito", true, true],
         ["talento.negocio.ve.direccion", false, true],
         ["talento.negocio.ve.numero_persona", false, false],
@@ -734,6 +768,7 @@ const QUE_SE_VE = (esDePersona: boolean) =>
     : ([
         ["talento.negocio.ve.ficha", true, true],
         ["talento.negocio.ve.ruc", true, true],
+        ["talento.negocio.ve.responde", true, true],
         ["talento.negocio.ve.distrito", true, true],
         ["talento.negocio.ve.direccion", false, true],
         ["talento.negocio.ve.numero", false, false],

@@ -2240,8 +2240,16 @@ export const lineaDeDatos = tv({
   slots: {
     raiz: "flex flex-wrap items-center gap-x-4 gap-y-2 m-0 p-0 list-none",
     dato: [
-      "inline-flex items-center gap-2 min-w-0 text-small text-muted-foreground wrap-anywhere",
+      "inline-flex items-center gap-2 min-w-0 text-small wrap-anywhere",
       "[&>svg]:size-icon-sm [&>svg]:shrink-0",
     ],
   },
+  variants: {
+    // El dato que se destaca: en azul, con su ícono en ámbar tostado, como en la maqueta de Talento.
+    destacado: {
+      true: { dato: "font-medium text-secondary-foreground [&>svg]:text-primary-edge" },
+      false: { dato: "text-muted-foreground" },
+    },
+  },
+  defaultVariants: { destacado: false },
 });

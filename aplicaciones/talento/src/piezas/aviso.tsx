@@ -178,8 +178,8 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
               ]}
             />
           </Tarjeta>
-          {/* Lo que el negocio cuenta de sí mismo (RF-TAL-54). Sin nada llenado, la página es la de siempre. */}
-          {a.negocio ? (
+          {/* Lo que el negocio cuenta de sí mismo (RF-TAL-54) y cómo responde (RF-TAL-65). Sin nada, la página es la de siempre. */}
+          {a.negocio || a.comoResponde ? (
             <Tarjeta titulo={texto("talento.negocio.quien_es")}>
               <QuienEsElNegocio
                 cat={cat}
@@ -188,7 +188,8 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
                   razonSocial: a.razonSocial ?? null,
                   rucActivoYHabido: a.rucActivoYHabido,
                   distrito: a.distrito,
-                  ...a.negocio,
+                  comoResponde: a.comoResponde ?? null,
+                  ...(a.negocio ?? SIN_LLENAR),
                 }}
               />
             </Tarjeta>
@@ -205,6 +206,9 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
     </Postular>
   );
 }
+
+/** Un negocio que no contó nada de sí mismo. */
+const SIN_LLENAR = { giro: null, desdeAnio: null, tamano: null, frase: null } as const;
 
 /** Lo que se ofrece después de un error al postular, según cuál fue. */
 const SALIDA: Readonly<Record<string, "perfil" | "postulaciones">> = {

@@ -180,7 +180,7 @@
   function etiquetaRapido(c) {
     var R = P.respondeRapido;
     if (!c || c.dias == null || c.porcentaje < R.porcentaje || c.dias > R.dias) return '';
-    return '<span class="etiqueta etiqueta-correcta" title="Responde al ' + c.porcentaje + ' % en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' o menos">' + icono('rayo') + 'Responde rápido</span>';
+    return '<span class="etiqueta etiqueta-correcta">' + icono('rayo') + 'Responde rápido</span>';
   }
   function habilidadTexto(c) { var x = D.habilidades.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : c; }
   function tiempoTexto(c) { var x = D.tiemposDeTrabajo.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : ''; }
@@ -650,7 +650,7 @@
 
   // ---------- Piezas compartidas ----------
   function bloqueReputacion(empresaId) {
-    var c = A.cifraDeRespuesta(empresaId);
+    var c = A.numerosPublicos(empresaId);
     var html = '<h3>Cómo responde</h3>';
     html += c
       ? '<p><strong class="cifra">' + c.porcentaje + '%</strong> de las postulaciones recibieron respuesta' + (c.dias ? ', en <strong class="cifra">' + c.dias + '</strong> ' + (c.dias === 1 ? 'día' : 'días') + ' en promedio' : '') + '.</p>'
@@ -1099,7 +1099,7 @@
   // ejemplo es decorativo y no se lee en voz alta.
   function tarjetaFlotante(p, real) {
     var T = D.portada.postulante.conCuenta;
-    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), c = A.cifraDeRespuesta(e.id), pg = partesDePago(a, p.opcionId || A.opcionesDe(a)[0].id), x = pasosDePostulacion(p);
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), c = A.numerosPublicos(e.id), pg = partesDePago(a, p.opcionId || A.opcionesDe(a)[0].id), x = pasosDePostulacion(p);
     var pasos = x.pasos.map(function (s, i) {
       var cl = s.hecha ? 'h' : i === x.ahora ? 'a' : '';
       return '<li' + (cl ? ' class="' + cl + '"' : '') + '><i>' + (s.hecha ? ic('check') : '') + '</i><span>' + h(s.t) + '</span></li>';
@@ -1107,7 +1107,7 @@
     var msg = real ? A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).pop() : { texto: VT.mensajeDelEjemplo };
     var cita = p.entrevista && p.entrevista.situacion === 'aceptada' && p.entrevista.hora ? p.entrevista : null;
     var pie = cita ? ic('calendario', 'ic-16') + '<span>' + h(VT.suEntrevista) + ' <b>' + h(diaCorto(cita.dia) + ', ' + horaTexto(cita.hora)) + '</b></span>'
-      : c ? ic('rayo', 'ic-16') + '<span>' + rellenar(h(VT.respondeAl), { porcentaje: '<b class="cifra">' + c.porcentaje + ' %</b>', dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) + '</span>' : '';
+      : c && c.dias ? ic('rayo', 'ic-16') + '<span>' + rellenar(h(VT.respondeAl), { porcentaje: '<b class="cifra">' + c.porcentaje + ' %</b>', dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) + '</span>' : '';
     // El ejemplo sale de un aviso de la lista, y la lista no dice de qué negocio es (RF-TAL-07).
     var quien = real ? e.nombre : VT.negocioDelEjemplo;
     var cuerpo = '<div class="flota__cab"><i></i><i></i><i></i><span>' + h(real ? T.panel : VT.ejemplo) + '</span></div>' +
@@ -1260,7 +1260,7 @@
   // La tarjeta de un aviso, como la maqueta: el pago, el puesto, en cuánto responden, dónde y cuándo, y sus señales.
   // Lo demás (cuánto es a tiempo completo, la diferencia con su sueldo, el paso comprobado, compartir) está al lado y en el aviso.
   function tarjetaAviso(a, s, elegido) {
-    var e = A.empresa(a.empresaId), pg = partesDePago(a), c = A.cifraDeRespuesta(e.id), hoy = E().hoy;
+    var e = A.empresa(a.empresaId), pg = partesDePago(a), c = A.numerosPublicos(e.id), hoy = E().hoy;
     var persona = s.papel !== 'empresa', activo = a.estado === 'activo';
     var ya = s.postulante && !!A.postulacionVigente(s.postulante.id, a.id);
     var jornadas = unicos(A.opcionesDe(a).map(function (x) { return x.jornada; }).filter(Boolean)).join(', ').toLowerCase();
@@ -1344,7 +1344,7 @@
   }
   // Cuándo le responden: lo que hizo el mes pasado (o su cifra) y el plazo, que se cumple solo.
   function bloqueVResponden(e) {
-    var r = A.respondioElMesPasado(e.id), c = A.cifraDeRespuesta(e.id);
+    var r = A.respondioElMesPasado(e.id), c = A.numerosPublicos(e.id);
     var hecho = r ? rellenar(r.x === r.y ? TA.respondioTodas : TA.respondioParte, r)
       : c ? rellenar(c.dias ? TA.respondeAlDias : TA.respondeAl, { porcentaje: c.porcentaje, dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) : TA.sinCifra;
     return '<p>' + h(hecho) + '</p><p class="chico medio">' + h(rellenar(VT.cierraSola, { dias: A.plazoDeRespuesta(e.id) })) + '</p>';
@@ -3109,14 +3109,15 @@
   function nombreDelRubro(d) { return d.rubro === D.rubroOtro && d.rubroTexto ? d.rubroTexto : d.rubro; }
   // La ficha del negocio como la ven los postulantes, con lo que va escribiendo.
   function fichaNegocio(d, e) {
-    var c = e ? A.cifraDeRespuesta(e.id) : null;
+    // Con RUC de persona sale solo la etiqueta, y sin cifra no se dice nada (RF-TAL-65, 30-dic-2026).
+    var c = e ? A.cifraDeRespuesta(e.id) : null, persona = !!(d.verificacion && d.verificacion.ruc && A.esRucDePersona(d.verificacion.ruc));
     var o = e ? A.resumenDeOpiniones(e.id) : { suficientes: false, lineas: [] };
     var local = d.tipoLocal ? A.tipoDeLocal(d.tipoLocal).texto : '';
     var datos = [d.desde ? 'Desde ' + d.desde : '', d.tamano || '', local].filter(Boolean);
     return '<div class="aviso-cabeza">' + avatar(d.nombre || '?', true) + '<div style="flex:1;min-width:0"><h3 style="margin:0;font-size:var(--tamano-subtitulo)">' + h(d.nombre || 'El nombre de su negocio') + '</h3>' +
       '<p class="nota" style="margin:0">' + h(nombreDelRubro(d) || 'Su rubro') + ', ' + icono('pin') + h(d.distrito || 'su distrito') + '</p></div></div>' +
       '<div class="fila" style="margin:var(--espacio-3) 0">' + insignia({ verificacion: d.verificacion }) +
-      etiquetaRapido(c) + (c ? '<span class="respuesta">' + icono('rayo') + 'Responde al ' + c.porcentaje + '% en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + '</span>' : '<span class="etiqueta">Sin cifras todavía</span>') + '</div>' +
+      etiquetaRapido(c) + (c && !persona ? '<span class="respuesta">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%' + (c.dias ? ' en ' + c.dias + (c.dias === 1 ? ' día' : ' días') : '') + '</span>' : '') + '</div>' +
       '<p style="margin:0">' + h(d.descripcion || 'Aquí va la frase que cuenta cómo es su negocio.') + '</p>' +
       (datos.length ? '<div class="fila" style="margin-top:var(--espacio-3)">' + datos.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' : '') +
       (o.suficientes && o.lineas[0] ? '<p class="nota" style="margin:var(--espacio-3) 0 0">' + icono('check') + o.lineas[0].positivas + ' de ' + o.lineas[0].de + ' ' + h(o.lineas[0].texto) + '</p>' : '');
@@ -3736,7 +3737,7 @@
     var semana = citasDe(e).filter(function (p) { var d = diaDeCita(p.entrevista); return d >= hoy && d < hoy + 7; })
       .sort(function (x, y) { return A.horasParaLaCita(x.entrevista) - A.horasParaLaCita(y.entrevista); });
     var prox = semana.filter(function (p) { return A.horasParaLaCita(p.entrevista) > 0; })[0];
-    var respuesta = r ? (sello && sello.ganado ? estadoV('ok', 'rayo', h(VN.mantieneSello)) : '<span class="chico medio">' + h(rellenar(VN.enDias, { dias: r.dias + (r.dias === 1 ? ' día' : ' días') })) + '</span>')
+    var respuesta = r ? (sello && sello.ganado ? estadoV('ok', 'rayo', h(VN.mantieneSello)) : '<span class="chico medio">' + (r.dias ? h(rellenar(VN.enDias, { dias: r.dias + (r.dias === 1 ? ' día' : ' días') })) : '') + '</span>')
       : '<span class="chico medio">' + h(VN.seMide) + '</span>';
     return '<div class="cifras">' +
       '<div class="cifra-c"><span class="rotulo">' + h(VN.abiertos) + '</span><b class="cifra">' + A.avisosActivosDe(e.id).length + '</b><a class="enlace" href="#/empresa/avisos">' + h(VN.verAvisos) + '</a></div>' +
