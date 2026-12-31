@@ -81,6 +81,7 @@ import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./p
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
 import { rutasDeNovedades } from "./rutas-de-novedades.ts";
+import { rutasDePlanes } from "./rutas-de-planes.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 import { rutasDelInicio } from "./rutas-del-inicio.ts";
@@ -805,13 +806,23 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         tx.consultar<{ codigo: string; clave: string }>(
           `select codigo, clave_de_texto as clave from ${tabla} where estado = 'activo' order by orden, codigo`,
         );
+      // De una sola lectura: cada asunto sale en una lista y solo en una (RF-TAL-47, RF-TAL-62).
+      const asuntos = await tx.consultar<{ codigo: string; clave: string; seElige: boolean }>(
+        `select codigo, clave_de_texto as clave, es_elegible as "seElige"
+           from empleo.asunto_de_mensaje where estado = 'activo' order by orden, codigo`,
+      );
+      const losAsuntos = (seElige: boolean) =>
+        asuntos
+          .filter((a) => a.seElige === seElige)
+          .map(({ codigo, clave }) => ({ codigo, clave }));
       return {
         unidades: await leer("empleo.unidad_de_pago"),
         oficios: await leer("empleo.oficio"),
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
         motivosDeReporte: await leer("empleo.motivo_de_reporte"),
         escribanos: {
-          asuntos: await leer("empleo.asunto_de_mensaje"),
+          asuntos: losAsuntos(true),
+          asuntosAparte: losAsuntos(false),
           largos: await largosDelMensaje(tx),
         },
         giros: await tx.consultar<{ codigo: string; clave: string; sePublica: boolean }>(
@@ -1800,6 +1811,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.route("/", rutasDePostulaciones(d));
   app.route("/", rutasParaPublicar(d));
+  app.route("/", rutasDePlanes(d));
   app.route("/", rutasDeTerminos(d));
   // De qué lado está la cuenta (R53).
   app.route("/", rutasDelLado(d));

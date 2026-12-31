@@ -23,13 +23,13 @@ afterAll(async () => {
   await db.close();
 });
 
-/** Los códigos «talento.algo» que el código del servidor escribe entre comillas. */
+/** Los códigos «talento.algo» e «identidad.algo» que el código del servidor escribe entre comillas. */
 function codigosQueUsaElServidor(): string[] {
   const carpeta = new URL("../servidor/", import.meta.url);
   const usados = new Set<string>();
   for (const archivo of readdirSync(carpeta).filter((a) => a.endsWith(".ts")))
     for (const m of readFileSync(new URL(archivo, carpeta), "utf8").matchAll(
-      /['"`](talento\.[a-z][a-z_]*)['"`]/g,
+      /['"`]((?:talento|identidad)\.[a-z][a-z_]*)['"`]/g,
     ))
       usados.add(m[1] as string);
   return [...usados].sort();

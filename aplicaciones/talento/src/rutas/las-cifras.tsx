@@ -1,7 +1,7 @@
 // La pantalla de las cifras del equipo (RF-TAL-24, R13 T26), en su propio archivo: quien busca trabajo no la
 // descarga (RF-TAL-27, EX-20). Sus datos y quién llega a ella: cifras.tsx.
 import type { CifrasDeTalento } from "@coddvisor/empleo/contratos";
-import { existe, texto } from "@coddvisor/textos";
+import { existe, texto } from "@coddvisor/textos/negocio";
 import {
   Cifra,
   DosColumnas,

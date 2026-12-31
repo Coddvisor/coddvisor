@@ -7,7 +7,9 @@
 // «postgres» de Supabase, que no es superusuario. Repetido, no duplica nada.
 //
 // La hora de cada tarea la pone pg_cron; aquí se corre el comando de cada
-// una, sin esperar su hora.
+// una, sin esperar su hora. Por eso el reloj de esta base no lanza nada solo:
+// si el minuto cambiaba con algo pendiente, su pedido llegaba en medio de la
+// prueba siguiente, que fallaba según el segundo en que corría.
 import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { CLAVE_DE_ANONIMIZAR } from "@coddvisor/empleo/servidor";
@@ -42,6 +44,8 @@ beforeAll(async () => {
   red = await new Network().start();
   b = await baseDeSupabase(entornoDePrueba(), red);
   postgresDeSupabase = await conectar(`postgres://postgres:postgres@${b.base}`);
+  await b.dueno.unsafe("alter system set cron.launch_active_jobs = off");
+  await b.dueno.unsafe("select pg_reload_conf()");
 }, 300_000);
 
 afterAll(async () => {
@@ -62,7 +66,7 @@ const programar = (secreto = SECRETO) =>
 
 const tareas = () =>
   b.dueno.unsafe<{ jobname: string; schedule: string }[]>(
-    "select jobname, schedule from cron.job order by jobname",
+    "select jobname, schedule from cron.job where active order by jobname",
   );
 
 /** Corre el comando de una tarea como lo correría pg_cron: con su usuario. */

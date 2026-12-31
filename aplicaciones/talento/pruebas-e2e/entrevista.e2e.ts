@@ -15,8 +15,7 @@
 // equipo (con /__prueba/equipo) y la postulación, por las rutas del servidor.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { fechaCompleta, formatoDe } from "@coddvisor/textos";
-import { texto } from "@coddvisor/textos/negocio";
+import { fechaCompleta, formatoDe, texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";

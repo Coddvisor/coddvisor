@@ -2,7 +2,7 @@
 // revisa del equipo lo ve en su cola, lo abre, responde por correo y lo marca. En el teléfono, y revisado también en
 // la computadora, en claro y en oscuro.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
 import {
   alServidor,

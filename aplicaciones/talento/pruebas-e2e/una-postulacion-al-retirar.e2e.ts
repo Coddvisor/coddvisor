@@ -8,7 +8,7 @@
 // - En el teléfono, la entrevista, con lo que hay que decidir, va justo después del camino.
 // - Del lado del negocio, responder desde Me interesa con una entrevista aceptada pregunta antes de
 //   cancelarla (revisión de R8).
-import { texto } from "@coddvisor/textos/negocio";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { type Escenario, entrarComo, otraPagina, sembrarEscenario } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";

@@ -7,7 +7,7 @@
 // próxima, una a la que no se le siguió, y una que retiró la suya.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Page } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
