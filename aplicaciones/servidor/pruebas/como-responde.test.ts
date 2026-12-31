@@ -81,7 +81,13 @@ describe("RF-TAL-65: el aviso dice cómo responde el negocio", () => {
     await medida(g, 97, 2, true);
     const p = await publica(aviso);
     expect(p.ficha.comoResponde).toEqual({ porcentaje: null, dias: null, rapido: true });
-    expect(p.texto).not.toContain("97");
+    // Sin los ids, las fechas ni la dirección del aviso: llevan cifras de la hora, y a ratos un 97.
+    const sinLaHora = p.texto.replace(
+      /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d\d-\d\dT[\d:.]+Z|"direccion":"[^"]*"/g,
+      "",
+    );
+    expect(sinLaHora).toContain('"rapido":true');
+    expect(sinLaHora).not.toContain("97");
     await medida(g, 41, 6, false);
     expect((await publica(aviso)).ficha.comoResponde).toBeNull();
   });
