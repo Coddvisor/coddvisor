@@ -41,13 +41,13 @@ la 806 y a la 810; el encendido, a que Talento esté abierto.
 - [x] T10 La maqueta de lo nuevo: «use otro correo», lo que se retira al aceptar, y Mi cuenta con la
   fecha del borrado y «Dejar este negocio». Cumple: RF-TAL-60, EX-22.
   Hecho cuando: FA la vio y la aprobó, antes de cualquier pantalla. (hecha por FA, 2026-12-30)
-- [ ] T11 La base para dejar un negocio. Necesita: T1. Cumple: RF-TAL-60, RF-TAL-18.
+- [x] T11 La base para dejar un negocio. Necesita: T1. Cumple: RF-TAL-60, RF-TAL-18.
   Hecho cuando: pasan «queda de baja, activo o suspendido», «la dueña principal no puede»,
   «repetirlo da lo mismo», «un pedido atrasado no saca a quien volvió», «de baja del único negocio
-  vuelve su perfil; con dos, no» y la carrera de dejar y aceptar.
-- [ ] T12 Las rutas para ver dónde trabaja y dejarlo. Necesita: T11. Cumple: RF-TAL-60, RF-TAL-18.
+  vuelve su perfil; con dos, no» y la carrera de dejar y aceptar. (hecha por FA, 2026-12-31)
+- [x] T12 Las rutas para ver dónde trabaja y dejarlo. Necesita: T11. Cumple: RF-TAL-60, RF-TAL-18.
   Hecho cuando: pasan sus pruebas: 404 si nunca estuvo en ese negocio, 403 si es la principal, y la sesión ya no abre
-  ese negocio.
+  ese negocio. (hecha por FA, 2026-12-31)
 - [ ] T13 «Dejar este negocio» en Mi cuenta, con su pregunta. Necesita: T10, T12. Cumple: RF-TAL-60, EX-02, EX-22.
   Hecho cuando: en el navegador un integrante lo deja y el negocio lo ve de baja en Su equipo; la
   dueña principal no ve la fila. A 375 px y en computadora, en claro y en oscuro.
