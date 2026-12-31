@@ -4,9 +4,8 @@
 // lista vive aquí (plan: arquitectura/funciones/
 // 2026-12-30-talento-publica-lo-mas-nuevo-en-verde/).
 //
-// Mientras «Desplegar Talento real» siga arrancando con cada unión, su «paths:» dice
-// lo mismo, y una prueba falla si las dos listas se separan. Las que se excluyen van
-// al final: git las lee todas juntas (rutasParaGit, en sigue-vigente.mjs).
+// Las que se excluyen van al final: git las lee todas juntas (rutasParaGit, en
+// sigue-vigente.mjs).
 export const RUTAS_DE_TALENTO = Object.freeze([
   'aplicaciones/talento/**',
   'aplicaciones/servidor/**',

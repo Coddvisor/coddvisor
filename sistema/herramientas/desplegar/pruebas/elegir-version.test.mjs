@@ -5,14 +5,14 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
 import { anotarEleccion, elegirVersion } from '../elegir-version.mjs';
 import { RUTAS_DE_TALENTO } from '../rutas-de-talento.mjs';
-import { crearGit, rutasDelFlujo, rutasParaGit } from '../sigue-vigente.mjs';
+import { crearGit, rutasParaGit } from '../sigue-vigente.mjs';
 
 const ARCHIVO = 'desplegar-talento-real.yml';
 const FLUJO = `.github/workflows/${ARCHIVO}`;
@@ -21,10 +21,10 @@ const ENTORNO = 'talento-version';
 const BOT = 'github-actions[bot]';
 
 describe('lo que publica Talento', () => {
-  test('RNF-PRO-05: la lista es la misma que arranca el flujo de hoy, y git la entiende', () => {
-    const texto = readFileSync(new URL(`../../../../${FLUJO}`, import.meta.url), 'utf8');
-    assert.deepEqual([...RUTAS_DE_TALENTO], rutasDelFlujo(texto));
+  test('RNF-PRO-05: git entiende la lista, y cada ruta existe', () => {
     assert.doesNotThrow(() => rutasParaGit([...RUTAS_DE_TALENTO]));
+    const git = crearGit(new URL('../../../../', import.meta.url).pathname);
+    for (const ruta of RUTAS_DE_TALENTO) assert.notEqual(git(['ls-files', '--', `:(top,glob)${ruta.replace(/^!/, '')}`]), '', ruta);
   });
 });
 
