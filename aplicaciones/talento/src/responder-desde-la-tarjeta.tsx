@@ -6,7 +6,7 @@ import type {
   PostulacionEnLista,
   Seguimiento,
 } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,

@@ -2,7 +2,7 @@
 // diálogo de «Responder», desde su tarjeta (RF-TAL-49). Elige el motivo si hace falta, pregunta antes de cancelar una
 // entrevista (RF-TAL-14) y no manda dos veces lo mismo si no se supo si llegó.
 import type { PostulacionLeida, Respondida, Seguimiento } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   AvisoDeError,
   Boton,

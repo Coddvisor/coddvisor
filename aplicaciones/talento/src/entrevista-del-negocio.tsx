@@ -10,7 +10,7 @@
 // no, se dice por qué.
 import type { Contacto, EntrevistaDelNegocio, Seguimiento } from "@coddvisor/empleo/contratos";
 import { esModalidadDeEntrevista, HORA_DE_ENTREVISTA } from "@coddvisor/empleo/contratos/valores";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,

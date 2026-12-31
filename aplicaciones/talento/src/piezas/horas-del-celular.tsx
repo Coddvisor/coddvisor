@@ -2,7 +2,7 @@
 // política y un administrador las puede dejar en una: la frase dice «una hora», nunca «1 horas».
 // Las dos frases de la pantalla Una postulación (la que ve quien va a aceptar y la que ve quien ya
 // aceptó) pasan por aquí, así que ninguna escribe a mano el número ni su unidad.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/cuenta";
 import { Parrafo } from "@coddvisor/ui-web";
 import { numero } from "../formato.ts";
 import { claveSegunCantidad } from "../plural.ts";

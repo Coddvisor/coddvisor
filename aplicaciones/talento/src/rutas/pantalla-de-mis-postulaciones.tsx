@@ -4,7 +4,7 @@
 // postulación (una-postulacion.tsx). Baja aparte: la ruta y lo que carga están en
 // mis-postulaciones.tsx (RF-TAL-27).
 import type { MiPostulacionEnLista, MisPostulaciones } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/cuenta";
 import {
   AvisoDeError,
   AvisoFijo,

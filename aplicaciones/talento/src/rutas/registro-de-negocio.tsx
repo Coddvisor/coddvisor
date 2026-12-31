@@ -10,7 +10,7 @@
 // esté en la página. Aquí va también corregir su RUC: lo hace la misma persona,
 // casi siempre recién registrada.
 import type { AbrirNegocio, CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   Apartado,
