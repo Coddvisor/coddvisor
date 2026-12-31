@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Tarjeta } from "./Composicion.tsx";
 import { Pastilla } from "./Estados.tsx";
-import { IconoOpciones, IconoUsuarios } from "./Iconos.tsx";
+import { IconoCopiar, IconoOpciones, IconoReloj, IconoUsuarios, IconoVer } from "./Iconos.tsx";
 import { Menu } from "./Menu.tsx";
 import { CeldaConDetalle, Tabla } from "./Tabla.tsx";
 
@@ -99,12 +99,21 @@ export const ConMenu: Historia = {
         id: "1",
         celdas: {
           aviso: "Ayudante de cocina",
-          estado: <Pastilla tono="correcto">Publicado</Pastilla>,
+          estado: (
+            <Pastilla forma="texto" tono="aviso" icono={<IconoReloj />}>
+              Vence en 3 días
+            </Pastilla>
+          ),
           opciones: (
             <Menu
               etiqueta="Opciones de Ayudante de cocina"
               boton={<IconoOpciones />}
-              grupos={[[{ texto: "Ver el aviso", href: "/avisos" }]]}
+              grupos={[
+                [
+                  { texto: "Ver el aviso", href: "/avisos", icono: <IconoVer /> },
+                  { texto: "Copiar el enlace", alElegir: () => {}, icono: <IconoCopiar /> },
+                ],
+              ]}
             />
           ),
         },

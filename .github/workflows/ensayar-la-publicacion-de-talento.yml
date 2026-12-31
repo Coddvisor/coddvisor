@@ -1,0 +1,131 @@
+# Ensayo: dice qué versión de Talento se publicaría si saliera siempre la más nueva de main
+# en verde. NO publica nada, no usa ninguna llave y no toca el entorno «talento». El que
+# publica sigue siendo «Desplegar Talento real», sin cambios.
+#
+# Existe porque este arranque (workflow_run) no se puede probar hasta estar en main. Con
+# uniones de verdad muestra si GitHub lo despierta, si las corridas hacen fila sin
+# cancelarse, con qué nombre firma GitHub lo que se anota y qué versiones habrían salido
+# (tarea T8). Se retira cuando el cambio de verdad ya funciona (T15), junto con su entorno
+# «talento-ensayo». El plan: arquitectura/funciones/
+# 2026-12-30-talento-publica-lo-mas-nuevo-en-verde/.
+name: Ensayar la publicación de Talento
+
+on:
+  # Al terminar los cimientos, en verde o no: la herramienta mira qué hay en verde en ese
+  # momento, no quién despertó al flujo. El filtro mira solo el nombre de la rama; de quién
+  # es, lo mira la condición del primer trabajo.
+  workflow_run:
+    workflows: ["Cimientos del monorepo"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una corrida a la vez, entera, y ninguna cancela a otra. «queue: max» guarda hasta 100
+# turnos: sin él, GitHub deja en espera solo a la última, y una lanzada a mano se perdería.
+concurrency:
+  group: talento-ensayo-de-publicacion
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  elegir:
+    name: Elegir qué versión se publicaría
+    # Este arranque corre siempre como main, también si lo despierta la revisión de una
+    # solicitud. Solo cuentan los avisos de este repositorio que vienen de una unión o de la
+    # revisión diaria. Del aviso no se toma nada más.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    outputs:
+      publicar: ${{ steps.despues.outputs.publicar }}
+      version: ${{ steps.despues.outputs.version }}
+    defaults:
+      run:
+        working-directory: sistema
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Toda la historia de main: la herramienta la necesita y, si falta, falla.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: sistema/.nvmrc
+      # Primero, sin esperar: si no hay nada que publicar, termina bien aquí, aunque haya
+      # una migración fallida que no es de esta unión.
+      - name: Mirar si hay algo que publicar
+        id: antes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/desplegar/elegir-version.mjs ensayar-la-publicacion-de-talento.yml talento-ensayo
+      - name: Esperar a las migraciones de Talento
+        if: steps.antes.outputs.publicar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/desplegar/esperar-al-flujo.mjs migraciones-talento.yml --todas
+      # Otra vez, enseguida: mientras esperaba pudo quedar en verde una más nueva.
+      - name: Elegir la versión
+        id: despues
+        if: steps.antes.outputs.publicar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/desplegar/elegir-version.mjs ensayar-la-publicacion-de-talento.yml talento-ensayo
+
+  # El único trabajo que escribe, y no baja código del repositorio.
+  anotar:
+    name: Anotar la versión, sin publicar nada
+    needs: elegir
+    if: needs.elegir.outputs.publicar == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.elegir.outputs.version }}
+    steps:
+      # GitHub deja repetir solo lo que falló, con la versión que se eligió aquella vez.
+      - name: Una corrida no se repite
+        if: github.run_attempt != 1
+        run: |
+          echo "::error::Esta corrida es una repetición, y usaría la versión de entonces. Lance una nueva: Actions → Ensayar la publicación de Talento → Run workflow, rama main."
+          exit 1
+      # Sin «auto_merge» en no, GitHub intenta mezclar main en una versión que va detrás y
+      # contesta sin haber anotado nada. Por eso también se exige que vuelva con su número.
+      - name: Anotar que se intentó
+        id: anotacion
+        run: |
+          set -euo pipefail
+          respuesta="$(jq -n --arg version "$VERSION" '{
+            ref: $version, environment: "talento-ensayo", auto_merge: false, required_contexts: [],
+            production_environment: false, description: "Ensayo: no se publicó nada"
+          }' | gh api --method POST "repos/$GITHUB_REPOSITORY/deployments" --input -)"
+          id="$(jq -r --arg version "$VERSION" 'select(.sha == $version) | .id // empty' <<< "$respuesta")"
+          if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+            echo "::error::GitHub no anotó la versión $VERSION."
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          jq -r '"Quién firma la anotación: \(.creator.login), aplicación: \(.performed_via_github_app.slug // "ninguna")."' <<< "$respuesta" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Publicar de verdad tarda unos minutos. Sin esta espera, las corridas casi nunca se
+      # cruzarían y no se sabría si hacen fila.
+      - name: Hacer como que publica
+        run: sleep 180
+      - name: Anotar que terminó
+        env:
+          ANOTACION: ${{ steps.anotacion.outputs.id }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$ANOTACION/statuses" \
+            -f state=success -f description="Ensayo: no se publicó nada" --jq '"Terminó: \(.state)."'
+          echo "Ensayo: se habría publicado \`$VERSION\`. No se publicó nada." >> "$GITHUB_STEP_SUMMARY"

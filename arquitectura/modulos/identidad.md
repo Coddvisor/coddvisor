@@ -100,7 +100,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 |---|---|---|
 | `portero.abrir_negocio` | El servidor, firmado, al empezar cada pedido de un negocio | Abre el negocio activo para la cuenta y revisa que su membresía esté vigente en ese momento. Si no, el pedido responde 404 |
 | `portero.abrir_persona` | El servidor, firmado, al empezar cada pedido de lo propio de una persona | Fija la cuenta de la transacción para la seguridad por fila de la clase `persona`, sin abrir ningún negocio |
-| `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id`. Pasado el tope de negocios de la cuenta (`identidad.negocios_abiertos_por_cuenta`: los que abrió, siguen activos y donde sigue siendo la dueña principal), CV113; fuera de read committed, CV055 (R29 de Talento) |
+| `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id`. Pasado el tope de negocios de la cuenta (`identidad.negocios_abiertos_por_cuenta`: los que abrió, siguen activos y donde sigue siendo la dueña principal), CV113; fuera de read committed, CV055 (R29 de Talento). La membresía nace antes que la empresa, y el distrito se revisa al empezar (R53) |
 | `identidad.cambiar_identificador_tributario` | Solo `empleo.corregir_identificador_tributario`; la aplicación no la ejecuta | Cambia el identificador de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089) y sigue siendo el que la persona vio (CV116): vacía la razón social y su mirada, y anota la corrección. Uno que ya tiene negocio activo en el país, CV095. No sabe nada de avisos (R29 de Talento). Solo en la base pública |
 | `identidad.es_la_duena_principal` | El servidor y las puertas de empleo, con el negocio abierto | Dice si la cuenta abierta es la dueña principal, con su membresía vigente en ese momento (R29 de Talento). Solo en la base pública |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
@@ -118,7 +118,9 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.puede` | Las rutas y las puertas de otros módulos | Si la membresía activa tiene un permiso, en todo el negocio o en un local |
 | `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones, cierra siempre las de la app del teléfono y, si la cuenta nunca fue integrante de un negocio, olvida su identidad y cierra las demás. La aplicación no la ejecuta |
 | `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
-| `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta tiene hoy una membresía activa en algún negocio: su perfil sin uso no se olvida |
+| `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta trabaja hoy en algún negocio, activa o suspendida: su perfil sin uso no se olvida. (Cambio del 30-dic-2026, R53: antes, a quien estaba suspendido sí se le olvidaba.) |
+| `identidad.trabaja_en_un_negocio` | Las puertas de `empleo` | Lo mismo, y puede dejar fuera la membresía que está naciendo (R53 de Talento, RF-TAL-60). No dice en cuál |
+| `identidad.es_duena_de_alguno` | Las puertas de `empleo` | Si es la dueña principal de algún negocio donde trabaja. Abre cada uno para mirarlo y deja el contexto como estaba (R53) |
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
@@ -375,8 +377,13 @@ donde ya nacen con Google.
     conexión.
   - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
     se pidió uno. No dice si tiene cuenta.
-- **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
-  lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
+- **Los códigos viejos se vacían solos.** El trabajo `limpiar_codigos`
+  (`servidor/trabajos.ts`), cada hora, quita la huella de la conexión de los que
+  pasaron un día y lo demás de los que pasaron 30
+  (`identidad.dias_para_vaciar_un_codigo`), por vueltas de 500 hasta que no queda
+  nada. Si una vuelta falla, la recupera la siguiente; si se abandona, la vigía lo dice.
+  Su hora la deja «Preparar la base de Talento»: hasta que ese flujo corre, no se
+  limpia nada, y no se enciende la entrada con el correo.
 
 ## La entrada la pone la aplicación (6-dic-2026)
 
@@ -513,8 +520,8 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
 ## El equipo de Coddvisor se invita desde el panel (R44 de Talento, 28-dic-2026)
 
 (RF-TAL-52, RF-TAL-06, RF-TAL-16, RF-TAL-25. Plan:
-`../talento/rondas/r44-el-equipo-se-invita/`. Esta es la solicitud 1, la base: las rutas y
-el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
+`../talento/rondas/r44-el-equipo-se-invita/`. La base llegó con la solicitud 1, y las rutas
+y el correo con la 2, el 30-dic-2026. Las pantallas llegan con la 3 y encender con la 4.)
 
 - **Nace apagada.** Invitar, enviar otra vez, cambiar un rol y devolver el acceso piden la
   parte `sumar_al_equipo`, que hoy no tiene ningún rol: responden CV052 a cualquiera.
@@ -534,7 +541,43 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
   | `cambiar_rol_del_equipo`, `devolver_al_equipo` | Abren otro lugar, que dice a cuál sigue. Gastan un código |
   | `quitar_del_equipo`, `corregir_nombre_del_equipo` | Sin código |
   | `personas_del_equipo`, `invitaciones_al_equipo`, `historial_del_equipo` | Las tres listas, por cursor |
-  | `cuidar_el_equipo` | El trabajo: vence, vacía y, a los 2 años, quita las personas |
+  | `roles_que_se_dan_al_invitar`, `numeros_del_equipo` | Los roles que hoy se ofrecen, los días que vale una invitación, cuántas salen por día y los años con nombre: la pantalla no los lleva escritos |
+  | `ya_hizo_en_el_equipo` | Si quien pide ya hizo esa operación: así repetirla no cuenta como un código equivocado |
+  | `cuidar_el_equipo` | El trabajo de cada hora: vence, vacía y, a los 2 años, quita las personas |
+  | `tomar_correo_al_equipo`, `anotar_correo_al_equipo` | El trabajo toma un correo de la bandeja y anota cómo le fue |
+
+- **Las rutas** (`modulos/identidad/servidor/rutas-del-equipo.ts`; las monta solo Talento).
+  `GET /api/equipo/personas`, `/personas/invitaciones` y `/personas/historial`, por cursor.
+  `POST /api/equipo/personas/invitaciones`, `/{id}/reenviar` y `/{id}/cancelar`.
+  `POST /api/equipo/personas/{lugar}/nombre`, `/rol`, `/quitar` y `/devolver`.
+  `POST /api/equipo/invitacion/ver` y `/aceptar`.
+  - Lo que el rol no ve, o hoy está apagado, responde 404, como a quien no es del equipo.
+  - El código se compara y se cuenta con el candado de la app (`revisar-codigo.ts`): a los
+    cinco equivocados se bloquea, aunque lleguen cien a la vez. Uno malo no llega a la puerta,
+    así que no dice nada de la persona que se escribió. Repetir un pedido ya hecho responde lo
+    mismo aunque su código haya pasado, y no cuenta.
+  - El enlace, `{origen}/equipo/invitacion#{id}.{parte secreta}`, sale solo al invitar y al
+    enviar otra vez. Ninguna lista lo trae.
+  - `ver` no pide sesión, y tiene un freno por conexión
+    (`INVITACIONES_POR_IP_POR_HORA`, 60 de fábrica). La IP no se guarda.
+- **El correo.** Invitar lo anota en la bandeja en su misma transacción, y el trabajo
+  `enviar_correos` lo manda (`correos-del-equipo.ts`): sale en dos o tres minutos.
+  - El reloj de la base mira cada minuto si hay alguno (`hay_correos_por_mandar`), y encola el
+    trabajo solo si lo hay.
+  - El trabajo lo esconde mientras sale. Si se cae a la mitad, vuelve a salir con el mismo id,
+    que es la llave con que Resend reconoce que ya lo mandó.
+  - Si no sale, espera uno, dos, cuatro minutos, y nunca más de una hora, hasta que la
+    invitación vence. Una dirección que no sirve queda fallida.
+  - Resend olvida la llave a las 24 horas. La bandeja anota desde cuándo pudo haber salido
+    sin que se sepa (`pudo_salir_en`), y pasado ese día no lo repite: queda fallido, y quien
+    administra envía la invitación otra vez.
+  - La lista dice cuántas veces se intentó: pendiente con una o más es que no salió todavía.
+  - Los nombres van en la carta sin signos de dirección ni letras que no se ven: los escribe
+    una persona, y muchos programas de correo vuelven enlace lo que se le parece.
+  - Tomar un correo no traba su invitación: quitar a quien la mandó salta las trabadas, y esa
+    quedaría sin cancelar.
+  - Sin `CORREO_DEL_EQUIPO_LLAVE`, `CORREO_DEL_EQUIPO_DIRECCION` o `TALENTO_PAIS` está
+    apagado: la invitación queda hecha, y la respuesta lo dice con `correoEncendido`.
 
 - **El enlace no se guarda.** `enlace_al_equipo` lo calcula de la invitación y su número de
   envío con el secreto de la base; la invitación tiene solo su resumen. Enviarla otra vez
@@ -578,8 +621,9 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
   equipo, CV462 ya tiene una pendiente, CV463 estuvo y se le puede devolver, CV464 el tope del
   día (con desde cuándo), CV465 ese rol no se da, CV466 cambió desde que se vio, CV467 ya no vale
   (el detalle dice aceptada, vencida, cancelada o sin_efecto), CV468 es para otro correo, CV469
-  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. Su
-  traducción en el servidor llega con la solicitud 2.
+  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. El
+  servidor los dice con sus palabras: unas para quien administra y otras para quien recibió la
+  invitación.
 
 ## Integrantes (R6, 8-dic-2026)
 

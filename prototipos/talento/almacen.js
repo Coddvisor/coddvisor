@@ -857,6 +857,8 @@
   // Lo único que se guarda es qué avisos ya abrió cada cuenta y a qué correo quiere que le avisen.
   function fmt(texto, v) { return String(texto).replace(/\{(\w+)\}/g, function (_, k) { return v[k] != null ? v[k] : ''; }); }
   function fechaCorta(dia) { return new Date(dia * DIA_MS).toLocaleDateString(D.pais.idioma, { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+  // 08/01/2027: como se escriben las fechas en todo Coddvisor (EX-19).
+  function fechaDelPais(dia) { return new Date(dia * DIA_MS).toLocaleDateString(D.pais.idioma, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }); }
   function avisosDe(papel, cuentaId) {
     var V = D.avisos, hoy = estado.hoy, desde = hoy - V.diasQueSeMuestran, lista = [];
     function poner(clave, nivel, tpl, vars, href, fecha, porCorreo) {
@@ -886,20 +888,22 @@
         poner('i:' + i.id, 'accion', V.persona.invitacion, { empresa: empresa_(av.empresaId).nombre, puesto: av.titulo }, '#/aviso/' + av.id, i.fecha);
       });
     } else {
-      var emp = empresaDeCuenta(cuentaId);
+      var emp = empresaDeCuenta(cuentaId), porAviso = {};
       if (!emp) return [];
       estado.postulaciones.forEach(function (p) {
         var a = aviso(p.avisoId);
         if (a.empresaId !== emp.id) return;
         var pe = postulante(p.postulanteId), vars = { persona: pe.nombre, puesto: a.titulo }, href = '#/empresa/postulante/' + p.id;
-        if (p.etapa === 'nueva' && p.fecha >= desde) {
+        // Quienes esperan y quienes escribieron van en una fila por aviso, sin nombres, como en «Por resolver» del
+        // Inicio (R56, decisión de FA del 30-dic-2026).
+        var suyo = porAviso[a.id] || (porAviso[a.id] = { aviso: a, esperan: 0, limite: null, escribieron: 0 });
+        if (p.etapa === 'nueva') {
           var limite = p.fecha + D.parametros.plazoRespuestaDias;
-          if (limite >= hoy && limite - hoy <= 3) poner('n:' + p.id, 'accion', V.empresa.urgente, { persona: pe.nombre, puesto: a.titulo, fecha: fechaCorta(limite) }, href, p.fecha);
-          else if (limite >= hoy) poner('n:' + p.id, 'novedad', V.empresa.nueva, vars, href, p.fecha, false);
+          if (limite >= hoy) { suyo.esperan++; if (suyo.limite === null || limite < suyo.limite) suyo.limite = limite; }
         }
         if (p.etapa === 'interesa' && hoy - desdeQueInteresa(p) >= C.diasParaDecidirTrasMeInteresa - 1) poner('d:' + p.id, 'accion', V.empresa.decidir, { persona: pe.nombre, puesto: a.titulo, fecha: fechaCorta(desdeQueInteresa(p) + C.diasParaDecidirTrasMeInteresa) }, href, hoy);
-        estado.mensajes.filter(function (m) { return m.postulacionId === p.id && m.de === 'postulante' && m.fecha >= desde; })
-          .forEach(function (m) { poner('m:' + m.id, 'novedad', V.empresa.mensaje, vars, href, m.fecha, false); });
+        var ultimo = estado.mensajes.filter(function (m) { return m.postulacionId === p.id; }).pop();
+        if (ultimo && ultimo.de === 'postulante') suyo.escribieron++;
         if (puedeValorar(p, 'negocio')) { var r = relacionDe(p); poner('v:' + p.id, 'accion', V.empresa.valorar, { persona: pe.nombre, fecha: fechaCorta(r.ventanaHasta) }, href, r.cerrada); }
         var r2 = p.relacion;
         if (r2 && r2.estado === 'pedida' && r2.pidio === 'persona') poner('c:' + p.id, 'accion', V.empresa.cierre, { persona: pe.nombre, fecha: fechaCorta(r2.validaEl) }, href, r2.pedida);
@@ -907,6 +911,11 @@
         avisosDeOferta(p, 'negocio', poner);
         var vp = valoracionDe(p.id, 'persona');
         if (vp && vp.publicada && vp.publicadaEl >= desde) poner('vp:' + vp.id, 'novedad', V.empresa.publicada, vars, href, vp.publicadaEl, false);
+      });
+      Object.keys(porAviso).forEach(function (id) {
+        var x = porAviso[id], ver = '#/empresa/aviso/' + id;
+        if (x.esperan) poner('n:' + id, 'accion', x.esperan === 1 ? V.empresa.espera : V.empresa.esperan, { n: x.esperan, puesto: x.aviso.titulo, fecha: fechaDelPais(x.limite) }, ver, hoy);
+        if (x.escribieron) poner('m:' + id, 'accion', x.escribieron === 1 ? V.empresa.escribio : V.empresa.escribieron, { n: x.escribieron, puesto: x.aviso.titulo }, ver, hoy);
       });
       if (emp.cambioDeLocal) poner('l:' + emp.id + ':' + emp.cambioDeLocal.fecha, 'novedad', V.empresa.local, {}, '#/empresa/datos', emp.cambioDeLocal.fecha, false);
       if (enRevision(emp)) poner('r:' + emp.id + ':' + emp.verificacion.enviada, 'novedad', V.empresa.verificacion, {}, '#/empresa/datos', emp.verificacion.enviada, false);
@@ -2641,7 +2650,7 @@
     guardadosDe: guardadosDe, estaGuardado: estaGuardado, alternarGuardado: alternarGuardado, busquedasRecientes: busquedasRecientes, registrarBusqueda: registrarBusqueda,
     olvidarBusqueda: olvidarBusqueda, olvidarBusquedas: olvidarBusquedas, kmEntreDistritos: kmEntreDistritos, sueldoAlMes: sueldoAlMes, contratoDe: contratoDe,
     enviarContacto: enviarContacto, eliminarCuentaDePersona: eliminarCuentaDePersona,
-    avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, canalDe: canalDe, guardarCanal: guardarCanal,
+    avisosDe: avisosDe, sinLeer: sinLeer, marcarLeidos: marcarLeidos, fechaDelPais: fechaDelPais, canalDe: canalDe, guardarCanal: guardarCanal,
     cuposDe: cuposDe, ocupaCupo: ocupaCupo, avisoQueEspera: avisoQueEspera, areaCorta: areaCorta, focoAlPostular: focoAlPostular, frenoParaPostular: frenoParaPostular,
     gastaCupo: gastaCupo, motivosPara: motivosPara, textoMotivo: textoMotivo, textoMotivoParaElNegocio: textoMotivoParaElNegocio, motivoParaLaPersona: motivoParaLaPersona, pasoDelMotivo: pasoDelMotivo, descartar: descartar, paraOtraOportunidad: paraOtraOportunidad,
     responderReserva: responderReserva, salirDeReserva: salirDeReserva, reservaDe: reservaDe, invitarReserva: invitarReserva, pausasDe: pausasDe, tengoRequisito: tengoRequisito,

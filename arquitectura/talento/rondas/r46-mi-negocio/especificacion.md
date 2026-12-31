@@ -108,7 +108,15 @@ aviso publicado. Rosa tiene una bodega con RUC de persona.
     de antes y lo nuevo, uno al lado del otro, con el RUC y la razón social. Se
     aprueba o no se aprueba, con un motivo de una lista cerrada. Se aprueba solo
     lo que se leyó: si Julio lo cambió mientras tanto, hay que volver a leerlo.
-11. **La frase no lleva contactos.** Un enlace, un correo o un teléfono no se
+11. **«Uno de sus avisos, en la lista»,** al final de lo que va al lado: el último
+    aviso que Julio publicó y sigue a la vista, igual que en la lista de avisos.
+    Es una muestra: no lleva a otra página, para que no pierda lo que está
+    escribiendo. Como la lista, no dice qué negocio está detrás. Si no tiene
+    ninguno a la vista, el bloque no sale, y nada señala que falta. Lo ve quien
+    maneja avisos: Julio, el último de todo el negocio, y su encargado, el de su
+    local. Su vendedor, que no ve avisos en ninguna parte, tampoco ve el bloque.
+    (Cambio del 30-dic-2026.)
+12. **La frase no lleva contactos.** Un enlace, un correo o un teléfono no se
     guardan, y la pantalla dice por qué: quien postula escribe por Talento.
 
 ## Lo que cumple
@@ -119,7 +127,8 @@ aviso publicado. Rosa tiene una bodega con RUC de persona.
 - **RF-TAL-04:** del RUC de una persona no sale su número ni su nombre.
 - **RF-TAL-06:** el caso del primer aviso muestra también la frase, y la cola
   suma el cambio de nombre o de frase.
-- **RF-TAL-07:** la lista sigue sin decir qué negocio está detrás.
+- **RF-TAL-07:** la lista sigue sin decir qué negocio está detrás, tampoco en la
+  muestra de «Mi negocio».
 - **RF-TAL-09:** cada postulación sigue diciendo el nombre del día en que se
   envió, también cuando el negocio lo cambia.
 - **RF-TAL-16 y RF-TAL-20:** la frase se vacía cuando se borra la dirección del
@@ -145,7 +154,6 @@ Lo que la maqueta dibuja y espera su propia ronda:
   y no hay página de planes. No se pide un dato que nadie va a usar.
 - **Escribir a qué se dedica si no está en la lista,** y la cola de sugerencias.
 - **Los compromisos y los sellos,** las fotos y la tarjeta de Coddvisor ERP.
-- **«Uno de sus avisos, en la lista».** R43 ya trae «Cómo lo ven» en cada aviso.
 
 Y además:
 
@@ -176,6 +184,8 @@ Y además:
   RUC.
 - La pantalla se ve como la maqueta a 375 px y en computadora, en claro y en
   oscuro, y `prototipos/talento-rediseno/` dice lo mismo que producción.
+- Julio ve en «Mi negocio» su último aviso a la vista, igual que en la lista de
+  avisos. Un negocio sin avisos a la vista no ve ese bloque.
 - Los casos de RF-TAL-54 pasan.
 
 ## Dudas
@@ -220,3 +230,14 @@ Ninguna.
 - ¿Por qué es R46 y RF-TAL-54? Se aprobó como R45 y RF-TAL-53 el 23-dic-2026.
   Antes de subirse, otra ronda («Mi perfil como la maqueta») ya usaba esos números
   en su rama. Solo cambió el número.
+- ¿Entra «Uno de sus avisos, en la lista»? Sí. Estaba fuera de alcance porque R43 ya
+  trae «Cómo lo ven» en cada aviso. Al ver la pantalla publicada, FA pidió que fuera
+  como la maqueta, y ahí el dueño ve en un solo lugar su ficha y un aviso suyo tal
+  como sale. Se descartó dejarlo fuera, que hace la página más corta. FA, 2026-12-30.
+- La maqueta deja abrir el aviso desde ese bloque. Aquí es una muestra sin enlace:
+  salir de la página borraría lo escrito sin guardar, y abrirlo ya se puede desde
+  «Mis avisos». FA lo confirma al unir este cambio, 2026-12-30.
+- ¿Quién ve «Uno de sus avisos, en la lista»? Solo quien publica avisos o revisa
+  postulantes, y de sus locales, como en «Mis avisos» (RF-TAL-18). Este plan decía que
+  también el vendedor; al construirlo se vio que Talento no le muestra ningún aviso.
+  Se descartó cambiar el servidor para mostrarle algo que no maneja. FA, 2026-12-30.

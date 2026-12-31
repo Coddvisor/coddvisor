@@ -57,3 +57,21 @@ test("EX-18: el ícono de un párrafo queda a la altura de su primer renglón, y
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(ancho).toBeLessThanOrEqual(320);
 });
+
+test("EX-08, EX-18: con su título en rótulo, sigue siendo una región con ese nombre, y sin faltas de axe", async ({
+  page,
+}) => {
+  for (const modo of ["claro", "oscuro"]) {
+    await abrir(page, "Composición/Pila y formulario", "UnaMuestraConSuRotulo", { modo });
+    const bloque = page.getByRole("region", {
+      name: "Uno de sus avisos, en la lista",
+      exact: true,
+    });
+    const letra = (l: Locator) =>
+      l.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
+    const rotulo = bloque.getByRole("heading", { level: 2 }).first();
+    expect(await letra(rotulo)).toBeLessThan(await letra(bloque.getByText("Ayudante de cocina")));
+    await expect(bloque).toHaveCSS("border-top-width", "0px");
+    await sinFaltasDeAxe(page, `Una muestra con su rótulo, en ${modo}`);
+  }
+});

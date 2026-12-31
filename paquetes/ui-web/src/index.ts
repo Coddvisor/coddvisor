@@ -80,8 +80,10 @@ export {
   IconoBasura,
   IconoBillete,
   IconoBuscar,
+  IconoCampana,
   IconoCandado,
   IconoCasa,
+  IconoCopiar,
   IconoCorrecto,
   IconoCorregir,
   IconoEntrar,
@@ -100,6 +102,7 @@ export {
   IconoTienda,
   IconoUsuario,
   IconoUsuarios,
+  IconoVer,
   IconoVolver,
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
@@ -113,6 +116,7 @@ export {
 export {
   type FilaDeAcceso,
   type FilaDeLista,
+  type FilaDeNoticia,
   ListaDeFilas,
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
@@ -137,6 +141,7 @@ export {
 } from "./ListaYDetalle.tsx";
 export {
   type AccionDelMarco,
+  type CampanaDelMarco,
   type CuentaDelMarco,
   type EnlaceDelPie,
   Marco,
