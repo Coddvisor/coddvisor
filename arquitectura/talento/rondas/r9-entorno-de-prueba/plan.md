@@ -546,7 +546,10 @@ mismo cambio y al principio solo entra el equipo (14-dic-2026).**
     mientras `noindex` y la lista de invitados la mantienen cerrada. Cada
     publicación rota el secreto compartido de la puerta, y `/api` responde 403
     unos minutos en cada una. (Cambio del 22-dic-2026: ya no. El secreto es el
-    del entorno, `TALENTO_REPARTIDOR_SECRETO`, y no cambia al publicar.)
+    del entorno, `TALENTO_REPARTIDOR_SECRETO`, y no cambia al publicar.) (Cambio del
+    31-dic-2026: publica la versión más nueva en verde cuando terminan los cimientos de
+    `main`, y una unión no cancela a otra:
+    `../../../funciones/2026-12-30-talento-publica-lo-mas-nuevo-en-verde/`.)
   - **Se mantiene `noindex` (confirmado el 15-dic-2026).** La web real lleva `X-Robots-Tag: noindex` hasta
     abrir, como la maqueta, y la comprobación de T42 lo mira. La dirección
     ya no es una que no se anuncia: es la definitiva.

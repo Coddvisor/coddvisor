@@ -60,30 +60,31 @@ hace un administrador («El paso en GitHub», abajo).
 La web real de Talento (`desplegar-talento-real.yml`) quedó a mano hasta su
 primera publicación, que esperaba a que su base estuviera lista (decisión 17 de
 la ronda R9). Esa primera publicación se hizo el 16-dic-2026. Desde el 17-dic
-publica al unir, como el servicio y el repartidor:
+publica sola. (Cambio del 31-dic-2026: antes corría con cada unión, y una unión nueva
+cancelaba a la que esperaba; ahora sale siempre la versión más nueva que ya está en verde.
+El plan: `../funciones/2026-12-30-talento-publica-lo-mas-nuevo-en-verde/plan.md`.)
 
-- Arranca si el cambio toca la web, las funciones, los módulos, los paquetes o
-  el Worker (sus rutas de «push»). Una guía sola no publica.
-- Primero espera a «Cimientos del monorepo» de su misma versión
-  (`esperar-al-flujo.mjs --en-verde`) y publica solo si terminó en verde. Cuenta
-  solo la corrida que dejó la unión a `main`, no la de una solicitud con el
-  mismo commit. Si falló, se canceló o no terminó, no publica, termina en rojo
-  y dice qué hacer. Por eso publicar tarda unos 15 minutos más que antes, lo que
-  tardan los cimientos en `main`: de 5 a 9 minutos un día tranquilo, unos 20
-  con muchas uniones (el 21 y el 22-dic) y hasta 84 en una racha. Espera una
-  sola corrida a la vez: la más nueva cancela la espera de la anterior, que
-  queda en gris, para no ocupar máquinas ni gastar el cupo de pedidos del token,
-  que es de todo el repositorio. Para volver a publicar se lanza una corrida
-  nueva: volver a correr una vieja cancelaría la espera de la más nueva.
-  (Cambio del 22-dic-2026: ese día publicó #598 y #608 con `main` en rojo,
-  porque solo esperaba a las migraciones.)
-- Después espera a toda corrida de «Migraciones de Talento» en `main` que no
+
+- Corre cada vez que «Cimientos del monorepo» termina en `main`, o a mano, y hace fila: una
+  a la vez, y ninguna cancela a otra.
+- Elige la versión más nueva de `main` con los cimientos en verde, los de su unión o los de
+  la revisión diaria (`elegir-version.mjs`). Si la última todavía se prueba o falló, sale la
+  anterior que sí pasó. (Desde el 22-dic-2026 no sale nada sin verde: ese día publicó #598 y
+  #608 con `main` en rojo.)
+- Si entre la última que intentó publicar y esa no cambió la web, las funciones, los módulos,
+  los paquetes ni el Worker (`rutas-de-talento.mjs`), no publica y lo dice. Una guía sola no
+  publica. A mano, publica siempre.
+- Nunca va hacia atrás. Anota cada versión en los despliegues de GitHub, entorno
+  «talento-version», antes de publicarla; no publica una anterior a la anotada, ni a mano.
+- Una versión que falló al publicarse no se repite sola: sale una más nueva, o la misma a
+  mano. Cada corrida lo recuerda.
+- Una corrida vieja no se repite («Re-run»): se niega. Para volver a publicar se lanza una
+  nueva: Actions → Desplegar Talento real → Run workflow, rama `main`.
+- Antes de publicar espera a toda corrida de «Migraciones de Talento» en `main` que no
   haya terminado, sea de su versión o de otra (`esperar-al-flujo.mjs --todas`),
   para que la función no salga antes que sus tablas. Si la última migración
   falló o se canceló, no publica. La espera va fuera de la fila «talento-real»,
   que comparte con las migraciones: si hiciera fila, se trabaría con ellas.
-- No pisa un cambio más nuevo (`sigue-vigente.mjs`): si llegó otro, se cancela
-  en gris.
 - Su entorno, «talento», no pide revisores: no hace falta ningún paso en
   GitHub.
 - El secreto que comparten la función y el Worker es el del entorno
@@ -114,18 +115,16 @@ sigue igual.
   tocan la función.
 - **Una migración que tiene que llegar en un momento preciso** (por ejemplo, la
   que abre la comunidad) llega cuando se une. El momento se elige al unir.
-- **Solo Talento espera a que su versión esté en verde.** Las migraciones, el
+- **Solo Talento publica únicamente lo que está en verde.** Las migraciones, el
   servicio y el repartidor todavía corren al unir sin mirar si `main` quedó en
   verde (22-dic-2026).
 - **Las máquinas de GitHub son pocas.** La organización tiene 20 a la vez, y
   cada corrida de los cimientos usa 9. Con muchas uniones seguidas, todo hace
   fila: el 21-dic, con veinte uniones en ocho minutos, los cimientos tardaron
-  hasta 84 minutos, cerca del límite de 90 de la espera de Talento. Si se pasa,
-  Talento no publica y lo dice.
-- **En una racha de uniones, Talento no sale.** Cada unión que lo toca cancela
-  la espera de la anterior. El 29-dic-2026 se cancelaron 12 publicaciones
-  seguidas en una tarde. La salida, aprobada el 30-dic-2026 y sin
-  construir todavía, está en `../talento/propuestas/talento-publicar-en-una-racha.md`.
+  hasta 84 minutos. Talento sale cuando terminan, con lo más nuevo que haya pasado.
+- **En una racha de uniones, Talento va un rato detrás de `main`,** y puede salir una versión
+  intermedia con un error que la unión siguiente ya corregía. FA lo aceptó el 30-dic-2026
+  (`../talento/propuestas/talento-publicar-en-una-racha.md`).
 
 ## El paso en GitHub
 

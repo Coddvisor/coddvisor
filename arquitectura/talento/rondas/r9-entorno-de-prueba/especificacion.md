@@ -293,6 +293,9 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   2-dic-2026: «al unir se publica todo»). Espera a toda migración de Talento
   que corre en `main`, no publica si la última falló o se canceló, y no pisa un
   cambio más nuevo. El botón a mano sigue.
+  (Cambio del 31-dic-2026: ya no corre con cada unión. Publica la versión más nueva en verde
+  cuando terminan los cimientos de `main`:
+  `../../../funciones/2026-12-30-talento-publica-lo-mas-nuevo-en-verde/`.)
   Pedido en la sesión del 17-dic-2026, al ver que unir #522 no cambiaba
   talento.coddvisor.com. DN, 2026-12-17.
 - (Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.)
